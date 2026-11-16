@@ -6,15 +6,50 @@
  |___|___/___/\__,_|_.__/ \___|_|
 ```
 
-Issabel is an open source distribution and GUI for Unified Communications systems forked from Elastix&copy;
+Issabel es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, derivada de Elastix&copy;.
 
-It uses the [Asterisk©](http://www.asterisk.org/ "Asterisk Home Page") open source PBX software as its core.
+Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
 
-Endpoint Config
+Endpoint Configurator
 ----
 
-Endpoint Configuration for Issabel.
+Detección y aprovisionamiento de teléfonos IP: escanea la red (nmap), identifica fabricante y
+modelo, asigna cuentas de extensión y genera los archivos de configuración que los teléfonos
+descargan por TFTP o HTTP. Incluye `phonesrv`, el servicio de directorio que consultan los
+teléfonos (Yealink, Grandstream, Polycom, Cisco y otros).
 
+Modernización (rama `modernization`)
+----
+
+Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
+junto con los forks `framework`, `firstboot`, `issabelPBX`, `pbx`, `system` y `agenda` (cuyas
+bibliotecas usa `phonesrv`).
+
+- **Empaquetado:** solo dependencias disponibles en AlmaLinux 10 y EPEL 10 (`nmap`,
+  `tftp-server`, `python3-daemon`, `python3-mysqlclient`, `python3-paramiko`,
+  `python3-tempita`); `php-simplepie` es opcional. Sin xinetd: el TFTP usa `tftp.socket` de
+  systemd con un drop-in que sirve `/tftpboot` (0775 root:asterisk). Contexto SELinux
+  `tftpdir_rw_t` cuando SELinux está activo. Sin datos de Digium DPMA.
+- **Python 3:** el motor `issabel-endpointconfig` y el detector `detect_endpoints` corren en
+  Python 3.12. `eventlet` (no existe en EL10) se reemplazó por hilos de la biblioteca estándar
+  y `py-Asterisk` por un cliente AMI propio (`ami.py`). Las clases por fabricante ya no usan
+  `telnetlib` ni `urllib2`.
+- **Asterisk 24 / PJSIP:** los registros se leen con `PJSIPShowContacts`, los teléfonos se
+  reinician con `PJSIPNotify` (mismos eventos que issabelPBX; el `%post` crea
+  `pjsip_notify.conf` si falta) y el puerto SIP sale de `pjsipsettings` (5060 por defecto).
+  Las cuentas PJSIP cuentan contra el máximo de cuentas SIP del modelo. Los teléfonos Digium
+  con DPMA ya no se soportan (dependían de chan_sip).
+- **Seguridad:** token CSRF y POST obligatorio en todas las acciones que modifican datos; el
+  estado de los eventos del servidor (SSE) vive solo en la sesión (antes el navegador podía
+  indicar un archivo a leer y borrar); MAC e IP validadas de forma estricta; el socket del
+  escaneo vive en un directorio privado bajo `/run`; las configuraciones generadas quedan en
+  0644 (antes 0666 y reescribibles por TFTP); tokens de `phonesrv` aleatorios y el token
+  `GLOBAL` solo entrega el directorio interno.
+
+**Pruebas:** `python3 -m unittest discover -s tests -p 'test_*.py'`,
+`php tests/web_<nombre>_test.php` (`sse`, `security`, `pjsip`, `php85`) y
+`bash tests/packaging_test.sh`. La capa de docker `endpointconfig` (repositorio de trabajo)
+instala el RPM sobre la imagen de `emailmodule` para probarlo en vivo.
 
 License
 ----
