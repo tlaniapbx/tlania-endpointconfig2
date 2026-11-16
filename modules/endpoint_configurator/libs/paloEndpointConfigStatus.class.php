@@ -36,6 +36,8 @@
  *  configLog   =>  Ruta completa al archivo del progreso escrito por python
  *  logOffset   =>  Posición en el archivo que se ha leído hasta ahora
  */
+require_once __DIR__.'/endpointconfig.lib.php';
+
 class paloEndpointConfigStatus extends paloInterfaceSSE
 {
     private $_db = NULL;
@@ -70,7 +72,15 @@ class paloEndpointConfigStatus extends paloInterfaceSSE
 
     function findInitialStateDifferences(&$currentClientState, &$jsonResponse)
     {
-    	$this->_logfd = @fopen($currentClientState['configLog'], 'r');
+        /* Only a progress log created by this module in its private
+         * directory is ever opened (and later removed). */
+        $this->_logfd = NULL;
+        if (!isset($currentClientState['logOffset']) || !is_int($currentClientState['logOffset']))
+            $currentClientState['logOffset'] = 0;
+        if (isset($currentClientState['configLog'])
+            && endpointconfigIsConfigLogPath($currentClientState['configLog'])) {
+            $this->_logfd = @fopen($currentClientState['configLog'], 'r');
+        }
         if (!$this->_logfd) {
         	// Archivo no existe, no se puede monitorear
             $jsonResponse['endpointchanges'][] = array(
@@ -109,11 +119,13 @@ class paloEndpointConfigStatus extends paloInterfaceSSE
             rewind($this->_logfd);
             $s = stream_get_contents($this->_logfd);            
             $this->shutdown();
-            unlink($currentClientState['configLog']);
+            if (endpointconfigIsConfigLogPath($currentClientState['configLog']))
+                @unlink($currentClientState['configLog']);
             $currentClientState['logOffset'] = 0;
             $currentClientState['configLog'] = NULL;
             
             // Contar los mensajes de advertencias y errores
+            if (!isset($jsonResponse['endpointchanges'])) $jsonResponse['endpointchanges'] = array();
             $iQuitMsg = count($jsonResponse['endpointchanges']) - 1;
             if ($iQuitMsg >= 0 && $jsonResponse['endpointchanges'][$iQuitMsg][0] == 'quit') {
             	$lineas = explode("\n", $s);
@@ -129,8 +141,10 @@ class paloEndpointConfigStatus extends paloInterfaceSSE
                 }
             }
             
-            $this->_db->genQuery('DELETE FROM configlog WHERE 1');
-            $this->_db->genQuery('INSERT INTO configlog (lastlog) VALUES (?)', array($s));
+            if (!is_null($this->_db)) {
+                $this->_db->genQuery('DELETE FROM configlog WHERE 1');
+                $this->_db->genQuery('INSERT INTO configlog (lastlog) VALUES (?)', array($s));
+            }
         }
         return $r;
     }
@@ -187,6 +201,7 @@ class paloEndpointConfigStatus extends paloInterfaceSSE
                 $jsonResponse['totalsteps'] = (int)$totalstep;
                 $jsonResponse['completedsteps'] = (int)$curstep;
                 if ($type == 'finished') {
+                    if (!isset($currentClientState['endpoints'])) $currentClientState['endpoints'] = array();
                     $this->_procesarRegistroCambio('update', $id_endpoint, $currentClientState['endpoints'], $jsonResponse['endpointchanges']);
                 } elseif ($type == 'failed') {
                 	$jsonResponse['founderror'] = TRUE;
@@ -213,8 +228,10 @@ SELECT endpoint.id AS id_endpoint, endpoint.id_manufacturer, IFNULL(endpoint.id_
 FROM endpoint, manufacturer
 WHERE endpoint.id_manufacturer = manufacturer.id AND endpoint.id = ?
 SQL_LEER_ENDPOINT;
+            if (is_null($this->_db)) return;
             $tupla = $this->_db->getFirstRowQuery($sqlEndpoint, TRUE, array($idEndpoint));
-            if (!is_array($tupla)) return;
+            if (!is_array($tupla) || count($tupla) <= 0) return;
+            if (!is_array($currentEndpoints)) $currentEndpoints = array();
             $iPos = NULL;
             foreach (array_keys($currentEndpoints) as $k) {
                 if ($currentEndpoints[$k]['id_endpoint'] == $idEndpoint) {
@@ -232,6 +249,7 @@ SQL_LEER_ENDPOINT;
             }
             break;
         case 'delete':
+            if (!is_array($currentEndpoints)) $currentEndpoints = array();
             $iPos = NULL;
             foreach (array_keys($currentEndpoints) as $k) {
                 if ($currentEndpoints[$k]['id_endpoint'] == $idEndpoint) {

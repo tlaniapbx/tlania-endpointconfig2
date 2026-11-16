@@ -105,6 +105,7 @@
                         <form method="POST" action="?" enctype="multipart/form-data">
                             <input type="hidden" name="module" value="{/literal}{$module_name}{literal}" />
                             <input type="hidden" name="action" value="upload" />
+                            {/literal}{$CSRF_INPUT}{literal}
                             <input type="file" name="endpointfile[]" />
                             <input type="submit" class="button" name="legacyupload" value="{/literal}{$LBL_UPLOAD}{literal}" />
                         </form>
@@ -199,5 +200,6 @@
 
 <script type="text/javascript">
 var lastop_error_message = {$LASTOP_ERROR_MESSAGE};
+var endpointconfig_csrf = {$CSRF_TOKEN_JSON};
 var arrLang_main = {$ARRLANG_MAIN};
 </script>

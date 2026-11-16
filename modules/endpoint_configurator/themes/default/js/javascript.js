@@ -29,6 +29,13 @@ var App = null;
 // Arreglo asociativo de funciones de inicialización de diálogos
 var endpointConfigDlgInit = {};
 
+// Session token (CSRF) sent with every same-origin AJAX request
+if (typeof endpointconfig_csrf == 'undefined') var endpointconfig_csrf = null;
+$.ajaxPrefilter(function(options, originalOptions, jqXHR) {
+	if (!options.crossDomain && endpointconfig_csrf != null)
+		jqXHR.setRequestHeader('X-CSRF-Token', endpointconfig_csrf);
+});
+
 $(document).ready(function() {
     $('.neo-module-content').css("padding-bottom","0px");
 	
@@ -81,7 +88,9 @@ $(document).ready(function() {
 		
 		// URL de administración HTTP del teléfono
 		adminUrl: function() {
-			return 'http://'+ this.get('last_known_ipv4')+'/';
+			var ip = this.get('last_known_ipv4');
+			if (ip == null || !/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)) return null;
+			return 'http://'+ ip +'/';
 		}.property('last_known_ipv4'),
 		
 		// VERDADERO si el endpoint se define de archivo en lugar de escaneo
@@ -411,7 +420,8 @@ $(document).ready(function() {
 					menu:		module_name, 
 					rawmode:	'yes',
 					action:		'scanStatus',
-					clientstatehash: this.get('estadoClienteHash')
+					clientstatehash: this.get('estadoClienteHash'),
+					endpointconfig_csrf: endpointconfig_csrf
 				};
 
 			if (window.EventSource) {
@@ -457,7 +467,8 @@ $(document).ready(function() {
 					menu:		module_name, 
 					rawmode:	'yes',
 					action:		'configStatus',
-					clientstatehash: this.get('estadoClienteHash')
+					clientstatehash: this.get('estadoClienteHash'),
+					endpointconfig_csrf: endpointconfig_csrf
 				};
 
 			if (window.EventSource) {
@@ -784,6 +795,7 @@ $(document).ready(function() {
 	App.EndpointUploadView = JQ.LiteUploader.extend({
 		name: 'endpointfile',
 		script: '?menu=' + module_name + '&rawmode=yes&action=upload',
+		customParams: { endpointconfig_csrf: endpointconfig_csrf },
 		before: function() {
 			this.get('controller')
 				.set('uploadInProgress', true)

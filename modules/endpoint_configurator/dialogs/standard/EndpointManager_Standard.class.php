@@ -24,6 +24,7 @@
 */
 require_once 'libs/misc.lib.php';
 require_once 'libs/paloSantoValidar.class.php';
+require_once dirname(dirname(__DIR__)).'/libs/endpointconfig.lib.php';
 
 class EndpointManager_Standard
 {
@@ -225,7 +226,7 @@ SQL_ENDPOINT_ACCOUNTS;
                 }
             }
             foreach (array('static_ip', 'static_gw', 'static_mask', 'static_dns1', 'static_dns2') as $k) {
-                if (!is_null($detallesGuardar[$k]) && !$validador->validar($k, $detallesGuardar[$k], 'ip')) {
+                if (!is_null($detallesGuardar[$k]) && !endpointconfigValidIPv4($detallesGuardar[$k])) {
                     $this->_errMsg = _tr('The following network parameter is not a valid IPv4 address').
                         ': '.$k;
                     return NULL;
@@ -234,8 +235,15 @@ SQL_ENDPOINT_ACCOUNTS;
         }
         
         // Verificar colisiones de propiedades personalizadas
-        if (!isset($detalles['endpoint_properties']))
+        if (!isset($detalles['endpoint_properties']) || !is_array($detalles['endpoint_properties']))
             $detalles['endpoint_properties'] = array();
+        foreach ($detalles['endpoint_properties'] as $tupla) {
+            if (!is_array($tupla) || !isset($tupla['key']) || !is_string($tupla['key'])
+                || !isset($tupla['value']) || !is_scalar($tupla['value'])) {
+                $this->_errMsg = _tr('Malformed request');
+                return NULL;
+            }
+        }
         foreach ($detalles['endpoint_properties'] as $tupla) {
             if (in_array($tupla['key'], $this->_ro_properties)) {
                 $this->_errMsg = _tr('Custom endpoint property collides with the following read-only property').
@@ -253,7 +261,9 @@ SQL_ENDPOINT_ACCOUNTS;
         }
         
         // Verificar cuentas telefónicas asignadas. Es válido (por ahora) no tener cuentas.
-        if (!isset($detalles['endpoint_account'])) $detalles['endpoint_account'] = array();
+        if (!isset($detalles['endpoint_account']) || !is_array($detalles['endpoint_account']))
+            $detalles['endpoint_account'] = array();
+        $detalles['endpoint_account'] = array_values($detalles['endpoint_account']);
         $cuentaPedida = array();
         $countByTech = array();
         for ($i = 0; $i < count($detalles['endpoint_account']); $i++) {
@@ -278,6 +288,15 @@ SQL_ENDPOINT_ACCOUNTS;
                 } 
             }
             
+            // Cuenta y prioridad bien formadas
+            if (!is_scalar($detalles['endpoint_account'][$i]['account'])
+                || !preg_match('/^[A-Za-z0-9_.+*#-]{1,80}$/D', (string)$detalles['endpoint_account'][$i]['account'])
+                || !is_scalar($detalles['endpoint_account'][$i]['priority'])
+                || !ctype_digit((string)$detalles['endpoint_account'][$i]['priority'])) {
+                $this->_errMsg = _tr('Malformed request');
+                return NULL;
+            }
+
             // Tecnología válida
             $tech = $detalles['endpoint_account'][$i]['tech'];
             if (!in_array($tech, array('sip', 'iax2', 'pjsip'))) {
@@ -300,16 +319,13 @@ SQL_ENDPOINT_ACCOUNTS;
         unset($cuentaPedida);
 
         // Ordenar y reasignar prioridades
-        if (!function_exists('_guardarDetalles_cmp_account')) {
-            function _guardarDetalles_cmp_account($a, $b){
-                if ($a['priority'] != $b['priority']) return $a['priority'] - $b['priority'];
-                if ($a['tech'] != $b['tech']) return strcmp($a['tech'], $b['tech']);
-                return strcmp($a['account'], $b['account']);
-            }
-            usort($endpoint_account, '_guardarDetalles_cmp_account');
-            for ($i = 0; $i < count($endpoint_account); $i++)
-                $endpoint_account[$i]['priority'] = $i + 1;
-        }
+        usort($endpoint_account, function ($a, $b) {
+            if ((int)$a['priority'] != (int)$b['priority']) return (int)$a['priority'] - (int)$b['priority'];
+            if ($a['tech'] != $b['tech']) return strcmp((string)$a['tech'], (string)$b['tech']);
+            return strcmp((string)$a['account'], (string)$b['account']);
+        });
+        for ($i = 0; $i < count($endpoint_account); $i++)
+            $endpoint_account[$i]['priority'] = $i + 1;
 
         $bExito = TRUE;
         
@@ -368,7 +384,7 @@ MODEL_PROPERTIES;
                 $bExito = FALSE;
             }
             $modelProperties = array();
-            foreach ($recordset as $tupla) {
+            if (is_array($recordset)) foreach ($recordset as $tupla) {
                 $modelProperties[$tupla['property_key']] = $tupla['property_value'];
             }
         }
@@ -403,7 +419,8 @@ MODEL_PROPERTIES;
                 $this->_errMsg = _tr('(internal) Failed to remove old properties').' - '.$db->errMsg;
                 $bExito = FALSE;
             } else {
-                foreach ($detallesGuardar as $k => $v) if (!is_null($v)) {
+                foreach ($detallesGuardar as $k => $v) {
+                    if (is_null($v)) continue;
                     if (!$db->genQuery(
                         'INSERT INTO endpoint_properties (id_endpoint, property_key, property_value) '.
                         'VALUES (?, ?, ?)', array($id_endpoint, $k, $v))) {
@@ -434,7 +451,8 @@ ENDPOINT_ACCOUNTS;
                 }
                 
                 foreach ($endpoint_account as $account) {
-                    if (!in_array($account['account'], array_keys($availableAccounts[$account['tech']]))) {
+                    if (!isset($availableAccounts[$account['tech']])
+                        || !array_key_exists($account['account'], $availableAccounts[$account['tech']])) {
                         // La cuenta requerida no existe
                         $this->_errMsg = _tr('Account not found').': '.$account['tech'].'/'.$account['account'];
                         $bExito = FALSE;
@@ -495,7 +513,8 @@ ENDPOINT_ACCOUNTS;
                 $bExito = FALSE;
             } else {
                 $tupla = $db->getFirstRowQuery('SELECT last_modified FROM endpoint WHERE id = ?', TRUE, array($id_endpoint));
-                $sFechaModificacion = $tupla['last_modified'];
+                $sFechaModificacion = (is_array($tupla) && isset($tupla['last_modified']))
+                    ? $tupla['last_modified'] : date('Y-m-d H:i:s');
             }
         }
 

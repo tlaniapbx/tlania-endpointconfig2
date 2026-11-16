@@ -35,10 +35,31 @@ class BaseVendorResource
     protected $_db;
     protected $_baseurl;
 
-    function BaseVendorResource($db, $baseurl)
+    /* TRUE when the request used the shared GLOBAL token: no endpoint and no
+     * user identity, only the internal extension directory. */
+    protected $_globalScope = FALSE;
+
+    function __construct($db, $baseurl)
     {
         $this->_db = $db;
         $this->_baseurl = $baseurl;
+    }
+
+    function setGlobalScope($b)
+    {
+        $this->_globalScope = (bool)$b;
+    }
+
+    function isGlobalScope()
+    {
+        return $this->_globalScope;
+    }
+
+    /* Address books available to this request. */
+    protected function addressBookAllowed($addressBookType)
+    {
+        if ($this->_globalScope) return ($addressBookType === 'internal');
+        return in_array($addressBookType, array('internal', 'external'), TRUE);
     }
     
     /**
@@ -55,7 +76,9 @@ class BaseVendorResource
      */
     protected function obtenerUsuarioIssabel($id_endpoint)
     {
-        if(substr($id_endpoint,0,5)=='exten') {
+        // The GLOBAL token never maps to a user (and its private contacts)
+        if ($this->_globalScope || is_null($id_endpoint)) return NULL;
+        if (substr((string)$id_endpoint, 0, 5) == 'exten') {
              // for passing exten/pass credentials outside provisioned phones
              $accounts=array(substr($id_endpoint,5));
         } else {
@@ -107,6 +130,12 @@ class BaseVendorResource
         );
         
         $field_name = $field_pattern = NULL;
+        if (!$this->addressBookAllowed($addressBookType)) {
+            $result['fc'] = 'FORBIDDEN';
+            $result['fm'] = 'Unauthorized';
+            $result['fd'] = 'Address book not available with this token';
+            return $result;
+        }
         $addressBook = new paloAdressBook($arrConf['dsn_conn_database']);
         switch ($addressBookType) {
         case 'internal':
@@ -140,7 +169,10 @@ class BaseVendorResource
         if (!is_array($result['contacts'])) {
             $result['fc'] = 'DBERROR';
             $result['fm'] = 'Database operation failed';
-            $result['fd'] = 'Unable to read data from '.$addressBookType.' phonebook - '.$addressBook->_DB->errMsg;
+            $result['fd'] = 'Unable to read data from '.$addressBookType.' phonebook';
+            // The DB error goes to the server log, never to the phone
+            error_log('endpointconfig phonesrv: unable to read '.$addressBookType.' phonebook: '.
+                (isset($addressBook->_DB->errMsg) ? $addressBook->_DB->errMsg : ''));
             $result['contacts'] = NULL;
         }
         
@@ -217,21 +249,23 @@ class BaseVendorResource
      */
     protected function leerCanalRSS($rss_url, &$sMensaje)
     {
-        if (file_exists('/usr/share/php/php-simplepie/autoloader.php'))
-            require_once 'php-simplepie/autoloader.php';
-        else
-            require_once 'php-simplepie/simplepie.inc';
-        
         $sMensaje = '';
-        $cachedir = '/tmp/rss-cache';
+        if (!$this->cargarSimplePie()) {
+            // php-simplepie is optional (not packaged for EL10): degrade with a notice
+            $sMensaje = _tr('RSS feeds are not available: SimplePie is not installed');
+            return FALSE;
+        }
+
+        $cachedir = $this->directorioCacheRSS();
         $feed = new SimplePie();
         $feed->set_feed_url($rss_url);
         $feed->enable_order_by_date(TRUE);
         $feed->set_output_encoding('UTF-8');
-        $feed->enable_cache(TRUE);
-        $feed->set_cache_location($cachedir);
-        if (!is_dir($cachedir) && ! @mkdir($cachedir)) {
+        if (is_null($cachedir)) {
             $feed->enable_cache(FALSE);
+        } else {
+            $feed->enable_cache(TRUE);
+            $feed->set_cache_location($cachedir);
         }
         if (!$feed->init()) {
             $sMensaje = $feed->error();
@@ -255,6 +289,31 @@ class BaseVendorResource
         return $infoRSS;
     }
 
+    /* Loads SimplePie (php-simplepie) when installed; FALSE when missing. */
+    protected function cargarSimplePie()
+    {
+        if (class_exists('SimplePie', FALSE)) return TRUE;
+        foreach (array('php-simplepie/autoloader.php', 'php-simplepie/simplepie.inc') as $f) {
+            if (stream_resolve_include_path($f) !== FALSE) {
+                require_once $f;
+                break;
+            }
+        }
+        return class_exists('SimplePie', FALSE);
+    }
+
+    /* Private RSS cache directory of the web server user, or NULL. */
+    protected function directorioCacheRSS()
+    {
+        $dir = rtrim(sys_get_temp_dir(), '/').'/issabel-endpointconfig-rss';
+        if (!file_exists($dir) && !is_link($dir)) @mkdir($dir, 0700);
+        clearstatcache(TRUE, $dir);
+        if (is_link($dir) || !is_dir($dir)) return NULL;
+        if (function_exists('posix_geteuid') && fileowner($dir) !== posix_geteuid()) return NULL;
+        if ((fileperms($dir) & 0077) != 0 && !@chmod($dir, 0700)) return NULL;
+        return $dir;
+    }
+
     protected function leerInfoEndpoint($id_endpoint)
     {
         $sql = <<<SQL_INFO_ENDPOINT
@@ -264,8 +323,9 @@ WHERE manufacturer.id = endpoint.id_manufacturer AND model.id = endpoint.id_mode
 SQL_INFO_ENDPOINT;
         $tupla = $this->_db->getFirstRowQuery($sql, TRUE, array($id_endpoint));
         if (!is_array($tupla)) {
+            error_log('endpointconfig phonesrv: failed to read endpoint information: '.$this->_db->errMsg);
             header('HTTP/1.1 500 Internal Server Error');
-            print $this->_db->errMsg;
+            print 'Internal error';
             exit;
         }
         if (count($tupla) <= 0) {

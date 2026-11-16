@@ -68,7 +68,13 @@ $pdbACL  = new paloDB($arrConf["issabel_dsn"]["acl"]);
 $pACL = new paloACL($pdbACL);
 
 $endpoint_id = NULL;
-$partes = preg_split("/:/",$sAuthToken);
+// AUTHTOKEN is EXTENSION:PASSWORD of the Issabel user that owns the extension
+$partes = explode(':', $sAuthToken, 2);
+if (count($partes) != 2 || !preg_match('/^[0-9]{1,20}$/D', $partes[0]) || $partes[1] === '') {
+     header('HTTP/1.1 403 Forbidden');
+     print 'Invalid hash';
+     exit;
+}
 $exten = $partes[0];
 $pass_md5 = md5($partes[1]);
 if(!$pACL->authenticateUser($exten, $pass_md5)) {

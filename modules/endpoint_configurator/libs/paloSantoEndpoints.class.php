@@ -23,6 +23,7 @@
   $Id: index.php,v 1.1 2007/01/09 23:49:36 alex Exp $
 */
 require_once 'libs/misc.lib.php';
+require_once __DIR__.'/endpointconfig.lib.php';
 
 class paloSantoEndpoints
 {
@@ -197,6 +198,10 @@ SQL_LEER_ACC_PROP;
     
     function iniciarScanRed($netmask)
     {
+        if (!endpointconfigValidScanMask($netmask)) {
+            $this->_errMsg = _tr('Invalid endpoint scan mask.');
+            return NULL;
+        }
     	$sComando = '/usr/bin/issabel-helper detect_endpoints '.escapeshellarg($netmask).' 2>&1';
         $output = $ret = NULL;
         exec($sComando, $output, $ret);
@@ -209,6 +214,10 @@ SQL_LEER_ACC_PROP;
         	return NULL;
         }
         $sockFile = trim($output[0]);
+        if (!endpointconfigIsScanSocketPath($sockFile)) {
+            $this->_errMsg = '(internal) scan helper returned an unexpected socket path';
+            return NULL;
+        }
         
         // Esperar hasta 5 segundos a que aparezca el socket
         $s = microtime(TRUE);
@@ -225,6 +234,11 @@ SQL_LEER_ACC_PROP;
     function cancelarScanRed($socket)
     {
     	$errno = $errstr = NULL;
+        if (!endpointconfigIsScanSocketPath($socket)) {
+            $this->_errMsg = '(internal) invalid scan socket';
+            return FALSE;
+        }
+        if (!file_exists($socket)) return TRUE;   // scan already finished
         $h = @fsockopen('unix://'.$socket, -1, $errno, $errstr);
         if ($h === FALSE) {
             if ($errno == 2) return TRUE;   // ENOENT
@@ -232,7 +246,8 @@ SQL_LEER_ACC_PROP;
         	return FALSE;
         }
         fwrite($h, "quit\n");
-        while ($s = fgets($h)) {
+        stream_set_timeout($h, 10);
+        while (($s = fgets($h)) !== FALSE) {
         	if ($s == "quit\n") break;
         }
         fclose($h);
@@ -251,7 +266,7 @@ SQL_LEER_ACC_PROP;
      */
     function asignarModeloEndpoint($id_endpoint, $id_model)
     {
-        if (is_null($db = $this->_getDB())) return FALSE;
+        if (is_null($db = $this->_getDB())) return NULL;
         $db->beginTransaction();
         $r = $this->_asignarModeloEndpoint($db, $id_endpoint, $id_model);
         if (is_null($r))
@@ -394,7 +409,7 @@ SQL_CUENTAS_NO_ASIGNADAS;
     
     private function _marcarSeleccion($selection)
     {
-    	if (count($selection) <= 0) {
+    	if (!is_array($selection) || count($selection) <= 0) {
             $this->_errMsg = _tr('Empty selection');
     		return FALSE;
     	}
@@ -404,6 +419,8 @@ SQL_CUENTAS_NO_ASIGNADAS;
         	return FALSE;
         }
         foreach ($selection as $id_endpoint) {
+            if (!is_string($id_endpoint) && !is_int($id_endpoint)) continue;
+            if (!ctype_digit((string)$id_endpoint)) continue;
         	$r = $db->genQuery(
                 'UPDATE endpoint SET selected = 1 WHERE id = ? AND last_known_ipv4 IS NOT NULL',
                 array($id_endpoint));
@@ -415,65 +432,14 @@ SQL_CUENTAS_NO_ASIGNADAS;
         return TRUE;
     }
 
-    // TODO: combinar esta implementación con paloEndpointScanStatus::_recogerCuentasRegistradas()
+    /* array(tech => array(account => ip)) of the accounts registered in
+     * Asterisk (PJSIP contacts and IAX2 peers), or NULL without AMI. */
     private function _recogerCuentasRegistradas()
     {
-        if (!file_exists("/var/lib/asterisk/agi-bin/phpagi-asmanager.php"))
-            return NULL; 
-        require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
-        $astman = new AGI_AsteriskManager();
-        if (!$astman->connect('localhost', 'admin', obtenerClaveAMIAdmin()))
-            return NULL;
-        $cuentasRegistradas = array();
-
-        $r = $astman->Command('sip show peers');
-        if ($r['Response'] != 'Error') {
-            foreach (explode("\n", $r['data']) as $s) {
-                // 1064/1064    192.168.3.1  D   N  A  5060  OK (13 ms)
-                $l = preg_split('/\s+/', $s);
-                if (count($l) > 6 && preg_match('/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/', $l[1])) {
-                    $ip = $l[1];
-                    $extArray = explode('/', $l[0]);
-                    if (!isset($cuentasRegistradas[$ip]))
-                        $cuentasRegistradas[$ip] = array('sip' => array(), 'iax2' => array(), 'pjsip' => array());
-                    $cuentasRegistradas['sip'][$extArray[0]] = $ip;
-                }
-            }
-        }
-
-        $r = $astman->Command('iax2 show peers');
-        if ($r['Response'] != 'Error') {
-            foreach (explode("\n", $r['data']) as $s) {
-                // 2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)
-                $l = preg_split('/\s+/', $s);
-                if (count($l) > 5 && preg_match('/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/', $l[1]) && $l[5] == 'OK') {
-                    $ip = $l[1];
-                    if (!isset($cuentasRegistradas[$ip]))
-                        $cuentasRegistradas[$ip] = array('sip' => array(), 'iax2' => array(), 'pjsip' => array());
-                    $cuentasRegistradas['iax2'][$l[0]] = $ip;
-                }
-            }
-        }
-
-        $r = $astman->Command('pjsip show endpoints');
-        if ($r['Response'] != 'Error') {
-            foreach (explode("\n", $r['data']) as $s) {
-                $l = preg_split('/\s+/', $s);
-                if (count($l) > 4 && $l[0]=='Contact:' && $l[3]=='Avail') {
-                    $m = preg_match("/(\d+)\/sip:(\d+)@([^:]+)/",$l[1],$matches);
-                    $ip = $matches[3];
-                    if (!isset($cuentasRegistradas[$ip]))
-                        $cuentasRegistradas[$ip] = array('sip' => array(), 'iax2' => array(), 'pjsip' => array());
-                    $cuentasRegistradas['pjsip'][$matches[1]] = $ip;
-                }
-            }
-        }        
-        
-        $astman->disconnect();
-        return $cuentasRegistradas;
+        $rows = endpointconfigRegisteredAccounts();
+        return is_null($rows) ? NULL : endpointconfigRegisteredByAccount($rows);
     }
 
-    
     function olvidarSeleccionEndpoints($selection)
     {
     	if (!$this->_marcarSeleccion($selection)) return FALSE;
@@ -484,10 +450,12 @@ SQL_CUENTAS_NO_ASIGNADAS;
         exec('/usr/bin/issabel-endpointconfig --clearconfig 2>&1', $output, $ret);
         if ($ret != 0) {
             $this->_errMsg = implode("\n", $output);
-            return NULL;
+            return FALSE;
         }
         
         foreach ($selection as $id_endpoint) {
+            if (!is_string($id_endpoint) && !is_int($id_endpoint)) continue;
+            if (!ctype_digit((string)$id_endpoint)) continue;
             // Debido a DELETE CASCADE, esto borra todo lo asociado al endpoint
             if (!$db->genQuery('DELETE FROM endpoint WHERE id = ?', array($id_endpoint))) {
             $this->_errMsg = '(internal) Failed to delete endpoint information: '.$db->errMsg;
@@ -502,12 +470,18 @@ SQL_CUENTAS_NO_ASIGNADAS;
         if (!$this->_marcarSeleccion($selection)) return NULL;
         
         // Invocar el programa python para ejecutar la configuración de endpoints
-        $logfile = tempnam('/tmp', 'endpointconfig-');
+        // Progress log in the module's private directory (never a shared /tmp name)
+        $logfile = endpointconfigNewConfigLog();
+        if (is_null($logfile)) {
+            $this->_errMsg = '(internal) failed to create configuration progress log';
+            return NULL;
+        }
         $output = $retval = NULL;
         exec('/usr/bin/issabel-endpointconfig --applyconfig --progressfile '.escapeshellarg($logfile).' 2>&1',
             $output, $retval);
         if ($retval != 0) {
             $this->_errMsg = implode("\n", $output);
+            @unlink($logfile);
         	return NULL;
         }
         return $logfile;
@@ -527,7 +501,7 @@ SQL_CUENTAS_NO_ASIGNADAS;
 
     function ingresarEndpoints($module_name, &$listaEndpoints)
     {
-        if (is_null($db = $this->_getDB())) return FALSE;
+        if (is_null($db = $this->_getDB())) return NULL;
         $db->beginTransaction();
         $r = $this->_ingresarEndpoints($module_name, $db, $listaEndpoints);
         if (!is_null($r))
@@ -577,14 +551,15 @@ SQL_DETAIL_DIALOG;
             $endpoint['id_model'] = $tupla['id_model'];
             $endpoint['detail_dialog'] = $tupla['detail_dialog'];
         } 
+        unset($endpoint);
         
         // Paso 2: validación de consistencia interna de la lista
         $macs = array();
         $validador = new PaloValidar();
         foreach ($listaEndpoints as &$endpoint) {
             // MAC válida
-            if (!preg_match('/^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}/', $endpoint['mac_address'])) {
-                $this->_errMsg = _tr('Invalid MAC').': '.$endpoint['mac_address'];
+            if (!isset($endpoint['mac_address']) || !endpointconfigValidMac($endpoint['mac_address'])) {
+                $this->_errMsg = _tr('Invalid MAC').': '.(isset($endpoint['mac_address']) ? (string)$endpoint['mac_address'] : '');
                 if (isset($endpoint['source']))
                     $this->_errMsg .= ' '._tr('Source').': '.$endpoint['source'];
                 return NULL;
@@ -597,7 +572,9 @@ SQL_DETAIL_DIALOG;
                     $this->_errMsg .= ' '._tr('Source').': '.$endpoint['source'];
                 return NULL;
             }
+            $macs[] = $endpoint['mac_address'];
         }
+        unset($endpoint);
         
         /* Paso 3: ingreso o modificación del registro principal a la tabla de 
          * endpoints. En caso de modificación, se actualiza únicamente el modelo,
@@ -655,12 +632,15 @@ SQL_DETAIL_DIALOG;
                 }
             }
         }
+        unset($endpoint);
         
         /* Paso 4: verificación de que todas las cuentas referenciadas existen. 
          * Si no se sabía previamente la tecnología, se carga aquí. */
         // SQL dependiente de FreePBX
         $sql = 'SELECT tech FROM asterisk.devices WHERE id = ?';
         foreach ($listaEndpoints as &$endpoint) {
+            if (!isset($endpoint['accounts']) || !is_array($endpoint['accounts'])) $endpoint['accounts'] = array();
+            if (!isset($endpoint['properties']) || !is_array($endpoint['properties'])) $endpoint['properties'] = array();
             foreach ($endpoint['accounts'] as &$account) {
             	$tupla = $db->getFirstRowQuery($sql, TRUE, array($account['account']));
                 if (!is_array($tupla)) {
@@ -673,7 +653,7 @@ SQL_DETAIL_DIALOG;
                         $this->_errMsg .= ' '._tr('Source').': '.$endpoint['source'];
                     return NULL;
                 }
-                if (is_null($account['tech'])) {
+                if (!isset($account['tech']) || is_null($account['tech'])) {
                 	$account['tech'] = $tupla['tech'];
                 } elseif ($account['tech'] != $tupla['tech']) {
                     $this->_errMsg = _tr('Account tech mismatch for endpoint').': '.$account['account'];
@@ -682,11 +662,17 @@ SQL_DETAIL_DIALOG;
                 	return NULL;
                 }
             }
+            unset($account);
         }
+        unset($endpoint);
         
         // Paso 5: combinación con los datos existentes en la base de datos
         $managers = array();
         foreach ($listaEndpoints as &$endpoint) {
+            if (!preg_match('/^\w+$/D', $endpoint['detail_dialog'])) {
+                $this->_errMsg = '(internal) invalid detail dialog';
+                return NULL;
+            }
             if (!isset($managers[$endpoint['detail_dialog']])) {
             	$classname = 'EndpointManager_'.ucfirst($endpoint['detail_dialog']);
                 require_once "modules/$module_name/dialogs/{$endpoint['detail_dialog']}/{$classname}.class.php";
@@ -700,6 +686,7 @@ SQL_DETAIL_DIALOG;
             	return NULL;
             }
         }
+        unset($endpoint);
         
         // Paso 6: resumen de los endpoints configurados
         $sqlEndpoints = <<<SQL_LEER_ENDPOINTS
@@ -715,7 +702,7 @@ SQL_LEER_ENDPOINTS;
         $recordset = $db->fetchTable($sqlEndpoints, TRUE);
         if (!is_array($recordset)) {
             $this->_errMsg = '(internal) Failed to read endpoints: '.$db->errMsg;
-            return;
+            return NULL;
         }
         $endpointChanges = array();
         foreach ($recordset as $tupla) {

@@ -47,7 +47,7 @@ class EndpointFile_Legacy
             'Time_Zone',
             'DNS2',
         );
-        fputcsv($fp, $keyOrder);
+        fputcsv($fp, $keyOrder, ',', '"', '');
         
         foreach ($listaEndpoints as $endpoint) {
             $t = array(
@@ -90,15 +90,17 @@ class EndpointFile_Legacy
             
             // No hay manera de representar propiedades de la cuenta misma 
             
-            fputcsv($fp, $t);
+            fputcsv($fp, $t, ',', '"', '');
         }
     }
 
     function detectarFormato($path)
     {
-        $fp = fopen($path, 'r');
+        $fp = @fopen($path, 'r');
+        if (!$fp) return FALSE;
         $s = fgets($fp);
         fclose($fp);
+        if (!is_string($s)) return FALSE;
         
         return (strpos($s, 'Vendor') !== FALSE) 
             && (strpos($s, 'Model') !== FALSE)
@@ -127,7 +129,7 @@ class EndpointFile_Legacy
             'Time_Zone',
             'DNS2',
         );
-        $t = fgetcsv($fp);
+        $t = fgetcsv($fp, NULL, ',', '"', '');
         if (!is_array($t)) {
             $this->errMsg = _tr('Failed to read header');
             fclose($fp);
@@ -146,16 +148,17 @@ class EndpointFile_Legacy
         // Leer el resto de las filas
         $endpoints = array(); $line = 2;
         $valid = TRUE;
-        while ($valid && ($t = fgetcsv($fp))) {
+        while ($valid && ($t = fgetcsv($fp, NULL, ',', '"', ''))) {
             // Ignorar líneas vacías o que empiezan con punto y coma
-            if ((count($t) == 1 && trim($t[0]) == 0) || ($t[0][0] == ';')) {
+            if ((count($t) == 1 && trim((string)$t[0]) === '')
+                || (isset($t[0]) && substr((string)$t[0], 0, 1) == ';')) {
             	$line++;
                 continue;
             }
             
             // Los campos vacíos deben considerarse no seteados
             for ($i = 0; $i < count($t); $i++) {
-            	if (trim($t[$i]) == '') $t[$i] = NULL;
+            	if (trim((string)$t[$i]) == '') $t[$i] = NULL;
             }
             
         	/*
@@ -197,7 +200,7 @@ class EndpointFile_Legacy
                         $valid = FALSE;
                         break;
                     }
-                    $endpoint[$k2] = $t[$cp[$k1]];
+                    $endpoint[$k2] = trim($t[$cp[$k1]]);
                 }
             }
             

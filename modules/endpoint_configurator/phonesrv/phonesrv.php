@@ -66,22 +66,35 @@ require_once $sVendorPath;
 $dsn = generarDSNSistema('asteriskuser', 'endpointconfig', ISSABEL_BASE);
 $db = new paloDB($dsn);
 if ($db->errMsg != '') {
+    // DB errors go to the server log, never to the phone
+    error_log('endpointconfig phonesrv: database connection failed: '.$db->errMsg);
     header('HTTP/1.1 500 Internal Server Error');
-    print $db->errMsg;
+    print 'Internal error';
     exit;
 }
 $db->genQuery('SET NAMES utf8');
 
 // Buscar el endpoint con el hash indicado
+/* Authentication: a per-endpoint token (hex string generated for each
+ * provisioned endpoint) identifies the endpoint. The literal GLOBAL token
+ * identifies no endpoint and no user: it only gives access to the shared
+ * screens and to the internal extension directory. */
 $endpoint_id = NULL;
-if ($sAuthToken != 'GLOBAL') {
+$bGlobalScope = ($sAuthToken === 'GLOBAL');
+if (!$bGlobalScope) {
+    if (!preg_match('/^[0-9A-Fa-f]{32,128}$/D', $sAuthToken)) {
+        header('HTTP/1.1 403 Forbidden');
+        print 'Invalid hash';
+        exit;
+    }
     $tupla = $db->getFirstRowQuery(
         'SELECT manufacturer.name, endpoint.id FROM manufacturer, endpoint '.
         'WHERE manufacturer.id = endpoint.id_manufacturer AND endpoint.authtoken_sha1 = ?',
         TRUE, array($sAuthToken));
     if (!is_array($tupla)) {
+        error_log('endpointconfig phonesrv: failed to look up endpoint token: '.$db->errMsg);
         header('HTTP/1.1 500 Internal Server Error');
-        print $db->errMsg;
+        print 'Internal error';
         exit;
     }
     if (count($tupla) <= 0) {
@@ -98,5 +111,6 @@ if ($sAuthToken != 'GLOBAL') {
 }
 
 $vendor = new $sManufacturer($db, 'http://'.$_SERVER['SERVER_ADDR'].'/modules/endpoint_configurator/phonesrv/phonesrv.php/'.$sManufacturer.'/'.$sAuthToken);
+$vendor->setGlobalScope($bGlobalScope);
 $vendor->handle($endpoint_id, $pathList);
 ?>

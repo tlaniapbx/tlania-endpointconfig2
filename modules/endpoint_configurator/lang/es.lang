@@ -99,5 +99,8 @@ $arrLangModule = array(
     "Dismiss" => "Cerrar",
     "All endpoints were successfully configured" => "Todos los endpoints se configuraron exitosamente",
     "Endpoint configuration completed with %d warnings and %d errors. Please examine the log for details." => "Configuración de endpoints completada con %d advertencias y %d errores. Por favor examine el registro para más detalles.",
+    "Invalid or missing security token. Reload the page and try again." => "Token de seguridad inválido o ausente. Recargue la página e intente de nuevo.",
+    "This action requires a POST request" => "Esta acción requiere una petición POST",
+    "RSS feeds are not available: SimplePie is not installed" => "Los canales RSS no están disponibles: SimplePie no está instalado",
 );
 ?>

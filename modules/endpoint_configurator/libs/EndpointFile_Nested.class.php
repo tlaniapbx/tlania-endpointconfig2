@@ -39,16 +39,16 @@ class EndpointFile_Nested
                 $endpoint['mac_address'],
                 $endpoint['name_manufacturer'],
                 $endpoint['name_model']
-            ));
+            ), ',', '"', '');
 
             foreach ($endpoint['properties'] as $k => $v) {
-                fputcsv($fp, array('', $k, $v));
+                fputcsv($fp, array('', $k, $v), ',', '"', '');
             }
             if (count($endpoint['accounts']) > 0) {
                 foreach ($endpoint['accounts'] as $account) {
-                    fputcsv($fp, array('', '', $account['tech'], $account['account'], $account['priority']));
+                    fputcsv($fp, array('', '', $account['tech'], $account['account'], $account['priority']), ',', '"', '');
                     foreach ($account['properties'] as $k => $v) {
-                        fputcsv($fp, array('', '', '', $k, $v));
+                        fputcsv($fp, array('', '', '', $k, $v), ',', '"', '');
                     }
                 }
             }
@@ -57,11 +57,12 @@ class EndpointFile_Nested
     
     function detectarFormato($path)
     {
-    	$fp = fopen($path, 'r');
+    	$fp = @fopen($path, 'r');
+        if (!$fp) return FALSE;
         $s = fgets($fp);
         fclose($fp);
         
-        return (preg_match('/^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2},/', $s));
+        return is_string($s) && (preg_match('/^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2},/', $s) === 1);
     }
 
 
@@ -77,16 +78,18 @@ class EndpointFile_Nested
         $valid = TRUE;
         $idxEndpoint = -1;
         $idxAccount = -1;
-        while ($valid && ($t = fgetcsv($fp))) {
+        while ($valid && ($t = fgetcsv($fp, NULL, ',', '"', ''))) {
             // Ignorar líneas vacías o que empiezan con punto y coma
-            if ((count($t) == 1 && trim($t[0]) == 0) || ($t[0][0] == ';')) {
+            if ((count($t) == 1 && trim((string)$t[0]) === '')
+                || (isset($t[0]) && substr((string)$t[0], 0, 1) == ';')) {
                 $line++;
                 continue;
             }
             
             // Los campos vacíos deben considerarse no seteados
+            $t = array_pad($t, 6, NULL);
             for ($i = 0; $i < count($t); $i++) {
-                if (trim($t[$i]) == '') $t[$i] = NULL;
+                if (trim((string)$t[$i]) == '') $t[$i] = NULL;
             }
             
             /* Para este formato de archivo, si la primera columna está seteada,
@@ -154,7 +157,8 @@ class EndpointFile_Nested
                     $this->errMsg = _tr('Line')." $line : "._tr('account property without account');
                     $valid = FALSE;
                 } elseif (!is_null($t[4])) {
-                    $endpoints[$idxEndpoint]['accounts'][$idxAccount]['properties'][trim($t[4])] = trim($t[5]);
+                    // Same layout as the download: '', '', '', key, value
+                    $endpoints[$idxEndpoint]['accounts'][$idxAccount]['properties'][trim($t[3])] = trim($t[4]);
                 }
             } else {
                 $this->errMsg = _tr('Line')." $line : "._tr('invalid indentation');

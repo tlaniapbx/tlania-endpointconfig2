@@ -34,6 +34,7 @@ function _moduleContent(&$smarty, $module_name)
     require_once "modules/$module_name/libs/paloSantoEndpoints.class.php";
     require_once "modules/$module_name/libs/paloInterfaceSSE.class.php";
     require_once "modules/$module_name/libs/paloServerSentEvents.class.php";
+    require_once "modules/$module_name/libs/endpointconfig.lib.php";
     
     load_language_module($module_name);
 
@@ -51,7 +52,7 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign('LASTOP_ERROR_MESSAGE', 'null');
 
     // Inicialización del estado del módulo
-    if (!isset($_SESSION[$module_name])) $_SESSION[$module_name] = array(
+    if (!isset($_SESSION[$module_name]) || !is_array($_SESSION[$module_name])) $_SESSION[$module_name] = array(
         'estadoCliente'     =>  NULL,
         'estadoClienteHash' =>  NULL,
     );
@@ -72,12 +73,29 @@ function _moduleContent(&$smarty, $module_name)
             require_once "modules/$module_name/dialogs/$dlgname/index.php";
         }
 
+    $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : NULL;
+
+    // Every state-changing action must be a POST carrying the session token
+    $csrfError = endpointconfigCsrfGuard($action);
+    if (!is_null($csrfError)) {
+        if (isset($_REQUEST['legacyupload'])) {
+            $smarty->assign('LASTOP_ERROR_MESSAGE', endpointconfigJsonForScript($csrfError));
+            return handleHTML_mainReport($smarty, $module_name, $local_templates_dir, $dlglist);
+        }
+        $json = new Services_JSON();
+        Header('Content-Type: application/json');
+        return $json->encode(array(
+            'status'    =>  'error',
+            'message'   =>  $csrfError,
+        ));
+    }
+
     $h = 'handleHTML_mainReport';
-    if (isset($_REQUEST['action'])) {
+    if (!is_null($action)) {
         $h = NULL;
         
         $regs = NULL;
-        if (preg_match('/^(\w+)_(.*)$/', $_REQUEST['action'], $regs)) {
+        if (is_string($action) && preg_match('/^(\w+)_(\w+)$/D', $action, $regs)) {
         	$classname = 'Dialog_'.ucfirst($regs[1]);
             $methodname = 'handleJSON_'.$regs[2];
             
@@ -85,8 +103,9 @@ function _moduleContent(&$smarty, $module_name)
                 $h = array($classname, $methodname);                
             }
         }
-        if (is_null($h) && function_exists('handleJSON_'.$_REQUEST['action']))
-            $h = 'handleJSON_'.$_REQUEST['action'];
+        if (is_null($h) && is_string($action) && preg_match('/^\w+$/D', $action)
+            && function_exists('handleJSON_'.$action))
+            $h = 'handleJSON_'.$action;
         if (is_null($h))
             $h = 'handleJSON_unimplemented';
     }        
@@ -129,6 +148,8 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir, $dlg
         'TOOLTIP_MISSING'           =>  _tr('This endpoint was previously detected but is missing from the latest scan'),
         'LBL_UNKNOWN'               =>  _tr('(unknown)'),
         'MSG_NO_ENDPOINTS'          =>  _tr('No endpoints have been discovered or loaded.'),
+        'CSRF_TOKEN_JSON'           =>  endpointconfigJsonForScript(endpointconfigCsrfToken()),
+        'CSRF_INPUT'                =>  endpointconfigCsrfInput(),
         'ARRLANG_MAIN'              =>  $json->encode(array(
             'SCANCONFIG_INPROGRESS' =>  _tr('Cannot scan while scanning/configuration is in progress.'),
             'SCANCONFIG_INPROGRESS2'=>  _tr('Cannot configure while scanning/configuration is in progress.'),
@@ -194,14 +215,11 @@ function handleJSON_loadStatus($smarty, $module_name, $local_templates_dir, $dlg
     );
     
 	$respuesta['scanMask'] = network();
-    $respuesta['scanInProgress'] = (
-        !is_null($_SESSION[$module_name]['estadoCliente']) &&
-        !is_null($_SESSION[$module_name]['estadoCliente']['scanSocket']));
-    $respuesta['configInProgress'] = (
-        !is_null($_SESSION[$module_name]['estadoCliente']) &&
-        !is_null($_SESSION[$module_name]['estadoCliente']['configLog']));
-    $respuesta['estadoClienteHash'] = ($respuesta['scanInProgress'] || $respuesta['configInProgress']) ?
-        $_SESSION[$module_name]['estadoClienteHash'] : NULL; 
+    $respuesta['scanInProgress'] = !is_null(endpointconfigSessionState($module_name, 'scanSocket'));
+    $respuesta['configInProgress'] = !is_null(endpointconfigSessionState($module_name, 'configLog'));
+    $respuesta['estadoClienteHash'] = (($respuesta['scanInProgress'] || $respuesta['configInProgress'])
+        && isset($_SESSION[$module_name]['estadoClienteHash']))
+        ? $_SESSION[$module_name]['estadoClienteHash'] : NULL;
     $json = new Services_JSON();
     Header('Content-Type: application/json');
     return $json->encode($respuesta);
@@ -214,8 +232,8 @@ function handleJSON_loadEndpoints($smarty, $module_name, $local_templates_dir, $
         'message'   =>  '(no message)',
     );
 	
-    if (isset($_SESSION[$module_name]['estadoCliente']['endpoints'])) {
-    	$respuesta['endpoints'] = $_SESSION[$module_name]['estadoCliente']['endpoints'];
+    if (!is_null(endpointconfigSessionState($module_name, 'endpoints'))) {
+    	$respuesta['endpoints'] = endpointconfigSessionState($module_name, 'endpoints');
     } else {
         $oEndpoints = new paloSantoEndpoints();
         $listaEndpoints = $oEndpoints->leerEndpoints();
@@ -228,12 +246,9 @@ function handleJSON_loadEndpoints($smarty, $module_name, $local_templates_dir, $
     }
     
     paloServerSentEvents::generarEstadoHash($module_name, array(
-        'endpoints'     =>  isset($_SESSION[$module_name]['estadoCliente']['endpoints']) 
-            ? $_SESSION[$module_name]['estadoCliente']['endpoints'] : NULL,
-        'scanSocket'    =>  isset($_SESSION[$module_name]['estadoCliente']['scanSocket']) 
-            ? $_SESSION[$module_name]['estadoCliente']['scanSocket'] : NULL,
-        'configLog'     =>  isset($_SESSION[$module_name]['estadoCliente']['configLog'])
-            ? $_SESSION[$module_name]['estadoCliente']['configLog'] : NULL,
+        'endpoints'     =>  endpointconfigSessionState($module_name, 'endpoints'),
+        'scanSocket'    =>  endpointconfigSessionState($module_name, 'scanSocket'),
+        'configLog'     =>  endpointconfigSessionState($module_name, 'configLog'),
         'logOffset'     =>  0,
     ));
 
@@ -249,25 +264,18 @@ function handleJSON_scanStart($smarty, $module_name, $local_templates_dir, $dlgl
         'message'   =>  '(no message)',
     );
 
-    if (isset($_SESSION[$module_name]['estadoCliente']['scanSocket'])) {
+    if (!is_null(endpointconfigSessionState($module_name, 'scanSocket'))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is a network scan in progress');
-    } elseif (isset($_SESSION[$module_name]['estadoCliente']['configLog'])) {
+    } elseif (!is_null(endpointconfigSessionState($module_name, 'configLog'))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is an endpoint configuration in progress');
     } else {
-        // Validar la máscara de red para escaneo de red
-        $scanMask = isset($_REQUEST['scanMask']) ? $_REQUEST['scanMask'] : '';
-        $pValidator = new PaloValidar();
-        if (!$pValidator->validar('scanMask', $scanMask, 'ip/mask')){
-            $strErrorMsg = "";
-            if(is_array($pValidator->arrErrores) && count($pValidator->arrErrores) > 0){
-                foreach($pValidator->arrErrores as $k=>$v) {
-                    $strErrorMsg .= "$k, ";
-                }
-            }
+        // Validar la máscara de red para escaneo de red (anclada, sin saltos de línea)
+        $scanMask = (isset($_POST['scanMask']) && is_string($_POST['scanMask'])) ? $_POST['scanMask'] : '';
+        if (!endpointconfigValidScanMask($scanMask)) {
             $respuesta['status'] = 'error';
-            $respuesta['message'] = _tr('Invalid Format in Parameter').': '.$strErrorMsg;
+            $respuesta['message'] = _tr('Invalid Format in Parameter').': scanMask';
         } else {
             // Cargar los endpoints desde la base de datos
             $oEndpoints = new paloSantoEndpoints();
@@ -303,12 +311,13 @@ function handleJSON_scanCancel($smarty, $module_name, $local_templates_dir, $dlg
         'message'   =>  '(no message)',
     );
 
-    if (is_null($_SESSION[$module_name]['estadoCliente']['scanSocket'])) {
+    $scanSocket = endpointconfigSessionState($module_name, 'scanSocket');
+    if (is_null($scanSocket)) {
     	$respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is no network scan in progress.');
     } else {
         $oEndpoints = new paloSantoEndpoints();
-        if (!$oEndpoints->cancelarScanRed($_SESSION[$module_name]['estadoCliente']['scanSocket'])) {
+        if (!$oEndpoints->cancelarScanRed($scanSocket)) {
             $respuesta['status'] = 'error';
             $respuesta['message'] = $oEndpoints->getErrMsg();
         }
@@ -337,10 +346,11 @@ function handleJSON_setEndpointModel($smarty, $module_name, $local_templates_dir
     );
 
     $oEndpoints = new paloSantoEndpoints();
-	if (!isset($_REQUEST['id_endpoint']) || !ctype_digit($_REQUEST['id_endpoint'])) {
+	if (!isset($_REQUEST['id_endpoint']) || !is_string($_REQUEST['id_endpoint']) || !ctype_digit($_REQUEST['id_endpoint'])) {
 		$respuesta['status'] = 'error';
         $respuesta['message'] = _tr('Invalid endpoint ID');
-	} elseif (!isset($_REQUEST['id_model']) || !(ctype_digit($_REQUEST['id_model']) || $_REQUEST['id_model'] == 'unknown')) {
+	} elseif (!isset($_REQUEST['id_model']) || !is_string($_REQUEST['id_model'])
+        || !(ctype_digit($_REQUEST['id_model']) || $_REQUEST['id_model'] === 'unknown')) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('Invalid model ID');
     } else {
@@ -416,10 +426,10 @@ function handleJSON_configStart($smarty, $module_name, $local_templates_dir, $dl
 	if (!isset($_REQUEST['selection']) || !is_array($_REQUEST['selection']) || count($_REQUEST['selection']) <= 0) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('Invalid or empty selection');
-    } elseif (isset($_SESSION[$module_name]['estadoCliente']['scanSocket'])) {
+    } elseif (!is_null(endpointconfigSessionState($module_name, 'scanSocket'))) {
 		$respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is a network scan in progress');
-	} elseif (isset($_SESSION[$module_name]['estadoCliente']['configLog'])) {
+	} elseif (!is_null(endpointconfigSessionState($module_name, 'configLog'))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is an endpoint configuration in progress');
     } else {
@@ -489,15 +499,17 @@ function handleJSON_download($smarty, $module_name, $local_templates_dir, $dlgli
     $oEndpoints = new paloSantoEndpoints();
     $listaEndpoints = $oEndpoints->leerEndpointsDescarga();
     if (!is_array($listaEndpoints)) {
+        Header('Content-Type: text/plain; charset=utf-8');
         return $oEndpoints->getErrMsg();
     }
-    $format = isset($_REQUEST['format']) ? $_REQUEST['format'] : 'legacy';
-    if (!preg_match('/^\w+$/', $format)) $format = 'legacy';
+    $format = (isset($_REQUEST['format']) && is_string($_REQUEST['format'])) ? $_REQUEST['format'] : 'legacy';
+    if (!preg_match('/^\w+$/D', $format)) $format = 'legacy';
 
     // Identificar la clase que maneja el formato 
     $sClassName = 'EndpointFile_'.ucfirst($format);
     $sClassPath = "modules/$module_name/libs/{$sClassName}.class.php";
     if (!file_exists($sClassPath)) {
+        Header('Content-Type: text/plain; charset=utf-8');
     	return _tr('Invalid endpoint file format');
     }
     require_once $sClassPath;
@@ -512,12 +524,15 @@ function handleJSON_upload($smarty, $module_name, $local_templates_dir, $dlglist
     
     // ¿Cuál es el formato del archivo que se ha subido?
     $loader = NULL;
-    if (!isset($_FILES['endpointfile']) || $_FILES['endpointfile']['size'][0] <= 0) {
+    $sTmpFile = NULL;
+    $endpointChanges = NULL;
+    $upload = endpointconfigUploadedFile('endpointfile');
+    if (is_null($upload) || $upload['size'] <= 0) {
     	$sMensajeError = _tr('No file uploaded');
-    } elseif ($_FILES['endpointfile']['error'][0] != UPLOAD_ERR_OK) {
+    } elseif ($upload['error'] != UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
     	$sMensajeError = _tr('Failed to upload file');
     } else {
-        $sTmpFile = $_FILES['endpointfile']['tmp_name'][0];
+        $sTmpFile = $upload['tmp_name'];
         foreach (glob("modules/{$module_name}/libs/EndpointFile_*.class.php") as $classfile) {
         	require_once $classfile;
             $classname = basename($classfile, '.class.php');
@@ -555,7 +570,7 @@ function handleJSON_upload($smarty, $module_name, $local_templates_dir, $dlglist
     if (isset($_REQUEST['legacyupload'])) {
     	// Petición ordinaria con Internet Explorer
         if (!is_null($sMensajeError)) {
-        	$smarty->assign('LASTOP_ERROR_MESSAGE', $json->encode($sMensajeError));
+        	$smarty->assign('LASTOP_ERROR_MESSAGE', endpointconfigJsonForScript($sMensajeError));
         }
         return handleHTML_mainReport($smarty, $module_name, $local_templates_dir, $dlglist);
     } else {
@@ -576,6 +591,34 @@ function handleJSON_upload($smarty, $module_name, $local_templates_dir, $dlglist
     }
 }
 
+/* JSON literal safe to embed inside a <script> element. */
+function endpointconfigJsonForScript($v)
+{
+    $r = json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+    return ($r === FALSE) ? 'null' : $r;
+}
+
+/* First file of the upload field $name (single or array form), or NULL. */
+function endpointconfigUploadedFile($name)
+{
+    if (!isset($_FILES[$name]) || !is_array($_FILES[$name])) return NULL;
+    $f = $_FILES[$name];
+    foreach (array('name', 'tmp_name', 'size', 'error') as $k) {
+        if (!isset($f[$k])) return NULL;
+        if (is_array($f[$k])) {
+            if (!isset($f[$k][0])) return NULL;
+            $f[$k] = $f[$k][0];
+        }
+    }
+    if (!is_string($f['tmp_name'])) return NULL;
+    return array(
+        'name'      =>  (string)$f['name'],
+        'tmp_name'  =>  $f['tmp_name'],
+        'size'      =>  (int)$f['size'],
+        'error'     =>  (int)$f['error'],
+    );
+}
+
 function network()
 {
     /* OJO: paloNetwork::getNetAdress() ha sido reescrito y es ahora una función
@@ -583,7 +626,8 @@ function network()
      * estático, NO PARCHE AQUí. En su lugar, actualice a 
      * issabel-system-2.3.0-10 o superior. El spec de issabel-pbx ya tiene este
      * requerimiento mínimo. */
-    $ip = $_SERVER['SERVER_ADDR'];
+    $ip = isset($_SERVER['SERVER_ADDR']) ? $_SERVER['SERVER_ADDR'] : '';
+    if (!endpointconfigValidIPv4($ip)) return '';
     $total = subMask($ip);
     return paloNetwork::getNetAdress($ip, $total)."/".$total;    
 }
@@ -591,7 +635,7 @@ function network()
 function subMask($ip)
 {
     $output = NULL;
-    exec('/sbin/ip addr', $output);
+    exec('/usr/sbin/ip addr', $output);
     /*
     [root@picosam ~]# ip addr show
     1: lo: <LOOPBACK,UP,LOWER_UP> mtu 16436 qdisc noqueue state UNKNOWN 
@@ -605,9 +649,9 @@ function subMask($ip)
         inet6 fe80::7835:22ff:fecd:5798/64 scope link 
            valid_lft forever preferred_lft forever
      */
-    foreach ($output as $s) {
+    foreach ((array)$output as $s) {
         $regs = NULL;
-        if (preg_match('|inet (\d+.\d+.\d+.\d+)/(\d+)|', $s, $regs)) {
+        if (preg_match('|inet (\d+\.\d+\.\d+\.\d+)/(\d+)|', $s, $regs)) {
             if ($regs[1] == $ip) return (int)$regs[2];
         }
     }
@@ -632,13 +676,14 @@ function modificarReferenciasLibreriasJS($smarty, $module_name, $dlglist)
             unset($listaLibsJS_modulo[$k]);
         }
     }
-    array_unshift($listaLibsJS_modulo, $sEmberRef);
-    array_unshift($listaLibsJS_modulo, $sHandleBarsRef);
+    if (!is_null($sEmberRef)) array_unshift($listaLibsJS_modulo, $sEmberRef);
+    if (!is_null($sHandleBarsRef)) array_unshift($listaLibsJS_modulo, $sHandleBarsRef);
     
     // Se incluyen las funciones javascript de cada diálogo
     foreach ($dlglist as $dlgname) {
+        if (!is_dir("modules/$module_name/dialogs/$dlgname/js")) continue;
     	foreach (scandir("modules/$module_name/dialogs/$dlgname/js") as $jslib) 
-        if ($jslib != '.' && $jslib != '..') {
+        if (preg_match('/^[\w.-]+\.js$/D', $jslib)) {
     		array_push($listaLibsJS_modulo, "<script type='text/javascript' src='modules/$module_name/dialogs/$dlgname/js/$jslib'></script>");
     	}
     }    

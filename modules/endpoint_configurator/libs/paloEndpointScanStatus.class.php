@@ -35,6 +35,8 @@
  *  scanSocket  =>  ruta completa al socket Unix de control del escaneo, si el
  *                  escaneo está activo, o NULL si inactivo o terminado.
  */
+require_once __DIR__.'/endpointconfig.lib.php';
+
 class paloEndpointScanStatus extends paloInterfaceSSE
 {
     private $_scanSockPath = NULL;
@@ -60,10 +62,16 @@ class paloEndpointScanStatus extends paloInterfaceSSE
     
     function findInitialStateDifferences(&$currentClientState, &$jsonResponse)
     {
-        // Se asume que la verificación inicial tiene un archivo de socket
+        /* Only the detect_endpoints control socket stored in the session by
+         * scanStart, inside the expected directory, is ever connected. */
         $errno = $errstr = NULL;
-        $this->_scanSockPath = $currentClientState['scanSocket'];
-	    $this->_scanSock = stream_socket_client('unix://'.$this->_scanSockPath, $errno, $errstr, -1, STREAM_CLIENT_CONNECT);
+        if (!isset($currentClientState['endpoints']) || !is_array($currentClientState['endpoints']))
+            $currentClientState['endpoints'] = array();
+        $this->_scanSockPath = isset($currentClientState['scanSocket']) ? $currentClientState['scanSocket'] : NULL;
+        $this->_scanSock = FALSE;
+        if (endpointconfigIsScanSocketPath($this->_scanSockPath) && file_exists($this->_scanSockPath)) {
+            $this->_scanSock = @stream_socket_client('unix://'.$this->_scanSockPath, $errno, $errstr, 5, STREAM_CLIENT_CONNECT);
+        }
 
         if (FALSE === $this->_scanSock) {
             /* La causa más probable de fallo en abrir es que el escaneo ya
@@ -91,8 +99,8 @@ class paloEndpointScanStatus extends paloInterfaceSSE
                     return FALSE;
                 }
                 $regs = NULL;
-                preg_match('/^(\w+) (\d+)/', $s, $regs);
-                $this->_procesarRegistroCambio($regs[1], $regs[2], $currentClientState['endpoints'], $jsonResponse['endpointchanges']);
+                if (preg_match('/^(insert|update|delete) (\d+)$/D', $s, $regs))
+                    $this->_procesarRegistroCambio($regs[1], $regs[2], $currentClientState['endpoints'], $jsonResponse['endpointchanges']);
             }
             
             return TRUE;
@@ -104,8 +112,8 @@ class paloEndpointScanStatus extends paloInterfaceSSE
         if (is_null($this->_scanSock)) return TRUE;
         $read = array($this->_scanSock); $write = $except = NULL;
         $r = stream_select($read, $write, $except, 1);
-        if ($r != 0 || count($read) > 0) {
-            while ($s = fgets($this->_scanSock)) {
+        if ($r !== FALSE && $r > 0) {
+            while (!is_null($this->_scanSock) && ($s = fgets($this->_scanSock)) !== FALSE) {
                 /* La línea leída puede ser 'quit' si el escaneo termina, o una
                  * tupla (insert|update|delete id_endpoint) */
                 $s = trim($s);
@@ -117,8 +125,8 @@ class paloEndpointScanStatus extends paloInterfaceSSE
                     break;
                 } else {
                     $regs = NULL;
-                    preg_match('/^(\w+) (\d+)/', $s, $regs);
-                    $this->_listaRegistros[] = array($regs[1], $regs[2]);
+                    if (preg_match('/^(insert|update|delete) (\d+)$/D', $s, $regs))
+                        $this->_listaRegistros[] = array($regs[1], $regs[2]);
                 }
             }
         }
@@ -159,8 +167,10 @@ SELECT endpoint.id AS id_endpoint, endpoint.id_manufacturer, IFNULL(endpoint.id_
 FROM endpoint, manufacturer
 WHERE endpoint.id_manufacturer = manufacturer.id AND endpoint.id = ?
 SQL_LEER_ENDPOINT;
+            if (is_null($this->_db)) return;
             $tupla = $this->_db->getFirstRowQuery($sqlEndpoint, TRUE, array($idEndpoint));
-            if (!is_array($tupla)) return;
+            if (!is_array($tupla) || count($tupla) <= 0) return;
+            if (!is_array($currentEndpoints)) $currentEndpoints = array();
             $iPos = NULL;
             foreach (array_keys($currentEndpoints) as $k) {
             	if ($currentEndpoints[$k]['id_endpoint'] == $idEndpoint) {
@@ -178,6 +188,7 @@ SQL_LEER_ENDPOINT;
             }
             break;
         case 'delete':
+            if (!is_array($currentEndpoints)) $currentEndpoints = array();
             $iPos = NULL;
             foreach (array_keys($currentEndpoints) as $k) {
                 if ($currentEndpoints[$k]['id_endpoint'] == $idEndpoint) {
@@ -199,6 +210,7 @@ SQL_LEER_ENDPOINT;
             $this->_errMsg = '(internal) global endpoint scan called without endpoint array';
         	return;
         }
+        if (is_null($this->_db)) return;
 
         $this->_revisarCuentasRegistradasAsterisk();
 
@@ -265,6 +277,15 @@ SQL_LEER_ENDPOINTS;
      *   Por lo tanto, primero serán quitadas las borrables, luego las agregables,
      *   y por último las preservables (que no debería pasar).
      */
+    // Bucket (tech or 'global') whose account count exceeds its maximum, or NULL
+    private function _testMaxAccountOverflow($cur, $max)
+    {
+        foreach ($cur as $k => $v) if ($k != 'global') {
+            if ($v > (isset($max[$k]) ? $max[$k] : 0)) return $k;
+        }
+        return ($cur['global'] > $max['global']) ? 'global' : NULL;
+    }
+
     private function _revisarCuentasRegistradasAsterisk()
     {
         $cuentasRegistradas = $this->_recogerCuentasRegistradas();
@@ -282,6 +303,7 @@ SQL_LEER_ENDPOINTS;
             	return;
             }
             
+            // Per-tech limits: pjsip accounts count against max_sip_accounts
             $maxaccounts = array(
                 'global'    =>  0,
                 'sip'       =>  0,
@@ -323,7 +345,8 @@ SQL_LEER_ENDPOINTS;
             $cuentaBorrable = array();
             foreach ($recordset as $tupla) {
             	$tupla['mod'] = FALSE;
-                $i = array_search($tupla['account'], $cuentas[$tupla['tech']]);
+                $i = isset($cuentas[$tupla['tech']])
+                    ? array_search($tupla['account'], $cuentas[$tupla['tech']]) : FALSE;
                 if ($i !== FALSE) {
                     $cuentaPreservar[] = $tupla;
                     unset($cuentas[$tupla['tech']][$i]);
@@ -396,24 +419,17 @@ SQL_LEER_ENDPOINTS;
                     $cuentasGuardar[$i]['mod'] = TRUE;
                 }
                 
-                $numaccounts[$cuentasGuardar[$i]['tech']]++;
+                $bucket = endpointconfigTechBucket($cuentasGuardar[$i]['tech']);
+                if (!isset($numaccounts[$bucket])) $numaccounts[$bucket] = 0;
+                $numaccounts[$bucket]++;
             }
             
             // Quitar cuentas de la lista y de la DB hasta cumplir con máximos
-            if (!function_exists('_test_maxaccount_overflow')) {
-            	function _test_maxaccount_overflow(&$cur, &$max)
-                {
-                	foreach ($cur as $k => $v) if ($k != 'global') {
-                		 if ($v > $max[$k]) return $k;
-                	}
-                    return ($cur['global'] > $max['global']) ? 'global' : NULL;
-                }
-            }
-            while (!is_null($overflow = _test_maxaccount_overflow($numaccounts, $maxaccounts))) {
+            while (!is_null($overflow = $this->_testMaxAccountOverflow($numaccounts, $maxaccounts))) {
             	// Se usa array_reverse de array_keys porque unset produce indices no-contiguos
                 $idx_remover = NULL;
                 foreach (array_reverse(array_keys($cuentasGuardar)) as $i) {
-            		if ($overflow == 'global' || $cuentasGuardar[$i]['tech'] == $overflow) {
+            		if ($overflow == 'global' || endpointconfigTechBucket($cuentasGuardar[$i]['tech']) == $overflow) {
             			$idx_remover = $i;
                         break;
             		}
@@ -430,8 +446,10 @@ SQL_LEER_ENDPOINTS;
                     }
                     
                     $numaccounts['global']--;
-                    $numaccounts[$cuentasGuardar[$idx_remover]['tech']]--;
+                    $numaccounts[endpointconfigTechBucket($cuentasGuardar[$idx_remover]['tech'])]--;
                     unset($cuentasGuardar[$idx_remover]);
+                } else {
+                    break;
                 }
             }
             
@@ -473,61 +491,12 @@ SQL_LEER_ENDPOINTS;
         $this->_db->commit();
     }
     
+    /* array(ip => array(tech => accounts)) of the accounts registered in
+     * Asterisk (PJSIP contacts and IAX2 peers), or NULL without AMI. */
     private function _recogerCuentasRegistradas()
     {
-        if (!file_exists("/var/lib/asterisk/agi-bin/phpagi-asmanager.php"))
-            return NULL; 
-        require_once "/var/lib/asterisk/agi-bin/phpagi-asmanager.php";
-        $astman = new AGI_AsteriskManager();
-        if (!$astman->connect('localhost', 'admin', obtenerClaveAMIAdmin()))
-            return NULL;
-        $cuentasRegistradas = array();
-
-        $r = $astman->Command('sip show peers');
-        if ($r['Response'] != 'Error') {
-            foreach (explode("\n", $r['data']) as $s) {
-                // 1064/1064    192.168.3.1  D   N  A  5060  OK (13 ms)
-                $l = preg_split('/\s+/', $s);
-                if (count($l) > 6 && preg_match('/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/', $l[1])) {
-                    $ip = $l[1];
-                    $extArray = explode('/', $l[0]);
-                    if (!isset($cuentasRegistradas[$ip]))
-                        $cuentasRegistradas[$ip] = array('sip' => array(), 'iax2' => array(), 'pjsip' => array());
-                    $cuentasRegistradas['sip'][$extArray[0]] = $ip;
-                }
-            }
-        }
-
-        $r = $astman->Command('iax2 show peers');
-        if ($r['Response'] != 'Error') {
-            foreach (explode("\n", $r['data']) as $s) {
-                // 2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)
-                $l = preg_split('/\s+/', $s);
-                if (count($l) > 5 && preg_match('/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/', $l[1]) && $l[5] == 'OK') {
-                    $ip = $l[1];
-                    if (!isset($cuentasRegistradas[$ip]))
-                        $cuentasRegistradas[$ip] = array('sip' => array(), 'iax2' => array(), 'pjsip' => array());
-                    $cuentasRegistradas['iax2'][$l[0]] = $ip;
-                }
-            }
-        }
-
-        $r = $astman->Command('pjsip show endpoints');
-        if ($r['Response'] != 'Error') {
-            foreach (explode("\n", $r['data']) as $s) {
-                $l = preg_split('/\s+/', $s);
-                if (count($l) > 4 && $l[0]=='Contact:' && $l[3]=='Avail') {
-                    $m = preg_match("/(\d+)\/sip:(\d+)@([^:]+)/",$l[1],$matches);
-                    $ip = $matches[3];
-                    if (!isset($cuentasRegistradas[$ip]))
-                        $cuentasRegistradas[$ip] = array('sip' => array(), 'iax2' => array(), 'pjsip' => array());
-                    $cuentasRegistradas['pjsip'][$matches[1]] = $ip;
-                }
-            }
-        }        
-        
-        $astman->disconnect();
-        return $cuentasRegistradas;
+        $rows = endpointconfigRegisteredAccounts();
+        return is_null($rows) ? NULL : endpointconfigRegisteredByIP($rows);
     }
 }
 ?>

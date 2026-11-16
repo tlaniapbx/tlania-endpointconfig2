@@ -30,14 +30,6 @@ class paloServerSentEvents
 {
     private $_implementation;
     private $_module_name;
-    private $_debug = FALSE;
-
-    private function debug($s)
-    {
-        if ($this->_debug) {
-            file_put_contents('/tmp/debug-sse-core.txt', $s, FILE_APPEND);
-        }
-    }
 
     function __construct($module_name, $implClass)
     {
@@ -56,16 +48,17 @@ class paloServerSentEvents
         ignore_user_abort(true);
         set_time_limit(0);
 
-        // Estado del lado del cliente
+        /* The client state (log file, scan socket, endpoint list) lives only
+         * in the session, where the module stored it. The request carries
+         * just the hash of that state; a state sent by the client is never
+         * used, so no path or socket can come from the browser. */
         $estadoHash = getParameter('clientstatehash');
-        if (!is_null($estadoHash)) {
-            $estadoCliente = isset($_SESSION[$this->_module_name]['estadoCliente'])
-                ? $_SESSION[$this->_module_name]['estadoCliente']
-                : array();
-        } else {
-            $estadoCliente = getParameter('clientstate');
-            if (!is_array($estadoCliente)) return;
-        }
+        $sesion = (isset($_SESSION[$this->_module_name]) && is_array($_SESSION[$this->_module_name]))
+            ? $_SESSION[$this->_module_name] : array();
+        $estadoCliente = (isset($sesion['estadoCliente']) && is_array($sesion['estadoCliente']))
+            ? $sesion['estadoCliente'] : NULL;
+        $hashSesion = (isset($sesion['estadoClienteHash']) && is_string($sesion['estadoClienteHash']))
+            ? $sesion['estadoClienteHash'] : NULL;
 
         // Modo a funcionar: Long-Polling, o Server-sent Events
         $sModoEventos = getParameter('serverevents');
@@ -78,19 +71,18 @@ class paloServerSentEvents
         }
 
         // Verificar hash correcto
-        if (!is_null($estadoHash) && $estadoHash != $_SESSION[$this->_module_name]['estadoClienteHash']) {
+        if (!is_string($estadoHash) || is_null($estadoCliente) || is_null($hashSesion)
+            || !hash_equals($hashSesion, $estadoHash)) {
             $jsonResponse['estadoClienteHash'] = 'mismatch';
-            $jsonResponse['hashRecibido'] = $estadoHash;
+            if (is_string($estadoHash) && preg_match('/^[0-9a-f]{32}$/D', $estadoHash))
+                $jsonResponse['hashRecibido'] = $estadoHash;
             $this->_jsonflush($bSSE, $jsonResponse);
             return;
         }
 
-        $this->debug("Estado inicial: ".print_r($estadoCliente, 1));
         $jsonResponse = $this->_implementation->createEmptyResponse();
         $bKeepListening = $this->_implementation->findInitialStateDifferences($estadoCliente, $jsonResponse);
         if (!$bKeepListening) {
-            $this->debug("Estado inicial aborta la escucha: ".print_r($estadoCliente, 1));
-        $this->debug("Respuesta inicial aborta la escucha: ".print_r($jsonResponse, 1));
             $jsonResponse['estadoClienteHash'] = self::generarEstadoHash($this->_module_name, $estadoCliente);
             $this->_jsonflush($bSSE, $jsonResponse);
         } else {
@@ -101,8 +93,6 @@ class paloServerSentEvents
 
                 // Se inicia espera larga con el navegador...
                 $iTimestampInicio = time();
-                $this->debug("Respuesta antes de while: ".print_r($jsonResponse, 1));
-                $this->debug("Estado antes de while: ".print_r($estadoCliente, 1));
                 while (connection_status() == CONNECTION_NORMAL
                     && $this->_implementation->isEmptyResponse($jsonResponse)
                     && time() - $iTimestampInicio <  $iTimeoutPoll) {
@@ -116,7 +106,7 @@ class paloServerSentEvents
                     }
                     //session_start();
 
-                    if (isset($_SESSION[$this->_module_name])
+                    if (isset($_SESSION[$this->_module_name]['estadoCliente'])
                         && $this->_implementation->checkInvalidatedWait($estadoCliente, $_SESSION[$this->_module_name]['estadoCliente'])) {
                         $jsonResponse['estadoClienteHash'] = 'invalidated';
                         $this->_jsonflush($bSSE, $jsonResponse);
@@ -125,8 +115,6 @@ class paloServerSentEvents
                     }
 
                     $bKeepListening = $this->_implementation->findEventStateDifferences($estadoCliente, $jsonResponse);
-                    $this->debug("Diferencias encontradas ($bKeepListening): ".print_r($jsonResponse, 1));
-                    $this->debug("Estado modificado: ".print_r($estadoCliente, 1));
                 }
 
                 $jsonResponse['estadoClienteHash'] = self::generarEstadoHash($this->_module_name, $estadoCliente);
@@ -163,8 +151,7 @@ class paloServerSentEvents
     private function _printflush($s)
     {
         print $s;
-        $this->debug($s);
-        ob_flush();
+        if (ob_get_level() > 0) ob_flush();
         flush();
     }
 

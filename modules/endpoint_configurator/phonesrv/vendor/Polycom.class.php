@@ -139,7 +139,7 @@ class Polycom extends BaseVendorResource
         if (count($pathList) <= 0)
             $addressBookType = NULL;
         else $addressBookType = array_shift($pathList);
-        if (!isset($typemap[$addressBookType])) {
+        if (is_null($addressBookType) || !isset($typemap[$addressBookType])) {
             header('Location: '.$this->_baseurl.'/directory');
             return;
         }
@@ -184,6 +184,7 @@ class Polycom extends BaseVendorResource
             } elseif (strpos($sMensaje, '404 Not Found') !== FALSE) {
                 header('HTTP/1.1 404 Not Found');
                 print $sMensaje;
+                return;
             } elseif (!is_object($infoRSS)) {
                 header('HTTP/1.1 503 Internal Server Error');
                 print $sMensaje;

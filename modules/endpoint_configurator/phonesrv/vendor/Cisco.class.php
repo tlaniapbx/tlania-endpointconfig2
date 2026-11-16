@@ -64,7 +64,7 @@ class Cisco extends BaseVendorResource
     {
         if (!isset($_GET['name'])) return FALSE;
         $regs = NULL;
-        if (!preg_match('/^SEP(\w+)$/', $_GET['name'], $regs)) return FALSE;
+        if (!is_string($_GET['name']) || !preg_match('/^SEP([0-9A-Fa-f]{12})$/D', $_GET['name'], $regs)) return FALSE;
         $mac_address = implode(':', str_split($regs[1], 2));
         $tupla = $this->_db->getFirstRowQuery(
             'SELECT id FROM endpoint WHERE mac_address = ?',
@@ -147,6 +147,7 @@ class Cisco extends BaseVendorResource
             $xml->setPrompt(_tr('Please select one'));
             
             foreach ($typemap as $addressBookType => $v) {
+                if (!$this->addressBookAllowed($addressBookType)) continue;
                 $result = $this->listarAgendaIssabel(
                     is_null($userdata) ? NULL : $userdata['id_user'],
                     $addressBookType,
