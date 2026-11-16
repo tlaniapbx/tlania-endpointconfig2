@@ -28,19 +28,46 @@
 import logging
 import tempita
 import re
-import urllib3
-from eventlet.green import os, socket, urllib, time
-from eventlet.green.urllib.parse import urlencode
+import os
+import socket
+import time
+import urllib.request
+import urllib.error
+from urllib.parse import urlencode
 import errno
-import hashlib
-import random
+import secrets
 from os.path import isfile
-from datetime import datetime
 import MySQLdb
+
+from issabel.ami import AMIError
 
 ENDPOINT_DIR = '/usr/share/issabel/endpoint-classes'
 ENDPOINT_CUSTOM_DIR = '/usr/local/share/issabel/endpoint-classes'
 TFTP_DIR = '/tftpboot'
+
+# chan_sip sip_notify.conf event names used by the vendor classes, mapped to
+# the Event header sent through AMI PJSIPNotify. Same map as issabelPBX
+# (restart/functions.inc.php sip_notify()).
+PJSIP_NOTIFY_EVENTS = {
+    'aastra-check-cfg'      : 'check-sync',
+    'grandstream-check-cfg' : 'check-sync',
+    'reboot-snom'           : 'reboot',
+    'cisco-check-cfg'       : 'check-sync',
+    'polycom-check-cfg'     : 'check-sync',
+    'reboot-yealink'        : 'check-sync;reboot=true',
+}
+
+# Account techs reached through PJSIP. Asterisk 22/24 has no chan_sip, so
+# legacy 'sip' rows are handled as PJSIP endpoints of the same name.
+SIP_TECHS = ('sip', 'pjsip')
+
+def generateAuthToken():
+    '''Per-endpoint phonesrv token: 40 hex chars from the OS CSPRNG.
+
+    Same length as the former SHA1 hex digest stored in
+    endpoint.authtoken_sha1.
+    '''
+    return secrets.token_hex(20)
 
 class BaseEndpoint(object):
     
@@ -207,40 +234,75 @@ class BaseEndpoint(object):
         return False
     
     def _amireboot(self, sNotify):
-        '''Send AMI SIP notification for phone reboot
-        
-        Execute a SIP notification that should cause a reboot of a phone. The 
-        specific notification-string is phone-specific and should be defined in
-        /etc/asterisk/sip_notify.conf or (FreePBX) 
-        /etc/asterisk/sip_notify_additional.conf .
-         '''
-        target = self._ip
-        for account in self._accounts:            
-            if account.tech == 'sip' and account.registered:
-                target = account.account
+        '''Send a SIP NOTIFY through AMI PJSIPNotify to reboot/resync a phone
+
+        sNotify is the historical chan_sip sip_notify.conf name (for example
+        'reboot-yealink'); it is translated with PJSIP_NOTIFY_EVENTS, so no
+        pjsip_notify.conf entry is needed. The NOTIFY goes to the first
+        registered SIP/PJSIP account of the phone (by endpoint name), else
+        directly to the phone IP (URI: sip:<ip>). Unknown names are logged
+        and ignored. Returns True when Asterisk accepted the NOTIFY.
+        '''
+        event = PJSIP_NOTIFY_EVENTS.get(sNotify)
+        if event is None:
+            logging.warning('Endpoint %s@%s: no PJSIP NOTIFY event for "%s", reboot skipped' %
+                (self._vendorname, self._ip, sNotify))
+            return False
+        headers = [('URI', 'sip:' + self._ip)]
+        for account in self._accounts:
+            if account.tech in SIP_TECHS and account.registered:
+                headers = [('Endpoint', account.account)]
                 break
-        ami = self._amipool.get()
-        ami.command('sip notify ' + sNotify + ' ' + target)
-        self._amipool.put(ami)
+        try:
+            ami = self._amipool.get()
+            r = ami.action('PJSIPNotify', headers, {'Event': event})
+            self._amipool.put(ami)
+        except (AMIError, OSError, ValueError) as e:
+            logging.error('Endpoint %s@%s failed to send PJSIPNotify - %s' %
+                (self._vendorname, self._ip, str(e)))
+            return False
+        if not r.is_success():
+            logging.warning('Endpoint %s@%s PJSIPNotify %s refused - %s' %
+                (self._vendorname, self._ip, event, r.get_ci('Message', '')))
+            return False
+        return True
 
     def _hasRegisteredExtension(self):
-        '''Returns True if at least one configured SIP account is registered'''
-        for endpoint in self._accounts:            
-            if endpoint.tech == 'sip' and endpoint.registered:
+        '''Returns True if at least one configured SIP/PJSIP account is registered'''
+        for endpoint in self._accounts:
+            if endpoint.tech in SIP_TECHS and endpoint.registered:
                 return True
-        return False        
-    
+        return False
+
     def _unregister(self):
         '''Force unregistration
-        
+
         Method to force unregistration of the registered endpoint as the final
         step while rebooting the phone.
+
+        PJSIP has no AMI/CLI action that drops an inbound registration
+        (PJSIPUnregister only affects outbound registrations of trunks), so
+        SIP/PJSIP accounts are left alone: the rebooted phone replaces its
+        contact when it registers again. IAX2 peers keep "iax2 unregister".
         '''
-        ami = self._amipool.get()
+        ami = None
         for account in self._accounts:
-            if account.registered:
-                ami.command(account.tech + ' unregister ' + account.account)
-        self._amipool.put(ami)
+            if not account.registered:
+                continue
+            if account.tech in SIP_TECHS:
+                logging.debug('Endpoint %s@%s: PJSIP account %s left registered (no inbound unregister in PJSIP)' %
+                    (self._vendorname, self._ip, account.account))
+                continue
+            if account.tech == 'iax2':
+                try:
+                    if ami is None:
+                        ami = self._amipool.get()
+                    ami.command('iax2 unregister ' + account.account)
+                except (AMIError, OSError, ValueError) as e:
+                    logging.warning('Endpoint %s@%s failed to unregister IAX2/%s - %s' %
+                        (self._vendorname, self._ip, account.account, str(e)))
+        if ami is not None:
+            self._amipool.put(ami)
     
     def _saveVendor(self, sVendor):
         '''Forces a vendor different from the class default.
@@ -264,12 +326,12 @@ class BaseEndpoint(object):
                 self._vendorname = sVendor
             else:
                 logging.warning('Endpoint %s@%s failed to save unknown vendor "%s"' %
-                        (self._vendorname, self._ip, sModel))
+                        (self._vendorname, self._ip, sVendor))
             self._dbpool.put(dbconn)
         except MySQLdb.Error as e:
             logging.error('Endpoint %s@%s failed to query database - %s' %
                 (self._vendorname, self._ip, str(e)))
-            if dbconn != None: dbpool.put(dbconn)
+            if dbconn != None: self._dbpool.put(dbconn)
     
     def _saveModel(self, sModel):
         '''Save a probed model identification to database '''
@@ -296,11 +358,12 @@ class BaseEndpoint(object):
         except MySQLdb.Error as e:
             logging.error('Endpoint %s@%s failed to query database - %s' %
                 (self._vendorname, self._ip, str(e)))
-            if dbconn != None: 
+            if dbconn != None:
                 dbconn.rollback()
-                dbpool.put(dbconn)
+                self._dbpool.put(dbconn)
     
     def _setConfigured(self):
+        dbconn = None
         try:
             dbconn = self._dbpool.get()
             sth = dbconn.cursor()
@@ -323,16 +386,11 @@ class BaseEndpoint(object):
                 (self._vendorname, self._ip, str(e)))
             if dbconn != None:
                 dbconn.rollback()
-                dbpool.put(dbconn)
+                self._dbpool.put(dbconn)
     
     def _prepareVarList(self):
         '''Prepare list of common variables to substitute in template '''
-        data_to_hash = (
-            self._vendorname + self._model + self._serverip + self._ip + str(random.randint(0, 1024 * 1024 * 1024))
-        ).encode('utf-8')
-        hash = hashlib.sha1()
-        hash.update(data_to_hash)
-        self._authtoken_sha1 = hash.hexdigest()
+        self._authtoken_sha1 = generateAuthToken()
         
         vars = {
             'server_ip'         :   self._serverip,
@@ -351,6 +409,7 @@ class BaseEndpoint(object):
                 vars['sip'].append(account)
         
         # Save the auth hash NOW in order to have it available for HTTP requests
+        dbconn = None
         try:
             dbconn = self._dbpool.get()
             sth = dbconn.cursor()
@@ -370,7 +429,7 @@ class BaseEndpoint(object):
                 (self._vendorname, self._ip, str(e)))
             if dbconn != None:
                 dbconn.rollback()
-                dbpool.put(dbconn)
+                self._dbpool.put(dbconn)
         
         return vars
     
@@ -387,27 +446,29 @@ class BaseEndpoint(object):
         This method is frequently used to make the phone use the Elastix server
         as the TFTP source for autoprovisioning.
         ''' 
-        password_manager = urllib3.HTTPPasswordMgrWithDefaultRealm()
+        password_manager = urllib.request.HTTPPasswordMgrWithDefaultRealm()
         password_manager.add_password(None, 'http://' + self._ip + '/',
             self._http_username, self._http_password)
-        basic_auth_handler = urllib3.HTTPBasicAuthHandler(password_manager)
-        digest_auth_handler = urllib3.HTTPDigestAuthHandler(password_manager)
-        opener = urllib3.build_opener(basic_auth_handler, digest_auth_handler)
+        basic_auth_handler = urllib.request.HTTPBasicAuthHandler(password_manager)
+        digest_auth_handler = urllib.request.HTTPDigestAuthHandler(password_manager)
+        opener = urllib.request.build_opener(basic_auth_handler, digest_auth_handler)
         if postvars != None:
             opener.addheaders = [('Content-Type', 'application/x-www-form-urlencoded')]
-            if not isinstance(postvars, str):
+            if not isinstance(postvars, (str, bytes)):
                 postvars = urlencode(postvars)
+            if isinstance(postvars, str):
+                postvars = postvars.encode('utf-8')
         try:
-            opener.open('http://' + self._ip + urlpath, postvars)
-        except urllib3.HTTPError as e:
+            opener.open('http://' + self._ip + urlpath, postvars).close()
+        except urllib.error.HTTPError as e:
             logging.error('Endpoint %s@%s failed to authenticate - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except urllib3.URLError as e:
+        except urllib.error.URLError as e:
             logging.error('Endpoint %s@%s failed to authenticate - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except socket.error as e:
+        except OSError as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
@@ -419,10 +480,10 @@ class BaseEndpoint(object):
     
     @staticmethod
     def _fetchTemplate(sTemplate, vars):
-        tmpl = tempita.Template.from_filename(ENDPOINT_DIR + '/tpl/' + sTemplate)
+        tmpl = tempita.Template.from_filename(ENDPOINT_DIR + '/tpl/' + sTemplate, encoding='utf-8')
         # Check for custom DIR
         if isfile (ENDPOINT_CUSTOM_DIR + '/tpl/' + sTemplate):
-            tmpl = tempita.Template.from_filename(ENDPOINT_CUSTOM_DIR + '/tpl/' + sTemplate)
+            tmpl = tempita.Template.from_filename(ENDPOINT_CUSTOM_DIR + '/tpl/' + sTemplate, encoding='utf-8')
         return tmpl.substitute(vars)
     
     @staticmethod
@@ -431,15 +492,17 @@ class BaseEndpoint(object):
 
     @staticmethod
     def _writeContent(filepath, content):
+        '''Write content (str, encoded as UTF-8, or bytes) to filepath'''
+        if isinstance(content, str):
+            content = content.encode('utf-8')
         # Unlink before overwrite to cope with Backup/Restore restoring as root
         try:
             os.unlink(filepath)
         except OSError as e:
             # swallow "no such file", re-raise anything else
             if e.errno != errno.ENOENT: raise e
-        f = open(filepath, 'wb')
-        f.write(content)
-        f.close()
+        with open(filepath, 'wb') as f:
+            f.write(content)
 
     @staticmethod
     def deleteGlobalContent(serveriplist, amipool, endpoints):
@@ -450,6 +513,9 @@ class BaseEndpoint(object):
         # The default implementation deletes all files under the TFTP directory
         # with a name containing a lowercase or uppercase MAC address that 
         # matches the one assigned for the endpoint
+        if self._mac is None:
+            self._unregister()
+            return
         lcasemac = self._mac.replace(':', '').lower()
         ucasemac = self._mac.replace(':', '').upper()
         for filename in os.listdir(TFTP_DIR):

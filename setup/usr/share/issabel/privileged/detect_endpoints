@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 # vim: set fileencoding=utf-8 :
 # vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
 # Codificación: UTF-8
@@ -39,134 +39,257 @@ be updated. If, however, there is an entry with the same IP and a different MAC,
 it is assumed that the device has changed, and all information on it, including
 endpoint associations and properties, will be removed. In all cases an entry 
 will be inserted/updated with the current information.
+
+Monitor socket contract (consumed by the endpoint_configurator module,
+paloSantoEndpoints::iniciarScanRed() and paloEndpointScanStatus):
+- The first line printed on stdout is the absolute path of a Unix stream
+  socket, /run/detect_endpoints-XXXXXXXX/scan.sock. The directory is a fresh
+  mkdtemp() directory (unpredictable name) with mode 0710 root:asterisk; the
+  socket is created right after the script daemonizes, mode 0660
+  root:asterisk. Both are removed when the scan ends.
+- On connect, the client receives every change seen so far, then each new
+  change, one per line: "insert|update|delete <id_endpoint>\n".
+- When the scan ends the script sends "quit\n" and closes the connection.
+  Any line sent by the client ends its connection with "quit\n"; "quit"
+  also cancels the scan.
+Errors go to stderr before daemonizing and to syslog afterwards.
 '''
 
 import sys
 import re
 import struct
 import signal
-import eventlet
-from eventlet.green import socket, subprocess, select, os, time
-from eventlet.greenpool import GreenPool
-from eventlet.db_pool import ConnectionPool
-import eventlet.hubs
-import os.path
+import socket
+import select
+import subprocess
+import os
+import time
+import grp
+import syslog
+import tempfile
+import threading
+import ipaddress
+from concurrent.futures import ThreadPoolExecutor
 import MySQLdb
-daemon = eventlet.import_patched('daemon')
 
 sys.path.append('/usr/share/issabel/endpoint-classes/class')
 import issabel
 
-# Flag to indicate request to cancel probe
-cancelprobe = False
+# Directory that receives the private monitor socket directory
+SOCKET_BASE = '/run'
+# Group allowed to connect to the monitor socket (the web server user's group)
+SOCKET_GROUP = 'asterisk'
+SOCKET_NAME = 'scan.sock'
+# Upper bound of concurrent model probes
+MAX_PROBES = 8
+
+# Request to cancel the probe (set by a client "quit" or SIGTERM)
+cancelprobe = threading.Event()
 clients = set()
-endpointChangeLog = set()
-gpool = GreenPool()
+endpointChangeLog = []
+stateLock = threading.Lock()
 endpointClasses = {}
+activeTasks = 0
+probeExecutor = None
+daemonized = False
+
+def log_error(msg):
+	'''Report an error: stderr before daemonizing, syslog afterwards'''
+	if daemonized:
+		syslog.syslog(syslog.LOG_ERR, msg.rstrip('\n'))
+	else:
+		sys.stderr.write(msg if msg.endswith('\n') else msg + '\n')
+
+def valid_netmask(sNetMask):
+	'''True for an IPv4 network in n.n.n.n/m notation'''
+	if re.search(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/\d{1,2}$', sNetMask) is None:
+		return False
+	try:
+		ipaddress.IPv4Network(sNetMask, strict=False)
+	except ValueError:
+		return False
+	return True
+
+def resolve_gid(group):
+	if group is None:
+		return None
+	try:
+		return grp.getgrnam(group).gr_gid
+	except KeyError:
+		return None
+
+def create_socket_dir(base=SOCKET_BASE, group=SOCKET_GROUP):
+	'''Create the private directory for the monitor socket.
+
+	Returns (directory, socket path, gid). The directory is created by
+	mkdtemp() (mode 0700, unpredictable name, never reused), then opened to
+	the group for traversal only (mode 0710). Without the group it stays
+	private to root.
+	'''
+	sockdir = tempfile.mkdtemp(prefix='detect_endpoints-', dir=base)
+	gid = resolve_gid(group)
+	if gid is not None:
+		os.chown(sockdir, -1, gid)
+		os.chmod(sockdir, 0o710)
+	return sockdir, os.path.join(sockdir, SOCKET_NAME), gid
+
+def bind_socket(path, gid):
+	'''Listen on a Unix socket at path: mode 0660, group gid'''
+	server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+	oldmask = os.umask(0o177)
+	try:
+		server.bind(path)
+	finally:
+		os.umask(oldmask)
+	if gid is not None:
+		os.chown(path, -1, gid)
+		os.chmod(path, 0o660)
+	server.listen(16)
+	return server
+
+def remove_socket_dir(sockdir, path):
+	for p, fn in ((path, os.remove), (sockdir, os.rmdir)):
+		try:
+			if os.path.lexists(p): fn(p)
+		except OSError as e:
+			log_error('ERR: failed to remove %s: %s' % (p, str(e)))
+
+def task_started():
+	global activeTasks
+	with stateLock:
+		activeTasks += 1
+
+def task_finished():
+	global activeTasks
+	with stateLock:
+		activeTasks -= 1
+
+def tasks_running():
+	with stateLock:
+		return activeTasks
+
+def run_task(fn, *args):
+	'''Run fn(*args) as a tracked task, logging any uncaught exception'''
+	try:
+		fn(*args)
+	except Exception as e:
+		log_error('ERR: %s failed: %s' % (getattr(fn, '__name__', 'task'), str(e)))
+	finally:
+		task_finished()
+
+def start_thread(fn, *args):
+	task_started()
+	t = threading.Thread(target=run_task, args=(fn,) + args, daemon=True)
+	t.start()
+	return t
 
 def main():
-	SOCKET_PATH = '/tmp/detect_endpoints_' + str(time.time()) + '.sock'
-	daemonize = True
-	socket.setdefaulttimeout(5)
-	
-	if os.path.exists(SOCKET_PATH):
-		try:
-			os.remove(SOCKET_PATH);
-		except OSError as e:
-			sys.stderr.write('ERR: failed to remove old socket: ' + str(e) +'\n')
-			sys.exit(1)
-	
+	global daemonized
+	global probeExecutor
+
 	# Parse and validate commandline parameters
 	if len(sys.argv) < 2:
 		sys.stderr.write(sys.argv[0] + ' n.n.n.n/m\n')
 		sys.exit(1)
 	sNetMask = sys.argv[1]
-	if re.search(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/\d{1,2}$', sNetMask) == None:
+	if not valid_netmask(sNetMask):
 		sys.stderr.write(sys.argv[0] + ': invalid netmask\n')
 		sys.exit(1)
-	if len(sys.argv) >= 3 and sys.argv[2] == 'nodaemon':
-		daemonize = False
-	
+	daemonize = not (len(sys.argv) >= 3 and sys.argv[2] == 'nodaemon')
+
 	# Set up database connection pool
 	dbcred = get_database_credentials()
-	if dbcred == None:
+	if dbcred is None:
 		sys.stderr.write('ERR: failed to get database credentials\n')
 		sys.exit(1)
-	
-	print(SOCKET_PATH)
+
+	try:
+		sockdir, socket_path, gid = create_socket_dir()
+	except OSError as e:
+		sys.stderr.write('ERR: failed to create socket directory: ' + str(e) + '\n')
+		sys.exit(1)
+
+	print(socket_path)
 	sys.stdout.flush()
-	
-	# Become a daemon here
+
+	# Become a daemon here, before any thread or socket exists
 	if daemonize:
-		daemonctx = daemon.DaemonContext()
-		# Prevent daemon from closing the epoll fd behind our backs
-		ehub = eventlet.hubs.get_hub()
-		if hasattr(ehub, 'poll') and hasattr(ehub.poll, 'fileno'):
-			daemonctx.files_preserve = [ehub.poll]
-		daemonctx.stderr = open('/tmp/stderr_detect_endpoints.txt', 'w+')
-		daemonctx.open()
-	
-	server = eventlet.listen(SOCKET_PATH, socket.AF_UNIX)
-	os.chmod(SOCKET_PATH, 0o777)
-	
-	dbpool = ConnectionPool(MySQLdb,
+		import daemon
+		daemon.DaemonContext().open()
+		daemonized = True
+		syslog.openlog('detect_endpoints', syslog.LOG_PID, syslog.LOG_DAEMON)
+
+	signal.signal(signal.SIGTERM, lambda signum, frame: cancelprobe.set())
+	socket.setdefaulttimeout(5)
+
+	try:
+		server = bind_socket(socket_path, gid)
+	except OSError as e:
+		log_error('ERR: failed to create monitor socket: ' + str(e))
+		remove_socket_dir(sockdir, socket_path)
+		sys.exit(1)
+
+	dbpool = issabel.ThreadConnectionPool(lambda: MySQLdb.connect(
 				host = 'localhost',
 				user = dbcred[0],
 				passwd = dbcred[1],
 				db = 'endpointconfig',
-                charset = 'utf8',
-                use_unicode = True)
-	
-	gpool.spawn_n(list_mac_ips, dbpool, sNetMask)
-	gpool.spawn_n(list_patton, dbpool)
-	
-	while gpool.running() > 0:
+				charset = 'utf8',
+				use_unicode = True))
+	probeExecutor = ThreadPoolExecutor(max_workers=MAX_PROBES)
+
+	start_thread(list_mac_ips, dbpool, sNetMask)
+	start_thread(list_patton, dbpool)
+
+	clientThreads = []
+	while tasks_running() > 0:
 		try:
 			rd, _, _ = select.select([server], [], [], 0.1)
 			if len(rd) > 0:
-				fd, address = server.accept()
-				clients.add(fd)
-				gpool.spawn_n(process_client, fd)
+				conn, address = server.accept()
+				t = threading.Thread(target=process_client, args=(conn,), daemon=True)
+				t.start()
+				clientThreads.append(t)
 		except (SystemExit, KeyboardInterrupt):
-			cancelprobe = True
-	server.close()
-	if os.path.exists(SOCKET_PATH):
-		try:
-			os.remove(SOCKET_PATH);
+			cancelprobe.set()
 		except OSError as e:
-			sys.stderr.write('ERR: failed to remove socket: ' + str(e) +'\n')
+			log_error('WARN: failed to accept client: ' + str(e))
+	# Every scan and probe has ended: clients get "quit" and are closed
+	for t in clientThreads:
+		t.join(5)
+	server.close()
+	probeExecutor.shutdown(wait=True)
+	dbpool.close()
+	remove_socket_dir(sockdir, socket_path)
 
-def get_database_credentials():
+def get_database_credentials(path='/etc/amportal.conf'):
 	'''Get database credentials to connect to endpointconfig database
-	
+
 	This implementation attempts to parse /etc/amportal.conf for the credentials.
 	The installation process should have given the freepbx database user full
 	access to the endpointconfig database.
 	'''
 	try:
-		f = open('/etc/amportal.conf', 'r')
 		dbcred = [None, None]
-		for s in f:
-			m = re.match(r'AMPDBUSER\s*=\s*(.+)', s)
-			if m is not None:
-				dbcred[0] = m.group(1)
-			m = re.match(r'AMPDBPASS\s*=\s*(.+)', s)
-			if m is not None:
-				dbcred[1] = m.group(1)
-			if dbcred[0] is not None and dbcred[1] is not None: break
-		f.close()
+		with open(path, 'r') as f:
+			for s in f:
+				m = re.match(r'\s*AMPDBUSER\s*=\s*(.+?)\s*$', s)
+				if m is not None:
+					dbcred[0] = m.group(1)
+				m = re.match(r'\s*AMPDBPASS\s*=\s*(.+?)\s*$', s)
+				if m is not None:
+					dbcred[1] = m.group(1)
+				if dbcred[0] is not None and dbcred[1] is not None: break
 		if dbcred[0] is not None and dbcred[1] is not None:
 			return dbcred
 		else:
 			return None
 	except IOError as e:
-		sys.stderr.write('ERR: failed to read /etc/amportal.conf: ' + str(e) + '\n')
+		sys.stderr.write('ERR: failed to read ' + path + ': ' + str(e) + '\n')
 		return None
 
 def list_patton(dbpool):
 	'''Probe the network for Patton endpoints'''
-	global cancelprobe
-	
 	# Load the manufacturer ID for Patton
 	pattonid = None 
 	dbconn = None
@@ -179,7 +302,7 @@ def list_patton(dbpool):
 		sth.close()
 		dbpool.put(dbconn)
 	except MySQLdb.Error as e:
-		sys.stderr.write('ERR: failed to load Patton ID: ' + str(e) + '\n')
+		log_error('ERR: failed to load Patton ID: ' + str(e))
 		if dbconn != None: dbpool.put(dbconn)
 		return
 	dbconn = None
@@ -200,20 +323,20 @@ def list_patton(dbpool):
 	# Open raw ICMP socket, requires root privileges
 	try:
 		sock = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.getprotobyname('icmp'))
-	except socket.error as e:
-		sys.stderr.write('ERR: unable to create ICMP socket:' + str(e) + '\n')
+	except OSError as e:
+		log_error('ERR: unable to create ICMP socket:' + str(e))
 		return
 	sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 	
 	try:
 		retry = 0
 		routeranswered = False
-		while (retry < MAX_RETRIES and not cancelprobe and not routeranswered):
+		while (retry < MAX_RETRIES and not cancelprobe.is_set() and not routeranswered):
 			retry += 1
 			timestamp = int(time.time())
 			sock.sendto(packet, ('255.255.255.255', 0))
 			
-			while int(time.time()) <= timestamp and not cancelprobe:
+			while int(time.time()) <= timestamp and not cancelprobe.is_set():
 				rd,wr,er = select.select([sock], [], [], 0.2)
 				if len(rd) > 0:
 					response, routeraddr = sock.recvfrom(1024)
@@ -248,14 +371,12 @@ def list_patton(dbpool):
 								process_endpoint(dbpool, routeraddr[0], None, pattonid)
 							except MySQLdb.Error as e:
 								break
-	except socket.error as e:
-		sys.stderr.write('ERR: unable to send/receive through ICMP socket:' + str(e) + '\n')		
+	except OSError as e:
+		log_error('ERR: unable to send/receive through ICMP socket:' + str(e))
 	sock.close()
 
 def list_mac_ips(dbpool, netmask):
 	'''Probe the network for endpoints using nmap'''
-	global cancelprobe
-	
 	# Load all of the MAC prefixes into a dictionary(MACPREFIX-->vendorid)
 	macprefix = {}
 	dbconn = None
@@ -271,7 +392,7 @@ def list_mac_ips(dbpool, netmask):
 		sth.close()
 		dbpool.put(dbconn)
 	except MySQLdb.Error as e:
-		sys.stderr.write('ERR: failed to load MAC prefixes: ' + str(e) + '\n')
+		log_error('ERR: failed to load MAC prefixes: ' + str(e))
 		if dbconn is not None:
 			dbpool.put(dbconn)
 		return
@@ -292,30 +413,28 @@ def list_mac_ips(dbpool, netmask):
 				s = r.stdout.readline()
 				if s == b'' and not running:
 					break
-				m = re.search(b'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', s)
+				m = re.search(rb'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', s)
 				if m is not None:
 					ip = m.group(1).decode('utf-8')
-				m = re.search(b'MAC Address: (.*) \((.*)\)', s)
+				m = re.search(rb'MAC Address: (.*) \((.*)\)', s)
 				if m is not None:
 					mac = m.group(1).decode('utf-8')
 					if mac[:8] in macprefix:
 						try:
 							process_endpoint(dbpool, ip, mac, macprefix[mac[:8]])
 						except MySQLdb.Error as e:
-							os.kill(r.pid, signal.SIGTERM)
+							r.terminate()
 							r.wait()
 			# Check for program end
-			if cancelprobe and running:
-				os.kill(r.pid, signal.SIGTERM)
+			if cancelprobe.is_set() and running:
+				r.terminate()
+		r.stdout.close()
+		r.wait()
 	except OSError as e:
-		sys.stderr.write('ERR: failed to spawn nmap: ' + str(e) + '\n')
+		log_error('ERR: failed to spawn nmap: ' + str(e))
 
 def process_endpoint(dbpool, ip, mac, manufacturerid):
 	'''Process the endpoint, inserting or updating the database if required '''
-	global clients
-	global endpointChangeLog
-	global endpointClasses
-	
 	dbconn = None
 	try:
 		dbconn = dbpool.get()
@@ -404,56 +523,70 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 		if endpointClasses[manufacturerid] is not None:
 			eclass = endpointClasses[manufacturerid]
 			endpoint = eclass(None, dbpool, None, ip, mac)
-			gpool.spawn_n(probe_model, endpoint, id_endpoint)
+			task_started()
+			try:
+				probeExecutor.submit(run_task, probe_model, endpoint, id_endpoint)
+			except RuntimeError:
+				task_finished()
 		
 	except MySQLdb.Error as e:
 		if dbconn is not None: dbpool.put(dbconn)
 		raise e
 
-def broadcast_change(tuple):
-	global clients
-	global endpointChangeLog
+def format_change(change):
+	'''Wire format of one change: b"insert|update|delete <id>\n"'''
+	op, id_endpoint = change
+	if isinstance(op, bytes):
+		op = op.decode('ascii')
+	return ('%s %d\n' % (op, int(id_endpoint))).encode('ascii')
 
-	endpointChangeLog.add(tuple)
-	for fd in clients:		
+def broadcast_change(change):
+	'''Record a change and send it to every connected client'''
+	with stateLock:
+		if change not in endpointChangeLog:
+			endpointChangeLog.append(change)
+		targets = list(clients)
+	data = format_change(change)
+	for conn in targets:
 		try:
-			fd.sendall(b'%s %d\n' % (tuple[0].encode('utf-8'), tuple[1]))
-		except socket.error as e:
+			conn.sendall(data)
+		except OSError as e:
 			pass
 
 def probe_model(endpoint, id_endpoint):
 	endpoint.probeModel()
 	broadcast_change(('update', id_endpoint))
 
-def process_client(fd):
-	global cancelprobe
-	global clients
-	global endpointChangeLog
-	
-	index = 1
-	for tuple in endpointChangeLog:
-		fd.sendall(b'%s %d\n' % (tuple[0], tuple[1]))
-		index += 1
-	
-	# Check for running > 1 because this method is running in the gpool
+def process_client(conn, running=None):
+	'''Serve one monitor client until the scan ends or the client writes'''
+	if running is None:
+		running = tasks_running
 	try:
-		closedHere = False
-		while not cancelprobe and gpool.running() > 1:
-			rd,_,_ = select.select([fd], [], [], 0.1)
+		# Backlog and registration under the same lock: no change is lost
+		with stateLock:
+			for change in endpointChangeLog:
+				conn.sendall(format_change(change))
+			clients.add(conn)
+
+		while not cancelprobe.is_set() and running() > 0:
+			rd, _, _ = select.select([conn], [], [], 0.1)
 			if len(rd) > 0:
-				s = fd.readline()
-				if s[:4] == 'quit':
-					cancelprobe = True
-				fd.sendall(b'quit\n')
-				fd.close()
-				closedHere = True
+				s = conn.recv(256)
+				if s[:4] == b'quit':
+					cancelprobe.set()
 				break
-		if not closedHere:
-			fd.sendall(b'quit\n')
-			fd.close()
-	except socket.error as e:
-		sys.stderr.write('WARN: got error while processing client: %s\n' % str(e));
-	clients.remove(fd)
+		with stateLock:
+			clients.discard(conn)
+		conn.sendall(b'quit\n')
+	except OSError as e:
+		log_error('WARN: got error while processing client: %s' % str(e))
+	finally:
+		with stateLock:
+			clients.discard(conn)
+		try:
+			conn.close()
+		except OSError:
+			pass
 
 if __name__ == '__main__':
-    main()
+	main()

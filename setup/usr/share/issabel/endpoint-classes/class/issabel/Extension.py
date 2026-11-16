@@ -27,6 +27,9 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 
+# Asterisk 22/24 has no chan_sip: 'sip' and 'pjsip' accounts are both PJSIP.
+SIP_TECHS = ('sip', 'pjsip')
+
 class Extension:
     def __init__(self, dbconn, tech, exten):
         '''Initialize the extension information from the database.
@@ -52,9 +55,12 @@ class Extension:
             self.tech = None
             self.account = None
             self.extension = None
-        elif self.tech != row[0]:
+        elif self.tech != row[0] and not (self.tech in SIP_TECHS and row[0] in SIP_TECHS):
             logging.warning('Extension %s requested as %s but shows up in freepbx as %s' % (exten, tech, row[0]))
         else:
+            # Legacy 'sip' rows of a PJSIP device take the device tech, so
+            # registration matching (PJSIP contacts) finds them.
+            self.tech = tech = row[0]
             techmap = {'sip' : 'sip', 'iax2' : 'iax', 'pjsip' : 'sip'}
             self.description = row[1]
             sth.execute(('SELECT keyword, data FROM asterisk.' + techmap[tech] + 
@@ -63,30 +69,12 @@ class Extension:
             for row in sth.fetchall():
                 setattr(self, row[0], row[1])
 
-        # Set port from {tech}settings table
-        if tech == 'sip':
-            sth.execute('SELECT data FROM asterisk.sipsettings WHERE keyword =' +
-                        " 'bindport' limit 1")
-            row = sth.fetchone()
-            if row is None:
-                setattr(self, 'server_port', '5060')
-            else:
-                setattr(self, 'server_port', row[0])
-        elif tech == 'pjsip':
-            sth.execute('SELECT data from asterisk.pjsipsettings where keyword =' +
-                        " 'bindport' limit 1")
-            row = sth.fetchone()
-            if row is None:
-                setattr(self, 'server_port', '5066')
-            else:
-                setattr(self, 'server_port', row[0])
+        # Set port from {tech}settings table. Asterisk 22/24 has no chan_sip:
+        # 'sip' rows are PJSIP endpoints and use the PJSIP bind port.
+        if tech in ('sip', 'pjsip'):
+            self.server_port = self._readSetting(sth, 'pjsipsettings', '5060')
         elif tech == 'iax2':
-            sth.execute('SELECT data from asterisk.iaxsettings where keyword =' +
-                        " 'bindport' limit 1")
-            if row is None:
-                setattr(self, 'server_port', '4569')
-            else:
-                setattr(self, 'server_port', row[0])
+            self.server_port = self._readSetting(sth, 'iaxsettings', '4569')
         sth.execute(
             'SELECT property_key, property_value ' +
             'FROM endpoint_account_properties, endpoint_account ' +
@@ -95,3 +83,13 @@ class Extension:
             (exten,))
         for row in sth.fetchall():
             setattr(self, row[0], row[1])
+
+    @staticmethod
+    def _readSetting(sth, table, default):
+        '''Read the bindport keyword of an issabelPBX {tech}settings table'''
+        sth.execute('SELECT data FROM asterisk.' + table +
+                    " WHERE keyword = 'bindport' LIMIT 1")
+        row = sth.fetchone()
+        if row is None or row[0] is None or str(row[0]).strip() == '':
+            return default
+        return str(row[0])

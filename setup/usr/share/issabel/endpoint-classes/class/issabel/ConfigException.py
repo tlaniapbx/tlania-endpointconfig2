@@ -28,4 +28,5 @@
 
 class ConfigException(Exception):
     def __init__(self, msg):
+        Exception.__init__(self, msg)
         self.msg = msg

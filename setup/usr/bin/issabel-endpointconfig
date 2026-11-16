@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python3
 # vim: set fileencoding=utf-8 :
 # vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
 # Codificación: UTF-8
@@ -92,8 +92,9 @@ For each endpoint to configure, the following needs to take place.
   associated extensions, and the specified vendor and model. The vendor name
   is used to build the package to load dynamically (issabel.vendor.{VENDORNAME}),
   and then the Endpoint class inside each package is created.
-- The program queries Asterisk for the IPs of all of the registered extensions,
-  with 'sip show peers' and 'iax2 show peers'.
+- The program queries Asterisk (AMI) for the IPs of all of the registered
+  accounts, with PJSIPShowContacts (fallback PJSIPShowEndpoints) and
+  'iax2 show peers'.
 - The Endpoint instance from the vendor package is initialized with the chosen
   model and additional phone information read from the endpointconfig database.
   For each extension to associate with the endpoint, an issabel.Extension class
@@ -106,37 +107,33 @@ For each endpoint to configure, the following needs to take place.
   issabel.vendor.{VENDORNAME}.Endpoint.updateGlobalConfig() is called for each
   vendor class. It is not expected that this method requires network I/O, and 
   therefore this step should be synchronous.
-- For each Endpoint, the method updateLocalConfig is invoked in a greenthread
-  taken from a GreenPile. Each implementation should return True if the 
+- For each Endpoint, the method updateLocalConfig is invoked in a worker
+  thread of a ThreadPoolExecutor (one MySQLdb connection per thread). Each implementation should return True if the 
   configuration completes successfully, or False for any errors that prevent
   correct configuration.
 
 '''
-import sys, traceback, logging, re
+import sys, traceback, logging, re, socket, threading
 from optparse import OptionParser
-import configparser
-import eventlet
-from eventlet import pools
-from eventlet.greenpool import GreenPool
-from eventlet.db_pool import ConnectionPool
-from eventlet.green import socket
-import eventlet.hubs
-import MySQLdb
-daemon = eventlet.import_patched('daemon')
+from concurrent.futures import ThreadPoolExecutor
 import subprocess
-AsteriskManager = eventlet.import_patched('Asterisk.Manager')
+import MySQLdb
 
 sys.path.append('/usr/share/issabel/endpoint-classes/class')
 import issabel
+from issabel import ami as issabel_ami
+
+# Upper bound of endpoints configured at the same time
+MAX_WORKERS = 32
 
 def main():
     '''Entry point'''
     global iTotalSteps
     global iCurrentStep
-    
+
     exitstatus = 0
     socket.setdefaulttimeout(10)
-    
+
     # Parse and validate commandline options
     parser = OptionParser()
     parser.add_option('--progressfile', dest='progressfile', action='store',
@@ -159,44 +156,43 @@ def main():
         'datefmt'   :'%Y-%m-%d %H:%M:%S'
     }
     if options.progressfile != None:
+        import daemon
         logconfig['filename'] = options.progressfile
-        daemonctx = daemon.DaemonContext()
-        # Prevent daemon from closing the epoll fd behind our backs
-        ehub = eventlet.hubs.get_hub()
-        if hasattr(ehub, 'poll') and hasattr(ehub.poll, 'fileno'):
-            daemonctx.files_preserve = [ehub.poll]
-        daemonctx.open()
+        # Daemonize before any thread or socket is created
+        daemon.DaemonContext().open()
     logging.basicConfig(**logconfig)
-    
+
     if options.applyconfig:
         logging.info('BEGIN ENDPOINT CONFIGURATION')
     elif options.clearconfig:
         logging.info('BEGIN ENDPOINT CLEAR')
+    dbpool = None
+    amipool = None
     try:
-        # Set up database connection pool
+        # One endpointconfig database connection per thread
         dbcred = getDatabaseCredentials()
-        dbpool = ConnectionPool(MySQLdb,
+        dbpool = issabel.ThreadConnectionPool(lambda: MySQLdb.connect(
                     host = 'localhost',
                     user = dbcred[0],
                     passwd = dbcred[1],
                     db = 'endpointconfig',
                     charset = 'utf8',
-                    use_unicode = True)
-        
-        # Load dictionary of IPs for endpoints, along with vendor and model 
+                    use_unicode = True))
+
+        # Load dictionary of IPs for endpoints, along with vendor and model
         # identification
         endpointList = loadEndpointIP(dbpool)
-        
-        # Connect to Asterisk
-        amipool = AsteriskManagerPool(max_size=1)
+
+        # Connect to Asterisk (AMI user admin, see issabel.ami.get_admin_credentials)
+        amipool = issabel_ami.AMIPool()
 
         # Read registered peers for supported techs
         queryRegisteredAccounts(amipool, endpointList)
-            
+
         # List all of the IPs assigned to this server. If there are several IPs,
         # each endpoint will be given the one that shares the most specific netmask
         serveriplist = listIpAddresses()
-        
+
         # Dynamically load all of the endpoint classes
         endpointClasses = {}
         endpointByClass = {}
@@ -208,13 +204,13 @@ def main():
                 endpointClasses[endpointList[ip]['manufacturer']] = vendormodule.Endpoint
                 endpointByClass[endpointList[ip]['manufacturer']] = []
             eclass = endpointClasses[endpointList[ip]['manufacturer']]
-            
+
             # Create the manufacturer-specific Endpoint object
             endpoint = eclass(amipool, dbpool, chooseServerIP(serveriplist, ip),
                 ip, endpointList[ip]['mac'])
             if endpointList[ip]['model'] != None:
                 if not endpoint.setModel(endpointList[ip]['model']):
-                    raise issabel.ConfigException('manufacturer %s does not implement model: %s' % 
+                    raise issabel.ConfigException('manufacturer %s does not implement model: %s' %
                         (endpointList[ip]['manufacturer'], endpointList[ip]['model']))
                 endpoint.max_accounts = endpointList[ip]['max_accounts']
                 endpoint.static_ip_supported = bool(endpointList[ip]['static_ip_supported'])
@@ -222,11 +218,11 @@ def main():
             if not endpoint.setExtraParameters(endpointList[ip]['properties']):
                 raise issabel.ConfigException('manufacturer %s model %s rejected parameters: %s' %
                     (endpointList[ip]['manufacturer'], endpointList[ip]['model'],
-                     str(endpointList[ip]['parameters'])))
+                     str(endpointList[ip]['properties'])))
             endpoint.setAccountList(endpointList[ip]['accounts'])
             endpointList[ip]['endpoint'] = endpoint
             endpointByClass[endpointList[ip]['manufacturer']].append(endpoint)
-        
+
         if options.applyconfig:
             # Update global configuration for all the endpoint vendors
             iTotalSteps = len(endpointClasses) + 2 * len(endpointList)
@@ -238,13 +234,12 @@ def main():
                 if not eclass.updateGlobalConfig(serveriplist, amipool, endpointByClass[endpointVendor]):
                     raise issabel.ConfigException('global configuration update failed for %s' % (endpointVendor,))
                 iCurrentStep += 1
-            
-            # Update local configuration for all the endpoints. Each endpoint gets its
-            # own greenthread from a green pool
-            gpool = GreenPool()
-            for ip in endpointList:
-                gpool.spawn_n(spawnEndpoint, endpointList[ip])
-            gpool.waitall()
+
+            # Update local configuration for all the endpoints, in parallel.
+            # Each worker thread opens its own database connection.
+            workers = max(1, min(MAX_WORKERS, len(endpointList)))
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                list(executor.map(spawnEndpoint, list(endpointList.values())))
         elif options.clearconfig:
             # Clear global configuration for all endpoints per vendor
             for endpointVendor in endpointClasses:
@@ -261,6 +256,9 @@ def main():
     except Exception as e:
         logging.error('Uncaught exception: \n%s' % (traceback.format_exc(),))
         exitstatus = 1
+    finally:
+        if amipool is not None: amipool.close()
+        if dbpool is not None: dbpool.close()
     if options.applyconfig:
         logging.info('END ENDPOINT CONFIGURATION')
     elif options.clearconfig:
@@ -269,77 +267,65 @@ def main():
 
 iTotalSteps = 0
 iCurrentStep = 0
+stepLock = threading.Lock()
+
+def nextStep():
+    '''Return the current progress step and advance it (thread-safe)'''
+    global iCurrentStep
+    with stepLock:
+        step = iCurrentStep
+        iCurrentStep += 1
+    return step
 
 def spawnEndpoint(endpointInfo):
-    global iTotalSteps
-    global iCurrentStep
-    
     logging.info('(%d/%d) starting configuration for endpoint %s@%s (%s)...' %
-        (iCurrentStep, iTotalSteps, endpointInfo['manufacturer'], 
+        (nextStep(), iTotalSteps, endpointInfo['manufacturer'],
          endpointInfo['ip'], endpointInfo['id']))
-    iCurrentStep += 1
     try:
         r = endpointInfo['endpoint'].updateLocalConfig()
         if r:
             logging.info('(%d/%d) finished configuration for endpoint %s@%s (%s)...' %
-                (iCurrentStep, iTotalSteps, endpointInfo['manufacturer'], 
+                (nextStep(), iTotalSteps, endpointInfo['manufacturer'],
                  endpointInfo['endpoint'].getIP(), endpointInfo['id']))
         else:
             logging.warning('(%d/%d) failed configuration for endpoint %s@%s (%s)...' %
-                (iCurrentStep, iTotalSteps, endpointInfo['manufacturer'], 
+                (nextStep(), iTotalSteps, endpointInfo['manufacturer'],
                  endpointInfo['ip'], endpointInfo['id']))
     except issabel.ConfigException as e:
         logging.error(e.msg)
         logging.warning('(%d/%d) failed configuration for endpoint %s@%s (%s)...' %
-            (iCurrentStep, iTotalSteps, endpointInfo['manufacturer'], 
+            (nextStep(), iTotalSteps, endpointInfo['manufacturer'],
              endpointInfo['ip'], endpointInfo['id']))
         r = False
     except Exception as e:
         logging.error('Uncaught exception: \n%s' % (traceback.format_exc(),))
         logging.warning('(%d/%d) failed configuration for endpoint %s@%s (%s)...' %
-            (iCurrentStep, iTotalSteps, endpointInfo['manufacturer'], 
+            (nextStep(), iTotalSteps, endpointInfo['manufacturer'],
              endpointInfo['ip'], endpointInfo['id']))
         r = False
-    iCurrentStep += 1
     return r
 
-def getDatabaseCredentials():
+def getDatabaseCredentials(path='/etc/amportal.conf'):
     '''Get database credentials to connect to endpointconfig database
-    
+
     This implementation attempts to parse /etc/amportal.conf for the credentials.
     The installation process should have given the freepbx database user full
     access to the endpointconfig database.
     '''
-    f = open('/etc/amportal.conf', 'r')
     dbcred = [None, None]
-    for s in f:
-        m = re.match(r'AMPDBUSER\s*=\s*(.+)', s)
-        if m != None:
-            dbcred[0] = m.group(1)
-        m = re.match(r'AMPDBPASS\s*=\s*(.+)', s)
-        if m != None:
-            dbcred[1] = m.group(1)
-        if dbcred[0] != None and dbcred[1] != None: break
-    f.close()
+    with open(path, 'r') as f:
+        for s in f:
+            m = re.match(r'\s*AMPDBUSER\s*=\s*(.+?)\s*$', s)
+            if m != None:
+                dbcred[0] = m.group(1)
+            m = re.match(r'\s*AMPDBPASS\s*=\s*(.+?)\s*$', s)
+            if m != None:
+                dbcred[1] = m.group(1)
+            if dbcred[0] != None and dbcred[1] != None: break
     if dbcred[0] != None and dbcred[1] != None:
         return dbcred
     else:
         raise issabel.ConfigException('failed to get database credentials\n')
-
-def getAsteriskCredentials():
-    '''Get Asterisk credentials to connect to AMI '''
-    config = configparser.RawConfigParser()
-    config.read(['/etc/asterisk/manager.conf'])
-    asteriskaddr = ['127.0.0.1', 5038]
-    asteriskcred = [None, None]
-    for section in config.sections():
-        if section == 'general':
-            asteriskaddr[1] = config.getint(section, 'port')
-        else:
-            asteriskcred[0] = section
-            asteriskcred[1] = config.get(section, 'secret')
-            break
-    return (asteriskaddr, asteriskcred)
 
 def loadEndpointIP(dbpool):
     '''Load endpoint information for each selected endpoint into memory '''
@@ -450,84 +436,48 @@ def chooseServerIP(iplist, endpointIp):
 			return serverip
 	return defaultip
 
+def markRegistered(endpointList, techs, account, peerIP):
+    '''Flag the accounts of tech in techs named account at endpoint peerIP'''
+    if peerIP not in endpointList:
+        return
+    for endpoint in endpointList[peerIP]['accounts']:
+        if endpoint.tech in techs and endpoint.account == account:
+            endpoint.registered = True
+
 def queryRegisteredAccounts(amipool, endpointList):
     ''' Query Asterisk to check whether the account is registered at the last
-    known IP for each endpoint '''
-    ami = amipool.get()
+    known IP for each endpoint.
 
-    l = ami.Command('sip show peers')
-    for s in l:
-        logging.debug(s)
-        s = s.replace('Output: ','')
-        j = s.split()
-        # 1064/1064    192.168.3.1  D   N  A  5060  OK (13 ms)
-        if len(j) > 6 and re.match(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}', j[1]):
-            peerIP = j[1]
+    PJSIP contacts come from AMI PJSIPShowContacts (fallback
+    PJSIPShowEndpoints); legacy 'sip' rows are PJSIP endpoints on Asterisk
+    22/24. IAX2 peers come from "iax2 show peers". A failing query is logged
+    and skipped: the affected accounts are just treated as unregistered.
+    '''
+    try:
+        ami = amipool.get()
+    except (issabel_ami.AMIError, OSError) as e:
+        logging.warning('Unable to connect to Asterisk AMI, accounts treated as unregistered - %s' % (str(e),))
+        return
+
+    try:
+        for peerAccount, peerIP in issabel_ami.pjsip_registered_contacts(ami):
             if peerIP in endpointList:
-                extArray = j[0].split('/')
-                logging.info('SIP/%s registered in Asterisk as account %s' % (peerIP, extArray[0]))
-                for endpoint in endpointList[peerIP]['accounts']:
-                    if endpoint.tech == 'sip' and endpoint.account == extArray[0]:
-                        endpoint.registered = True
+                logging.info('PJSIP/%s registered in Asterisk with IP %s' % (peerAccount, peerIP))
+                markRegistered(endpointList, ('sip', 'pjsip'), peerAccount, peerIP)
+    except (issabel_ami.AMIError, OSError) as e:
+        logging.warning('Unable to query PJSIP contacts - %s' % (str(e),))
 
-    l = ami.Command('iax2 show peers')
-    for s in l:
-        logging.debug(s)
-        s = s.replace('Output: ','')
-        j = s.split()
-        # 2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)
-        if len(j) > 5 and re.match(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}', j[1]) and j[5] == 'OK':
-            peerIP = j[1]
+    try:
+        if not ami.is_connected():
+            ami = amipool.get()
+        for peerAccount, peerIP in issabel_ami.parse_iax2_peers(ami.command('iax2 show peers')):
             if peerIP in endpointList:
-                logging.info('IAX2/%s registered in Asterisk as account %s' % (peerIP, j[0]))
-                for endpoint in endpointList[peerIP]['accounts']:
-                    if endpoint.tech == 'iax2' and endpoint.account == j[0]:
-                        endpoint.registered = True
-
-    l = ami.Command('pjsip show endpoints')
-    for s in l:
-        logging.debug(s)
-        s = s.replace('Output: ','')
-        j = s.split()
-        if len(j) > 4 and j[3]=='Avail':
-             z = re.match(r'\s+Contact:\s+(\d+)/sip:(\d+)@([^:]+)', s)
-             if z:
-                 peerIP = z.groups()[2]
-                 peerAccount = z.groups()[0]
-                 if peerIP in endpointList:
-                     logging.info('PJSIP/%s registered in Asterisk with IP %s' % (peerAccount, peerIP))
-                     for endpoint in endpointList[peerIP]['accounts']:
-                         if endpoint.tech == 'pjsip' and endpoint.account == peerAccount:
-                             endpoint.registered = True
+                logging.info('IAX2/%s registered in Asterisk as account %s' % (peerIP, peerAccount))
+                markRegistered(endpointList, ('iax2',), peerAccount, peerIP)
+    except (issabel_ami.AMIError, OSError) as e:
+        logging.warning('Unable to query IAX2 peers - %s' % (str(e),))
 
     amipool.put(ami)
-
-class AsteriskManagerPool(pools.Pool):
-    def __init__(self, *args, **kwargs):
-        pools.Pool.__init__(self, *args, **kwargs)
-        self.user = None
-        self.passwd = None
-        self.host = None
-
-    def create(self):
-        if self.host == None:
-            # Load Asterisk credentials
-            config = configparser.RawConfigParser()
-            config.read(['/etc/asterisk/manager.conf'])
-            asteriskcred = [None, None]
-            asteriskhost = '127.0.0.1'
-            asteriskport = 5038
-            for section in config.sections():
-                if section == 'general':
-                    asteriskport = config.getint(section, 'port')
-                else:
-                    asteriskcred[0] = section
-                    asteriskcred[1] = config.get(section, 'secret')
-                    break
-            self.user, self.passwd = asteriskcred
-
-        manager = AsteriskManager.Manager((asteriskhost,asteriskport),self.user,self.passwd)
-        return manager
 
 if __name__ == '__main__':
     sys.exit(main())
