@@ -33,22 +33,22 @@
 # +----------------------------------------------------------------------+
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
+import socket
 from issabel.BaseEndpoint import BaseEndpoint
-import urllib3
-from eventlet.green import socket
+from issabel.vendor import _webclient
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'CiscoSPA', amipool, dbpool, sServerIP, sIP, mac)
 
        # Convert Signed Decimal TimeZone Offset to Signed HH:MM offset formated for Cisco SPA Phones
-        tzoffset = BaseEndpoint.getTimezoneOffset() / 60
+        tzoffset = BaseEndpoint.getTimezoneOffset() // 60
         self._timeZone = ''
         if tzoffset < 0: 
             self._timeZone = 'GMT-'
         else:
             self._timeZone = 'GMT+'
-        self._timeZone = self._timeZone + ('%02d:%02d' % (abs(tzoffset) / 60, abs(tzoffset) % 60))
+        self._timeZone = self._timeZone + ('%02d:%02d' % (abs(tzoffset) // 60, abs(tzoffset) % 60))
         self._daylightrule = ''
         self._daylightenable = ''
 		
@@ -98,13 +98,13 @@ class Endpoint(BaseEndpoint):
         try:
             # Open connection to execute resync.
             # TODO: what, no authentication?
-            r = urllib3.urlopen('http://' + self._ip + '/admin/resync?' + self._serverip + '/' + sConfigFile)
+            r = _webclient.urlopen('http://' + self._ip + '/admin/resync?' + self._serverip + '/' + sConfigFile)
             r.read()
-        except urllib3.HTTPError as e:
+        except _webclient.HTTPError as e:
             logging.error('Endpoint %s@%s got HTTP Error - %s' %
                     (self._vendorname, self._ip, str(e)))
             return False
-        except urllib3.URLError as e:
+        except _webclient.URLError as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                     (self._vendorname, self._ip, str(e)))
             return False

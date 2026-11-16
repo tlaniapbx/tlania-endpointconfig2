@@ -28,11 +28,11 @@
 import logging
 from issabel.BaseEndpoint import BaseEndpoint
 import issabel.vendor.Grandstream
-import urllib3
-from eventlet.green import socket, urllib
-from eventlet.green.urllib.parse import urlencode
+from issabel.vendor import _webclient
+from issabel.vendor._webclient import urlencode
 import http.cookiejar
 import re
+import socket
 import time
 import os
 
@@ -46,10 +46,11 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         ''' Probe specific model of Elastix phone. This method should only be
             entered on non-Grandstream models (LXP-180) '''
         sModel = None
+        htmlbody = ''
         try:
-            response = urllib3.urlopen('http://' + self._ip + '/')
-            htmlbody = response.read()
-        except urllib3.HTTPError as e:
+            response = _webclient.urlopen('http://' + self._ip + '/')
+            htmlbody = _webclient.read_text(response)
+        except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
                 m = re.search(r'realm="Base station"', e.headers['WWW-Authenticate'])
                 if m != None:
@@ -76,13 +77,13 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         if sModel != None: self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        if self._model in ('LXP180'):
+        if self._model in ('LXP180',):
             return self._updateLocalConfig_LXP180()
         elif self._model in ('LXP150', 'LXP250'):
             return self._updateLocalConfig_LXPx50()
         else:
             # Delegate to old (Grandstream) configuration
-            return super(Endpoint, self).updateLocalConfig(self)
+            return super(Endpoint, self).updateLocalConfig()
     
     # TODO: consolidar con método parecido de RCA
     def _updateLocalConfig_LXP180(self):
@@ -214,7 +215,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         '''
         postdata = []
         for tuple in postvars:
-            postdata.append(urllib.quote_plus(tuple[0]) + '=' + urllib.quote_plus(str(tuple[1])))
+            postdata.append(_webclient.quote_plus(tuple[0]) + '=' + _webclient.quote_plus(str(tuple[1])))
         return self._doAuthPost(urlpath, '&'.join(postdata))
 
     def _getAuthOpener_LXP150(self, http_user, http_pass):
@@ -237,12 +238,12 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             '/', False, False, str((int)(time.time() + 3600)),
             False, 'SessionId', None, None)        
         cookiejar.set_cookie(sesscookie)
-        opener = urllib3.build_opener(urllib3.HTTPCookieProcessor(cookiejar))
+        opener = _webclient.cookie_opener(cookiejar)
         response = opener.open('http://' + self._ip + '/fcgi/do?' + urlencode({
             'action': 'Encrypt',
             'UserName' : http_user,
             'Password' : http_pass}))
-        body = response.read()
+        body = _webclient.read_text(response)
         m = re.search(r"id=hcSingleResult type=hidden value='(.+?)'", body)
         if m is None:
             return (None, None)
@@ -260,7 +261,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             'SubmitData=begin%26Operation%3DCreateSession%26DestURL%3Did%6021%26SubmitData%3Dend')
         
         # Find new SessionId value. What, no Set-Cookie header?
-        body = response.read()
+        body = _webclient.read_text(response)
         m = re.search(r"id=hcSessionIdNow type=hidden value='(.+?)'", body)
         if m != None:
             sesscookie = http.cookiejar.Cookie(None, 'SessionId', m.group(1), None, False,
@@ -304,36 +305,27 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
 
         # Send the configuration file through it
         try:
-            f = open(sConfigPath)
-            cfgcontent = f.read()
-            f.close()
-            
+            with open(sConfigPath, 'rb') as f:
+                cfgcontent = f.read()
+
             boundary = '------------------ENDPOINTCONFIG'
-            postdata = '--' + boundary + '\r\n' +\
-                'Content-Disposition: form-data; name="uploadType"\r\n' +\
-                '\r\n' +\
-                '&Operation=Upload&DestUpFile=endpointconfig.cfg&' + '\r\n' +\
-                '--' + boundary + '\r\n' +\
-                'Content-Disposition: form-data; name="importConfigFile"; filename="endpointconfig.cfg"\r\n' +\
-                'Content-Type: application/octet-stream\r\n' +\
-                '\r\n' +\
-                cfgcontent + '\r\n' +\
-                '--' + boundary + '--\r\n'
-            
-            request = urllib3.Request(
+            postdata = _webclient.multipart_body(boundary, [
+                (['Content-Disposition: form-data; name="uploadType"'],
+                 '&Operation=Upload&DestUpFile=endpointconfig.cfg&'),
+                (['Content-Disposition: form-data; name="importConfigFile"; filename="endpointconfig.cfg"',
+                  'Content-Type: application/octet-stream'],
+                 cfgcontent),
+            ])
+
+            request = _webclient.Request(
                 'http://' + self._ip + '/fcgi/do?id=6&id=2',
                 postdata,
                 {'Content-Type': ' multipart/form-data; boundary=' + boundary})
 
-            # The phone configuration restore is known to hang for 25-30 seconds 
-            oldtimeout = socket.getdefaulttimeout()
-            socket.setdefaulttimeout(40)            
-            try:
-                response = opener.open(request)
-            finally:
-                socket.setdefaulttimeout(oldtimeout)
+            # The phone configuration restore is known to hang for 25-30 seconds
+            response = opener.open(request, timeout=40)
 
-            body = response.read()
+            body = _webclient.read_text(response)
             if not 'reboot' in body.lower():
                 logging.error('Endpoint %s@%s failed to maintain authentication (POST)' %
                         (self._vendorname, self._ip))
@@ -343,7 +335,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             logging.error('Endpoint %s@%s failed to connect - %s' %
                     (self._vendorname, self._ip, str(e)))
             return False
-        except urllib3.HTTPError as e:
+        except _webclient.HTTPError as e:
             logging.error('Endpoint %s@%s unable to send file - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False

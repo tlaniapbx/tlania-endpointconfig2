@@ -27,19 +27,17 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 import re
+import socket
 import struct
-import eventlet
-import urllib3
-from eventlet.green import socket, urllib, os
-from eventlet.green.urllib.parse import urlencode
-import errno
 import json
-from issabel.BaseEndpoint import BaseEndpoint
-telnetlib = eventlet.import_patched('telnetlib')
-import http.cookiejar
 import time
 import http.client
-paramiko = eventlet.import_patched('paramiko')
+import http.cookiejar
+import paramiko
+from issabel.BaseEndpoint import BaseEndpoint
+from issabel.telnetclient import TelnetClient
+from issabel.vendor import _webclient
+from issabel.vendor._webclient import urlencode
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -66,9 +64,8 @@ class Endpoint(BaseEndpoint):
         '''
         bTelnetFailed = False
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(5)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=5)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -84,34 +81,32 @@ class Endpoint(BaseEndpoint):
         if bTelnetFailed:
             try:
                 # Try detecting GXP2200 or similar
-                conn = http.client.HTTPConnection(self._ip)
+                conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
                 conn.request('GET', '/manager?action=product&time=0')
                 response = conn.getresponse()
+                htmlbody = _webclient.read_text(response)
+                conn.close()
                 if response.status == 200:
-                    htmlbody = response.read().decode('utf-8')
                     m = re.search(r'Product=(\w+)', htmlbody)
                     if m != None: sModel = m.group(1)
-                else:
-                    pass
 
                 # Try detecting Elastix LXP200 with updated firmware
                 try:
-                    conn = http.client.HTTPConnection(self._ip)
+                    conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
                     conn.request('GET', '/cgi-bin/api.values.get?request=phone_model:1395')
                     response = conn.getresponse()
                     if response.status == 200:
                         jsonvars = self._parseBotchedJSONResponse(response)
-                        if jsonvars != None and 'body' in jsonvars:    
-                            logging.info('3 Endpoint %s@%s connection correct - %s' %
-                                          (self._vendorname, self._ip, jsonvars['body']['phone_model']))
+                        if jsonvars != None and 'body' in jsonvars:
                             if '1395' in jsonvars['body'] and jsonvars['body']['1395'] == 'Elastix':
                                 self._saveVendor('Elastix')
                             if 'phone_model' in jsonvars['body']:
                                 sModel = jsonvars['body']['phone_model']
-                                logging.info('4 Endpoint %s@%s connection correct, model - %s' %
+                                logging.info('Endpoint %s@%s connection correct, model - %s' %
                                               (self._vendorname, self._ip, sModel))
-                except http.client.HTTPException:
-                    # Ignore 404 error
+                    conn.close()
+                except (http.client.HTTPException, ValueError):
+                    # Ignore 404 error and unparseable answers
                     pass
 
             except Exception as e:
@@ -131,11 +126,8 @@ class Endpoint(BaseEndpoint):
                 if m != None:
                     self._saveVendor('Elastix')
                     sModel = m.group(1)
-                
-                #if sModel == None:
-                #    print text
             except socket.error as e:
-                logging.error('5 Endpoint %s@%s connection failure - %s' %
+                logging.error('Endpoint %s@%s connection failure - %s' %
                     (self._vendorname, self._ip, str(e)))
                 return False
         
@@ -194,22 +186,6 @@ class Endpoint(BaseEndpoint):
         return True
 
     def _enableStaticProvisioning(self, vars):
-
-        def make_request(url, method='GET'):
-            try:
-                conn = http.client.HTTPConnection(self._ip)
-                conn.request(method, url)
-                response = conn.getresponse()
-                body = response.read().decode('utf-8')
-                headers = dict(response.getheaders())
-                return body, headers
-            except http.client.HTTPException as e:
-                logging.error('HTTPException: %s' % str(e))
-                return None, None
-            except Exception as e:
-                logging.error('An error occurred: %s' % str(e))
-                return None, None
-
         # Detect what kind of HTTP interface is required
         staticProvImpls = [
             # Interface for newer GXP140x firmware - JSON based
@@ -225,20 +201,27 @@ class Endpoint(BaseEndpoint):
             ('GXP1450', '/cgi-bin/update', self._enableStaticProvisioning_GXP1450),
         ]
 
+        # A 404 means "not this interface, try the next one"; any other error
+        # aborts the provisioning.
         for impl in staticProvImpls:
-            url = 'http://' + self._ip + impl[1]
-            body, headers = make_request(url)
-    
-            if headers and 'Content-Type' in headers:
-                if headers['Content-Type'] == 'text/plain' and impl[0] != 'GXVxxxx':
-                    continue
-    
-            if body:
+            try:
+                response = _webclient.urlopen('http://' + self._ip + impl[1])
+                response.read()
+                headers = response.info()
+                if 'Content-Type' in headers:
+                    if headers['Content-Type'] == 'text/plain' and impl[0] != 'GXVxxxx':
+                        continue
                 logging.info('Endpoint %s@%s appears to have %s interface...' %
                              (self._vendorname, self._ip, impl[0]))
                 return impl[2](vars)
-            else:
-                logging.error('Failed to detect %s' % impl[0])
+            except _webclient.HTTPError as e:
+                if e.code != 404:
+                    logging.error('Endpoint %s@%s failed to detect %s - %s' %
+                        (self._vendorname, self._ip, impl[0], str(e)))
+                    return False
+            except (socket.error, http.client.HTTPException) as e:
+                logging.error('Endpoint %s@%s failed to connect - %s' %
+                    (self._vendorname, self._ip, str(e)))
                 return False
 
         logging.warning('Endpoint %s@%s cannot identify HTTP interface, static provisioning might not work.' %
@@ -246,55 +229,48 @@ class Endpoint(BaseEndpoint):
         return True
 
     def _parseBotchedJSONResponse(self, response):
-        body = response.read().decode('utf-8')
-        logging.info(body)
-        jsonvars = json.loads(body)
+        '''Parse a JSON answer from the phone. Raises ValueError on bad JSON.'''
+        jsonvars = None
+        body = _webclient.read_text(response)
+        content_type = response.headers.get('Content-Type')
+        if content_type:
+            content_type = content_type.split(';', 1)[0].strip()
+            if content_type != 'application/json':
+                logging.error('Endpoint %s@%s GXP140x - api.values.post answered not application/json but %s' %
+                    (self._vendorname, self._ip, content_type))
+                return None
+            jsonvars = json.loads(body)
+        else:
+            # The GXP1400 has been discovered to violate the HTTP protocol.
+            # The response for /cgi-bin/api.values.post sticks a shebang
+            # header before the HTTP headers of the response. This causes
+            # the header parsing to end early and the body gets prepended
+            # with the headers. We now have to undo this mess.
+            expectbody = False
+            for s in body.splitlines():
+                if not expectbody:
+                    m = re.search(r'Content-Type: (\S+)', s)
+                    if m != None:
+                        if m.group(1) != 'application/json':
+                            logging.error('Endpoint %s@%s GXP140x - api.values.post answered not application/json but %s' %
+                                (self._vendorname, self._ip, m.group(1)))
+                            return None
+                    if s == '':
+                        expectbody = True
+                else:
+                    # This expects the body to be a single JSON string in one line
+                    jsonvars = json.loads(s)
+                    break
         return jsonvars
-
 
     def _enableStaticProvisioning_BT200(self, vars):
         try:
             # Login into interface
             cookiejar = http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(rfc2965=True))
-            opener = urllib3.PoolManager(cert_reqs='CERT_NONE', ca_certs=False)
-            response = opener.request('POST', 'http://' + self._ip + '/dologin.htm',
-                fields={'Login': 'Login', 'P2': self._http_password, 'gnkey': '0b82'})
-            body = response.data
-            if b'dologin.htm' in body:
-                logging.error('Endpoint %s@%s BT200 - dologin failed login' %
-                    (self._vendorname, self._ip))
-                return False
-    
-            # Force cookie version to 0
-            for cookie in cookiejar:
-                cookie.version = 0
-    
-            response = opener.request('POST', 'http://' + self._ip + '/update.htm',
-                fields={**vars, 'gnkey': '0b82'})
-            body = response.data
-            if b'dologin.htm' in body:
-                logging.error('Endpoint %s@%s BT200 - dologin failed to keep session' %
-                    (self._vendorname, self._ip))
-                return False
-    
-            return True
-        except urllib3.exceptions.HTTPError as e:
-            logging.error('Endpoint %s@%s BT200 failed to send vars to interface - %s' %
-                (self._vendorname, self._ip, str(e)))
-            return False
-        except socket.error as e:
-            logging.error('Endpoint %s@%s BT200 failed to connect - %s' %
-                (self._vendorname, self._ip, str(e)))
-            return False
- 
-    def _enableStaticProvisioning_BT200_old(self, vars):
-        try:
-            # Login into interface
-            cookiejar = cookielib.CookieJar(cookielib.DefaultCookiePolicy(rfc2965=True))
-            opener = urllib3.build_opener(urllib3.HTTPCookieProcessor(cookiejar))
+            opener = _webclient.cookie_opener(cookiejar)
             response = opener.open('http://' + self._ip + '/dologin.htm',
                 urlencode({'Login' : 'Login', 'P2' : self._http_password, 'gnkey' : '0b82'}))
-            body = response.read()
+            body = _webclient.read_text(response)
             if 'dologin.htm' in body:
                 logging.error('Endpoint %s@%s BT200 - dologin failed login' %
                     (self._vendorname, self._ip))
@@ -306,35 +282,31 @@ class Endpoint(BaseEndpoint):
             
             response = opener.open('http://' + self._ip + '/update.htm',
                 urlencode(vars) + '&gnkey=0b82')
-            body = response.read()
+            body = _webclient.read_text(response)
             if 'dologin.htm' in body:
                 logging.error('Endpoint %s@%s BT200 - dologin failed to keep session' %
                     (self._vendorname, self._ip))
                 return False
 
             return True
-        except urllib3.HTTPError as e:
+        except _webclient.HTTPError as e:
             logging.error('Endpoint %s@%s BT200 failed to send vars to interface - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s BT200 failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
 
-
     def _enableStaticProvisioning_GXP140x(self, vars):
         try:
             # Login into interface and get SID. Check proper Content-Type
-            conn = http.client.HTTPConnection(self._ip)
-            headers = {'Content-Type': 'application/x-www-form-urlencoded'}
-            payload = urlencode({'password': self._http_password})
-            conn.request('POST', '/cgi-bin/dologin', body=payload, headers=headers)
-            response = conn.getresponse()
-
-            body = response.read().decode('utf-8')
-
-            content_type = response.headers.get('Content-Type', '').split(';', 1)[0]
+            cookiejar = http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(rfc2965=True))
+            opener = _webclient.cookie_opener(cookiejar)
+            response = opener.open('http://' + self._ip + '/cgi-bin/dologin',
+                urlencode({'password' : self._http_password}))
+            body = _webclient.read_text(response)
+            content_type = response.headers.get('Content-Type', '').split(';', 1)[0].strip()
             if content_type != 'application/json':
                 logging.error('Endpoint %s@%s GXP140x - dologin answered not application/json but %s' %
                               (self._vendorname, self._ip, content_type))
@@ -350,130 +322,48 @@ class Endpoint(BaseEndpoint):
 
             # Post vars with sid
             vars.update({'sid': sid})
-            payload = urlencode(vars)
-            conn.request('POST', '/cgi-bin/api.values.post', body=payload, headers=headers)
-            response = conn.getresponse()
+            response = opener.open('http://' + self._ip + '/cgi-bin/api.values.post',
+                urlencode(vars))
 
             jsonvars = self._parseBotchedJSONResponse(response)
             if jsonvars is None:
-                logging.error('jsonvars vacio %s@%s GXP140x - vars rejected by interface - %s - %s - %s' %
-                              (self._vendorname, self._ip, urlencode(vars), 'N/A', sid))
+                logging.error('Endpoint %s@%s GXP140x - vars rejected by interface - empty answer' %
+                              (self._vendorname, self._ip))
                 return False
 
             if not ('response' in jsonvars and jsonvars['response'] == 'success'
                     and 'body' in jsonvars and 'status' in jsonvars['body'] and jsonvars['body']['status'] == 'right'):
-                logging.error('Endpoint %s@%s GXP140x - vars rejected by interface - %s - %s - %s' %
-                              (self._vendorname, self._ip, urlencode(vars), jsonvars['body'], sid))
+                logging.error('Endpoint %s@%s GXP140x - vars rejected by interface - %s' %
+                              (self._vendorname, self._ip, jsonvars.get('body')))
                 return False
 
             return True
-        except json.JSONDecodeError as e:
+        except ValueError as e:
             logging.error('Endpoint %s@%s GXP140x received invalid JSON - %s' %
                           (self._vendorname, self._ip, str(e)))
             return False
-        except http.client.HTTPException as e:
+        except _webclient.HTTPError as e:
             logging.error('Endpoint %s@%s GXP140x failed to send vars to interface - %s' %
                           (self._vendorname, self._ip, str(e)))
             return False
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s GXP140x failed to connect - %s' %
                           (self._vendorname, self._ip, str(e)))
             return False
 
-
     def _enableStaticProvisioning_GXV(self, vars):
         try:
             # Login into interface
-            http = urllib3.PoolManager()
-            headers = {
-                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/65.0.3325.162 Safari/537.36'
-            }
-            response = http.request('GET', 'http://' + self._ip + '/manager?' + urlencode({
-                'action': 'login',
-                'Username': self._http_username,
-                'Secret': self._http_password,
-                'time': int(time.time())
-            }), headers=headers)
-            body = response.data
-            if b'Error' in body:
-                logging.error('Endpoint %s@%s GXV - dologin failed login' %
-                              (self._vendorname, self._ip))
-                return False
-
-            # For this interface, the variables are translated as follows: The
-            # source key of the form Pxxxx produces a variable var-dddd where
-            # dddd is a counter. The corresponding value produces a variable
-            # val-dddd with the same counter
-            varcount = 0
-            submitvars = {
-                'action': 'put',
-                'time': int(time.time())
-            }
-            for pk in vars:
-                varkey = 'var-' + ('%04d' % (varcount,))
-                varval = 'val-' + ('%04d' % (varcount,))
-                submitvars[varkey] = pk[1:]
-                submitvars[varval] = vars[pk]
-                varcount += 1
-
-            headers = {
-                'User-Agent': headers['User-Agent'],
-                'Content-Type': 'application/x-www-form-urlencoded'
-            }
-
-            response = http.request('POST', 'http://' + self._ip + '/manager', fields=submitvars, headers=headers)
-            body = response.data
-            if not b'Success' in body:
-                logging.error('Endpoint %s@%s GXV - dologin failed to keep session' %
-                              (self._vendorname, self._ip))
-                return False
-
-            # Phonebook programming is a special case.
-            submitvars = {
-                'action': 'putdownphbk',
-                'time': int(time.time()),
-                'url': vars['P331'],
-                'mode': 2,  # HTTP
-                'clear-old': 1,
-                'flag': 1,  # 1 forces download right now
-                'interval': vars['P332'],
-                'rm-redup': 1
-            }
-
-            response = http.request('POST', 'http://' + self._ip + '/manager', fields=submitvars, headers=headers)
-            body = response.data
-            if not b'Success' in body:
-                logging.error('Endpoint %s@%s GXV - could not reprogram phonebook' %
-                              (self._vendorname, self._ip))
-
-            return True
-        except http.client.HTTPException as e:
-            logging.info('Endpoint %s@%s GXV failed to send vars to interface - %s' %
-                         (self._vendorname, self._ip, str(e)))
-            return True
-        except urllib3.exceptions.HTTPError as e:
-            logging.error('Endpoint %s@%s GXV failed to send vars to interface - %s' %
-                          (self._vendorname, self._ip, str(e)))
-            return False
-        except socket.error as e:
-            logging.error('Endpoint %s@%s GXV failed to connect - %s' %
-                          (self._vendorname, self._ip, str(e)))
-            return False
-
-    def _enableStaticProvisioning_GXV_old(self, vars):
-        try:
-            # Login into interface
-            opener = urllib3.build_opener(urllib3.HTTPCookieProcessor())
-            headers = {
-            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/65.0.3325.162 Safari/537.36',
-            }
-            opener.addheaders = headers.items()
+            opener = _webclient.cookie_opener()
+            opener.addheaders = [
+                ('User-Agent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/65.0.3325.162 Safari/537.36'),
+            ]
             response = opener.open('http://' + self._ip + '/manager?' + urlencode({
                 'action': 'login',
                 'Username' : self._http_username,
                 'Secret' : self._http_password,
-                'time':     (int)(time.time())}))
-            body = response.read()
+                'time':     int(time.time())}))
+            body = _webclient.read_text(response)
             if 'Error' in body:
                 logging.error('Endpoint %s@%s GXV - dologin failed login' %
                     (self._vendorname, self._ip))
@@ -486,7 +376,7 @@ class Endpoint(BaseEndpoint):
             varcount = 0
             submitvars = {
                 'action'    : 'put',
-                'time'      :   (int)(time.time())
+                'time'      :   int(time.time())
             }
             for pk in vars:
                 varkey = 'var-' + ('%04d' % (varcount,))
@@ -495,38 +385,20 @@ class Endpoint(BaseEndpoint):
                 submitvars[varval] = vars[pk]
                 varcount += 1
             response = opener.open('http://' + self._ip + '/manager?' + urlencode(submitvars))
-            body = response.read()
+            body = _webclient.read_text(response)
             if not ('Success' in body):
                 logging.error('Endpoint %s@%s GXV - dologin failed to keep session' %
                     (self._vendorname, self._ip))
                 return False
 
-            # Phonebook programming is a special case.
-            submitvars = {
-                'action'    :   'putdownphbk',
-                'time'      :   (int)(time.time()),
-                'url'       :   vars['P331'],
-                'mode'      :   2,  # HTTP
-                'clear-old' :   1,
-                'flag'      :   1,  # 1 forces download right now
-                'interval'  :   vars['P332'],
-                'rm-redup'  :   1                
-            }
-            # This generates problems with GXV3240
-            # logging.info('Endpoint %s@%s GXV failed to send vars to interface - %s' %
-            #    (self._vendorname, self._ip, 'http://' + self._ip + '/manager?' + urlencode(submitvars)))
-            # response = opener.open('http://' + self._ip + '/manager?' + urlencode(submitvars))
-            # body = response.read()
-            # if not ('Success' in body):
-            #    logging.error('Endpoint %s@%s GXV - could not reprogram phonebook' %
-            #        (self._vendorname, self._ip))
-                    
+            # Phonebook programming (action=putdownphbk) is not sent: it is
+            # known to cause problems with the GXV3240.
             return True
         except http.client.HTTPException as e:
             logging.info('Endpoint %s@%s GXV failed to send vars to interface - %s' %
                 (self._vendorname, self._ip, str(e)))
             return True
-        except urllib3.HTTPError as e:
+        except _webclient.HTTPError as e:
             logging.error('Endpoint %s@%s GXV failed to send vars to interface - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
@@ -538,36 +410,10 @@ class Endpoint(BaseEndpoint):
     def _enableStaticProvisioning_GXP1450(self, vars):
         try:
             # Login into interface
-            http = urllib3.PoolManager()
-            response = http.request('POST', 'http://' + self._ip + '/cgi-bin/dologin',
-                fields={'Login': 'Login', 'P2': self._http_password, 'gnkey': '0b82'})
-            body = response.data
-            if b'dologin' in body:
-                logging.error('Endpoint %s@%s GXP1450 - dologin failed login' %
-                    (self._vendorname, self._ip))
-                return False
-    
-            response = http.request('POST', 'http://' + self._ip + '/cgi-bin/update',
-                fields={**vars, 'gnkey': '0b82'})
-            body = response.data
-            if b'dologin' in body:
-                logging.error('Endpoint %s@%s GXP1450 - dologin failed to keep session' %
-                    (self._vendorname, self._ip))
-                return False
-
-            return True
-        except socket.error as e:
-            logging.error('Endpoint %s@%s GXP1450 failed to connect - %s' %
-                (self._vendorname, self._ip, str(e)))
-            return False
-
-    def _enableStaticProvisioning_GXP1450_old(self, vars):
-        try:
-            # Login into interface
-            opener = urllib3.build_opener(urllib3.HTTPCookieProcessor())
+            opener = _webclient.cookie_opener()
             response = opener.open('http://' + self._ip + '/cgi-bin/dologin',
                 urlencode({'Login' : 'Login', 'P2' : self._http_password, 'gnkey' : '0b82'}))
-            body = response.read()
+            body = _webclient.read_text(response)
             if 'dologin' in body:
                 logging.error('Endpoint %s@%s GXP1450 - dologin failed login' %
                     (self._vendorname, self._ip))
@@ -575,25 +421,22 @@ class Endpoint(BaseEndpoint):
 
             response = opener.open('http://' + self._ip + '/cgi-bin/update',
                 urlencode(vars) + '&gnkey=0b82')
-            body = response.read()
+            body = _webclient.read_text(response)
             if 'dologin' in body:
                 logging.error('Endpoint %s@%s GXP1450 - dologin failed to keep session' %
                     (self._vendorname, self._ip))
                 return False
             return True
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s GXP1450 failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-       
- 
 
     def _rebootbytelnet(self):
         '''Start reboot of Grandstream phone by telnet'''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -612,9 +455,9 @@ class Endpoint(BaseEndpoint):
         # Attempt to login into admin telnet
         try:
             #telnet.read_until('Login:')
-            if self._telnet_username != None: telnet.write(self._telnet_username.encode() + '\r\n')
+            if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             telnet.read_until('Password:', 10)
-            if self._telnet_password != None: telnet.write(self._telnet_password.encode() + '\r\n')
+            if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
             # Wait for either prompt or login prompt
             idx, m, text = telnet.expect([r'Password:', r'>\s?'], 10)
@@ -632,7 +475,7 @@ class Endpoint(BaseEndpoint):
                 telnet.write(rebootcommand + '\r\n')
                 idx, m, text = telnet.expect([r'Rebooting', r'reboot'], 10)
                 if self._model in telnetwaitmodels:
-                    telnet.get_socket().settimeout(1)
+                    telnet.settimeout(1)
                     deliberatetimeout = True
                     logging.info('Endpoint %s@%s waiting 1 second for reboot to take effect' %
                         (self._vendorname, self._ip))
@@ -643,30 +486,31 @@ class Endpoint(BaseEndpoint):
         except socket.timeout as e:
             telnet.close()
             if not deliberatetimeout:
-                logging.error('1 Endpoint %s@%s connection failure - %s' %
+                logging.error('Endpoint %s@%s connection failure - %s' %
                     (self._vendorname, self._ip, str(e)))
                 return False
         except socket.error as e:
-            logging.error('2 Endpoint %s@%s connection failure - %s' %
+            logging.error('Endpoint %s@%s connection failure - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
         return True        
 
     def _rebootbyssh(self):
         '''Start reboot of Grandstream phone by ssh'''
-        oldtimeout = socket.getdefaulttimeout()
-        #oldtimeout = 15
         try:
             ssh = paramiko.SSHClient()
+            # Phones regenerate their host key on factory reset and there is no
+            # trusted key list to check against: accept unknown keys, logging a
+            # warning (WarningPolicy), as the endpoint configurator always did.
             ssh.set_missing_host_key_policy(paramiko.WarningPolicy())
             ssh.connect(self._ip, username=self._ssh_username, password=self._ssh_password, allow_agent=False,look_for_keys=False, timeout=15)
             stdin, stdout, stderr = ssh.exec_command('reboot')            
 
-            logging.info('Endpoint %s@%s - about to set timeout of %d on stdout' % (self._vendorname, self._ip, oldtimeout,))
             stdout.channel.settimeout(15)
             try:
                 s = stdout.read()
-                logging.info('Endpoint %s@%s - answer follows:\n%s' % (self._vendorname, self._ip, s,))
+                logging.info('Endpoint %s@%s - answer follows:\n%s' %
+                    (self._vendorname, self._ip, s.decode('utf-8', 'replace'),))
             except socket.error as e:
                 pass
             finally:
@@ -674,15 +518,12 @@ class Endpoint(BaseEndpoint):
             return True
 
         except paramiko.AuthenticationException as e:
-            logging.error('Endpoint %s@%s failed to authenticate ssh - %s (%s:%s)' %
-                (self._vendorname, self._ip, str(e), self._ssh_username, self._ssh_password))
-        except paramiko.SSHException as e:
-            logging.warning('Endpoint %s@%s failed to authenticate ssh - %s (%s:%s)' %
-                (self._vendorname, self._ip, str(e), self._ssh_username, self._ssh_password))
+            logging.error('Endpoint %s@%s failed to authenticate ssh - %s (user %s)' %
+                (self._vendorname, self._ip, str(e), self._ssh_username))
             return False
-        except urllib3.URLError as e:
-            logging.error('Endpoint %s@%s failed to connect - %s' %
-                (self._vendorname, self._ip, str(e)))
+        except paramiko.SSHException as e:
+            logging.warning('Endpoint %s@%s failed to authenticate ssh - %s (user %s)' %
+                (self._vendorname, self._ip, str(e), self._ssh_username))
             return False
         except socket.error as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
@@ -691,21 +532,12 @@ class Endpoint(BaseEndpoint):
 
     def _rebootbyhttp(self):
         try:
-            # Establish a connection to the server
-            conn = http.client.HTTPConnection(self._ip)
-            url = f'/cgi-bin/api-sys_operation?passcode={self._http_password}&request=REBOOT'
-    
-            # Send an HTTP GET request
-            conn.request('GET', url)
-    
-            # Get the response
+            conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
+            conn.request('GET', '/cgi-bin/api-sys_operation?' +
+                urlencode({'passcode': self._http_password, 'request': 'REBOOT'}))
             response = conn.getresponse()
-    
-            # Read the response data and decode it
-            data = response.read().decode('utf-8')
-    
-            # Parse the response as JSON
-            jsonvars = json.loads(data)
+            jsonvars = json.loads(_webclient.read_text(response))
+            conn.close()
     
             if not ('response' in jsonvars and jsonvars['response'] == 'success'):
                 logging.error('Endpoint %s@%s unimplemented reboot by HTTP' %
@@ -713,8 +545,9 @@ class Endpoint(BaseEndpoint):
                 return False
     
             return True
-        except Exception as e:
-            logging.error(f'An error occurred: {str(e)}')
+        except (ValueError, socket.error, http.client.HTTPException) as e:
+            logging.error('Endpoint %s@%s failed to reboot by HTTP - %s' %
+                (self._vendorname, self._ip, str(e)))
             return False
 
     def _hashTableGrandstreamConfig(self):
@@ -782,8 +615,8 @@ class Endpoint(BaseEndpoint):
         # Blank out all variables prior to assignment
         for i in range(0, min(len(varmap), stdvars['max_sip_accounts'])):
             vars[varmap[i]['enable']] = 0
-            vars[varmap[i]['sipserver']] = stdvars['server_ip'] + ':' + stdvars['sip'][0].server_port
-            vars[varmap[i]['outboundproxy']] = stdvars['server_ip'] + ':' + stdvars['sip'][0].server_port
+            vars[varmap[i]['sipserver']] = stdvars['server_ip'] + ':' + str(stdvars['sip'][0].server_port)
+            vars[varmap[i]['outboundproxy']] = stdvars['server_ip'] + ':' + str(stdvars['sip'][0].server_port)
             vars[varmap[i]['sipserver']] = stdvars['server_ip']
             vars[varmap[i]['outboundproxy']] = stdvars['server_ip']
             vars[varmap[i]['accountname']] = ''
@@ -889,25 +722,19 @@ class Endpoint(BaseEndpoint):
     def _encodeGrandstreamConfig(self, vars):
         # Encode configuration variables. The gnkey must be the last item in
         # order to prevent other variables from being followed by a null byte.
-        payload = urlencode(vars) + '&gnkey=0b82'
+        payload = (urlencode(vars) + '&gnkey=0b82').encode('utf-8')
         if (len(payload) & 1) != 0:
-            payload += '\x00'
+            payload += b'\x00'
 
         # Calculate block length in words, plus checksum
         length = 8 + len(payload) // 2
+        binmac = bytes.fromhex(self._mac.replace(':', '').lower())
 
-        # Convert mac address to bytes
-        binmac_no_colons = self._mac.replace(':', '').lower()
-        binmac = bytes.fromhex(binmac_no_colons)
-
-        # Pack the data into bytes
-        bindata = struct.pack('>LH6s' + str(len(payload)) + 's', length, 0, binmac, payload.encode('utf-8'))
-        #bindata = struct.pack('>LH6s', length, 0, binmac) + b'\x0d\x0a\x0d\x0a' + payload
-  
+        # The checksum makes the sum of all 16-bit words of the block, the
+        # CRLFCRLF separator included, equal to 0 modulo 0x10000.
+        bindata = struct.pack('>LH6s', length, 0, binmac) + b'\x0d\x0a\x0d\x0a' + payload
         wordsize = len(bindata) // 2
-        checksum = 0x10000 - (sum(struct.unpack('>' + str(wordsize) + 'H', bindata)) & 0xFFFF)
-
-        # Repack the data with the correct checksum
-        bindata = struct.pack('>LH6s', length, checksum, binmac) + b'\x0d\x0a\x0d\x0a' + payload.encode('utf-8')
+        checksum = (0x10000 - (sum(struct.unpack('>' + str(wordsize) + 'H', bindata)) & 0xFFFF)) & 0xFFFF
+        bindata = struct.pack('>LH6s', length, checksum, binmac) + b'\x0d\x0a\x0d\x0a' + payload
 
         return bindata  

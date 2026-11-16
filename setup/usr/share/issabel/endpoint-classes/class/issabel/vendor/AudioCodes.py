@@ -27,20 +27,19 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 import re
+import socket
 from issabel.BaseEndpoint import BaseEndpoint
-import eventlet
-from eventlet.green import socket
-telnetlib = eventlet.import_patched('telnetlib')
+from issabel.telnetclient import TelnetClient
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'AudioCodes', amipool, dbpool, sServerIP, sIP, mac)
 
         # Calculate timezone, GMT offset in minutes
-        tzoffset = BaseEndpoint.getTimezoneOffset() / 60
+        tzoffset = BaseEndpoint.getTimezoneOffset() // 60
         self._timeZone = ''
         if tzoffset < 0: self._timeZone = '-'
-        self._timeZone = self._timeZone + ('%02d:%02d' % (abs(tzoffset) / 60, abs(tzoffset) % 60))
+        self._timeZone = self._timeZone + ('%02d:%02d' % (abs(tzoffset) // 60, abs(tzoffset) % 60))
         self._language = 'SPANISH'
 
     def setExtraParameters(self, param):
@@ -57,9 +56,8 @@ class Endpoint(BaseEndpoint):
         the phone configuration file is at /phone/etc/main.cfg
         '''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))

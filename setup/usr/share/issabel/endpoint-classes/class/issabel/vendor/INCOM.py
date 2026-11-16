@@ -27,11 +27,11 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 import re
-import urllib3
-import eventlet
-from eventlet.green import socket, urllib
-from eventlet.green.urllib.parse import urlencode
+import socket
+import http.client
 import json
+from issabel.vendor import _webclient
+from issabel.vendor._webclient import urlencode
 from issabel.BaseEndpoint import BaseEndpoint
 
 class Endpoint(BaseEndpoint):
@@ -46,8 +46,8 @@ class Endpoint(BaseEndpoint):
         '''
         sModel = None
         try:
-            response = urllib3.urlopen('http://' + self._ip + ':8080/index.htm')
-            htmlbody = response.read()
+            response = _webclient.urlopen('http://' + self._ip + ':8080/index.htm')
+            htmlbody = _webclient.read_text(response)
             if response.code == 200:
                 # <title>ICW-1000</title>
                 m = re.search(r'<title>(ICW-\w+)</title>', htmlbody, re.IGNORECASE)
@@ -108,14 +108,14 @@ class Endpoint(BaseEndpoint):
 
         try:
             # Login into interface
-            response = urllib3.urlopen('http://' + self._ip + ':8080/s_login.htm',
+            response = _webclient.urlopen('http://' + self._ip + ':8080/s_login.htm',
                 urlencode({'id' : self._http_username, 'password' : self._http_password}))
             body = response.read()
 
             # The body is JSON but Content-Type is set to text/plain
-            response = urllib3.urlopen('http://' + self._ip + ':8080/xpdb.uds?mode=list&db=config')
-            body = response.read()
-            jsonvars = json.decode(body)
+            response = _webclient.urlopen('http://' + self._ip + ':8080/xpdb.uds?mode=list&db=config')
+            body = _webclient.read_text(response)
+            jsonvars = json.loads(body)
 
             # Use the JSON map to find out values for sid and eid
             varmap = {
@@ -184,7 +184,7 @@ class Endpoint(BaseEndpoint):
             postvars.update({'cnt': postvar_count})
 
             # Send updated variables
-            response = urllib3.urlopen('http://' + self._ip + ':8080/xpdb.uds',
+            response = _webclient.urlopen('http://' + self._ip + ':8080/xpdb.uds',
                 urlencode(postvars))
             body = response.read()
 
@@ -203,26 +203,26 @@ class Endpoint(BaseEndpoint):
                     postvar_count += 5
                 postvars.update({'cnt': postvar_count})
                 # Send updated variables
-                response = urllib3.urlopen('http://' + self._ip + ':8080/xpdb.uds',
+                response = _webclient.urlopen('http://' + self._ip + ':8080/xpdb.uds',
                     urlencode(postvars))
                 body = response.read()
 
             # Reiniciar el teléfono
-            response = urllib3.urlopen('http://' + self._ip + ':8080/s_reboot.htm', '')
+            response = _webclient.urlopen('http://' + self._ip + ':8080/s_reboot.htm', '')
             body = response.read()
 
             self._unregister()
             self._setConfigured()
             return True
-        except json.JSONDecodeError as e:
+        except ValueError as e:
             logging.error('Endpoint %s@%s received invalid JSON - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except urllib3.HTTPError as e:
+        except _webclient.HTTPError as e:
             logging.error('Endpoint %s@%s failed to send vars to interface - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False

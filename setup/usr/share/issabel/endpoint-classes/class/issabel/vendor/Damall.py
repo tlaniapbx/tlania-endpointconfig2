@@ -28,9 +28,8 @@
 import logging
 import re
 import issabel.BaseEndpoint
-import urllib3
 from issabel.BaseEndpoint import BaseEndpoint
-#from eventlet.green import http.client
+from issabel.vendor import _webclient
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -62,8 +61,8 @@ class Endpoint(BaseEndpoint):
         sModel = None
         try:
             # Do not expect this to succeed. Only interested in exception.
-            urllib3.urlopen('http://' + self._ip + '/')
-        except urllib3.HTTPError as e:
+            _webclient.urlopen('http://' + self._ip + '/')
+        except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
                 m = re.search(r'realm="Damall_([\w-]+)"', e.headers['WWW-Authenticate'])
                 if m != None: sModel = m.group(1)

@@ -27,10 +27,10 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 import re
-import urllib3
-from issabel.BaseEndpoint import BaseEndpoint
-from eventlet.green import socket, urllib
 import http.client
+import urllib.request
+from issabel.BaseEndpoint import BaseEndpoint
+from issabel.vendor import _webclient
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -71,13 +71,13 @@ class Endpoint(BaseEndpoint):
         realm = None
         try:
             # Attempt to tickle a 401 Unauthorized from the server.
-            response = urllib3.urlopen('http://' + self._ip + '/cgi-bin/')
-            htmlbody = response.read()
+            response = _webclient.urlopen('http://' + self._ip + '/cgi-bin/')
+            htmlbody = _webclient.read_text(response)
             urlmatch = re.findall(r'<a href="(.+?)">', htmlbody, re.IGNORECASE)
             for url in urlmatch:
-                response = urllib3.urlopen('http://' + self._ip + '/cgi-bin/' + url)
-                htmlbody = response.read()
-        except urllib3.HTTPError as e:
+                response = _webclient.urlopen('http://' + self._ip + '/cgi-bin/' + url)
+                htmlbody = _webclient.read_text(response)
+        except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
                 m = re.search(r'realm="(.+)"', e.headers['WWW-Authenticate'])
                 if m != None: realm = m.group(1)
@@ -112,20 +112,22 @@ class Endpoint(BaseEndpoint):
                     ),
                 )
                 for sourceList in configSources:
-                    basic_auth_handler = urllib3.HTTPBasicAuthHandler()
+                    basic_auth_handler = urllib.request.HTTPBasicAuthHandler()
                     basic_auth_handler.add_password(
                         realm=realm,
                         uri='http://' + self._ip + '/',
                         user='admin',
                         passwd='admin')
-                    opener = urllib3.build_opener(basic_auth_handler)
+                    opener = _webclient.build_opener(basic_auth_handler)
                     try:
                         for sourceUrl in sourceList:
                             response = opener.open('http://' + self._ip + sourceUrl)
-                            htmlbody = response.read()
+                            # config.bin is binary: decoding replaces the
+                            # non-text bytes, the ASCII UserAgent line survives
+                            htmlbody = _webclient.read_text(response)
                             m = re.search(r'UserAgent\s*=\s*(Yealink)?\s*(\S+)', htmlbody)
                             if (m != None): sModel = m.group(2)
-                    except urllib3.HTTPError as e:
+                    except _webclient.HTTPError as e:
                         if e.code != 404:
                             logging.warning('Endpoint %s@%s failed to identify model from WWW-Authenticate: %s' %
                                     (self._vendorname, self._ip, str(e)))
@@ -137,11 +139,11 @@ class Endpoint(BaseEndpoint):
             else:
                 # Failed to tickle 401 unauthorized. Newer firmware with form login
                 try:
-                    response = urllib3.urlopen('http://' + self._ip + '/servlet?p=login&q=loginForm&jumpto=status')
-                    htmlbody = response.read()
+                    response = _webclient.urlopen('http://' + self._ip + '/servlet?p=login&q=loginForm&jumpto=status')
+                    htmlbody = _webclient.read_text(response)
                     m = re.search(r'T\("Enterprise IP phone (\S+)"\)', htmlbody, re.IGNORECASE)
                     if (m != None): sModel = m.group(1)
-                except urllib3.HTTPError as e:
+                except _webclient.HTTPError as e:
                     logging.warning('Endpoint %s@%s failed to identify model from form login: %s' %
                             (self._vendorname, self._ip, str(e)))
                 except Exception as e:
@@ -225,7 +227,7 @@ class Endpoint(BaseEndpoint):
         # variables. The PAGEID variable must appear *before* CONFIG_DATA.
         # Therefore, urllib.urlencode() cannot be used as-is, because it 
         # places variables in alphabetical sort.
-        postvars =  'PAGEID=16&CONFIG_DATA=' + urllib.quote_plus(separator + separator.join(provvars))         
+        postvars =  'PAGEID=16&CONFIG_DATA=' + _webclient.quote_plus(separator + separator.join(provvars))         
 
         try:
             if not self._doAuthPost('/cgi-bin/ConfigManApp.com', postvars):
@@ -239,9 +241,9 @@ class Endpoint(BaseEndpoint):
     
     def _setProvisioningServer_VP530(self):
         syspath = ''
-        if self._model in ('VP530'):
+        if self._model in ('VP530',):
             syspath = '/config/system/system.ini'
-        elif self._model in ('SIP-T38G'):
+        elif self._model in ('SIP-T38G',):
             syspath = '/phone/config/system.ini'
         postvars = {
             'command'   :   'regSetString("' + syspath + '","AutoProvision","strServerURL","tftp://' + self._serverip +'")'

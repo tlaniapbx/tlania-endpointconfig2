@@ -27,10 +27,9 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 import re
-import eventlet
-from eventlet.green import socket
+import socket
 from issabel.BaseEndpoint import BaseEndpoint
-telnetlib = eventlet.import_patched('telnetlib')
+from issabel.telnetclient import TelnetClient
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -49,9 +48,8 @@ class Endpoint(BaseEndpoint):
         login banner exposes the phone model.
         '''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip, 6000)
-            telnet.get_socket().settimeout(5)
+            telnet = TelnetClient()
+            telnet.open(self._ip, 6000, timeout=5)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -123,9 +121,8 @@ class Endpoint(BaseEndpoint):
     def _rebootbytelnet(self):
         '''Start reboot of LG-Ericsson phone by telnet'''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip, 6000)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, 6000, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -138,27 +135,28 @@ class Endpoint(BaseEndpoint):
         # Attempt to login into admin telnet
         try:
             telnet.read_until('Login:', 10)
-            if self._telnet_username != None: telnet.write(self._telnet_username.encode() + '\r\n')
+            if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             telnet.read_until('Password:', 10)
-            if self._telnet_password != None: telnet.write(self._telnet_password.encode() + '\r\n')
+            if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
             # Wait for either prompt or login prompt
             idx, m, text = telnet.expect([r'Login:', r':>\s'], 10)
             if idx == 0:
                 telnet.close()
-                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect')
+                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect' %
+                    (self._vendorname, self._ip))
                 return False
             else:
                 if self._dhcp:
                     telnet.write('Config/Lan/Change nmod dhcp\r\n')
                 else:
                     telnet.write('Config/Lan/Change nmod static\r\n')
-                    telnet.write('Config/Lan/Change ip ' + self._static_ip.encode() + '\r\n')
-                    telnet.write('Config/Lan/Change nm ' + self._static_mask.encode() + '\r\n')
-                    telnet.write('Config/Lan/Change gw ' + self._static_gw.encode() + '\r\n')
-                    telnet.write('Config/Lan/Change dns1 ' + self._static_dns1.encode() + '\r\n')
-                    telnet.write('Config/Lan/Change dns2 ' + self._static_dns2.encode() + '\r\n')
-                telnet.write('Config/Update/Change tftp ' + self._serverip.encode() + '\r\n')
+                    telnet.write('Config/Lan/Change ip ' + self._static_ip + '\r\n')
+                    telnet.write('Config/Lan/Change nm ' + self._static_mask + '\r\n')
+                    telnet.write('Config/Lan/Change gw ' + (self._static_gw or '') + '\r\n')
+                    telnet.write('Config/Lan/Change dns1 ' + (self._static_dns1 or '') + '\r\n')
+                    telnet.write('Config/Lan/Change dns2 ' + (self._static_dns2 or '') + '\r\n')
+                telnet.write('Config/Update/Change tftp ' + self._serverip + '\r\n')
                 telnet.write('System/Reboot\r\ny\r\n')
                 idx, m, text = telnet.expect([r'Reboot msg'], 10)
                 telnet.close()

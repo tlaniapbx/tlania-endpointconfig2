@@ -28,7 +28,7 @@
 import logging
 import issabel.BaseEndpoint
 from issabel.BaseEndpoint import BaseEndpoint
-from eventlet.green import os
+import os
 import errno
 
 # WARNING: this manufacturer has not been tested due to lack of samples!
@@ -40,8 +40,8 @@ class Endpoint(BaseEndpoint):
         if Endpoint._global_serverip == None:
             Endpoint._global_serverip = sServerIP
         elif Endpoint._global_serverip != sServerIP:
-            logging.warning('global server IP is %s but endpoint %s requires ' + 
-                'server IP %s - this endpoint might not work correctly.' %
+            logging.warning(('global server IP is %s but endpoint %s requires ' +
+                'server IP %s - this endpoint might not work correctly.') %
                 (Endpoint._global_serverip, sIP, sServerIP))
 
     @staticmethod
@@ -66,7 +66,7 @@ class Endpoint(BaseEndpoint):
                 return False
             
             try:
-                os.makedirs(issabel.BaseEndpoint.TFTP_DIR + '/' + sModel, 0777)
+                os.makedirs(issabel.BaseEndpoint.TFTP_DIR + '/' + sModel, 0o775)
             except OSError as e:
                 # swallow "already exists", re-raise anything else
                 if e.errno != errno.EEXIST: 

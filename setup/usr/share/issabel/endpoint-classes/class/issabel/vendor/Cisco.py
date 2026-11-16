@@ -29,10 +29,15 @@ import logging
 import glob
 import os.path
 import re
+import socket
 import issabel.BaseEndpoint
 from issabel.BaseEndpoint import BaseEndpoint
-import eventlet
-telnetlib = eventlet.import_patched('telnetlib')
+from issabel.telnetclient import TelnetClient
+from issabel.vendor import _webclient
+
+# Factory default telnet password of Cisco 79xx SIP firmware. Used only when
+# the endpoint has no telnet_password configured.
+CISCO_DEFAULT_TELNET_PASSWORD = 'cisco'
 
 
 class Endpoint(BaseEndpoint):
@@ -46,8 +51,8 @@ class Endpoint(BaseEndpoint):
         if Endpoint._global_serverip == None:
             Endpoint._global_serverip = sServerIP
         elif Endpoint._global_serverip != sServerIP:
-            logging.warning('global server IP is %s but endpoint %s requires ' + 
-                'server IP %s - this endpoint might not work correctly.' %
+            logging.warning(('global server IP is %s but endpoint %s requires ' +
+                'server IP %s - this endpoint might not work correctly.') %
                 (Endpoint._global_serverip, sIP, sServerIP))
 
     # TODO: might be possible to derive model from MAC range, requires database change
@@ -79,14 +84,16 @@ class Endpoint(BaseEndpoint):
     def _probeModelTelnet(self):
         '''Probe specific model of the Cisco phone using telnet'''
         sModel = None
+        telnet = TelnetClient()
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
-        
-            # Attempt login with default credentials
+            telnet.open(self._ip, timeout=10)
+
+            # Attempt login with the configured password, or the factory default
+            password = self._telnet_password
+            if password is None:
+                password = CISCO_DEFAULT_TELNET_PASSWORD
             telnet.read_until('Password :', 10)
-            telnet.write('cisco\r\n') # Password            
+            telnet.write(password + '\r\n')
             
             idx, m, text = telnet.expect([r'Password :', r'> '], 10)
             if idx == 0:
@@ -113,8 +120,8 @@ class Endpoint(BaseEndpoint):
         '''Probe specific model of the Cisco phone from its web page'''
         sModel = None
         try:
-            response = urllib3.urlopen('http://' + self._ip + '/')
-            htmlbody = response.read()
+            response = _webclient.urlopen('http://' + self._ip + '/')
+            htmlbody = _webclient.read_text(response)
 
             # Search for the text that contains the Cisco phone model
             model_match = re.search(r'IP Phone CP-(\w+)', htmlbody, re.IGNORECASE)
@@ -191,10 +198,14 @@ class Endpoint(BaseEndpoint):
             config_file_path = self._tftpdir + '/' + config_file_name
 
             vars = self._prepareVarList()
+            # The SEP template reads time_zone; timeZone is kept for custom
+            # templates written against the old name. The SIP port is the
+            # PJSIP bind port read for the account (5060 when unknown).
             vars.update({
-            'timeZone':self._timeZone,
-            'server_port':5060
-		    })
+                'timeZone'      :   self._timeZone,
+                'time_zone'     :   self._timeZone,
+                'server_port'   :   getattr(self._accounts[0], 'server_port', 5060),
+            })
 
 
             self._writeTemplate(config_file_template, vars, config_file_path)
@@ -228,9 +239,8 @@ class Endpoint(BaseEndpoint):
     def _rebootbytelnet(self):
         '''Start reboot of Cisco phone by telnet'''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -243,7 +253,7 @@ class Endpoint(BaseEndpoint):
         try:
             # Attempt login with default credentials
             telnet.read_until('Password :', 10)
-            if self._telnet_password != None: telnet.write(self._telnet_password.encode() + '\r\n')            
+            if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
             
             idx, m, text = telnet.expect([r'Password :', r'> '], 10)
             if idx == 0:

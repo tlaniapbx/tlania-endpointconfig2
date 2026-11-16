@@ -28,12 +28,11 @@
 import logging
 import re
 import issabel.BaseEndpoint
-import urllib3
-from issabel.BaseEndpoint import BaseEndpoint
-from eventlet.green import urllib, socket
+import socket
 import http.client
-from eventlet.green.urllib.parse import urlencode
-import base64
+from issabel.BaseEndpoint import BaseEndpoint
+from issabel.vendor import _webclient
+from issabel.vendor._webclient import urlencode
 
 class Endpoint(BaseEndpoint):
     _global_serverip = None
@@ -43,8 +42,8 @@ class Endpoint(BaseEndpoint):
         if Endpoint._global_serverip == None:
             Endpoint._global_serverip = sServerIP
         elif Endpoint._global_serverip != sServerIP:
-            logging.warning('global server IP is %s but endpoint %s requires ' + 
-                'server IP %s - this endpoint might not work correctly.' %
+            logging.warning(('global server IP is %s but endpoint %s requires ' +
+                'server IP %s - this endpoint might not work correctly.') %
                 (Endpoint._global_serverip, sIP, sServerIP))
 
     def probeModel(self):
@@ -64,8 +63,8 @@ class Endpoint(BaseEndpoint):
         sModel = None
         try:
             # Do not expect this to succeed. Only interested in exception.
-            urllib3.urlopen('http://' + self._ip + '/')
-        except urllib3.HTTPError as e:
+            _webclient.urlopen('http://' + self._ip + '/')
+        except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
                 m = re.search(r'realm="Aastra (.+)"', e.headers['WWW-Authenticate'])
                 if m != None:
@@ -73,14 +72,11 @@ class Endpoint(BaseEndpoint):
                 else:
                     self._http_username = 'admin'
                     self._http_password = '22222'
-                    password_manager = urllib3.HTTPPasswordMgrWithDefaultRealm()
-                    password_manager.add_password(None, 'http://' + self._ip + '/',
+                    opener = _webclient.auth_opener('http://' + self._ip + '/',
                         self._http_username, self._http_password)
-                    basic_auth_handler = urllib3.HTTPBasicAuthHandler(password_manager)
-                    opener = urllib3.build_opener(basic_auth_handler)
                     try:
                         response = opener.open('http://' + self._ip + '/sysinfo.html')
-                        htmlbody = response.read()
+                        htmlbody = _webclient.read_text(response)
                         #  <TR>
                         #    <TD style="BORDER-BOTTOM: 1px dashed">Platform</TD>
                         #    <TD style="BORDER-BOTTOM: 1px dashed">9112i Revision 0</TD></TR>
@@ -160,7 +156,7 @@ class Endpoint(BaseEndpoint):
         # Additionally, the TCP/IP and HTTP stack of the Aastra 6739i is buggy.
         # When performing a POST, the firmware wants the end of the headers and
         # the start of the body in the same TCP/IP packet. If they are on 
-        # different packets, the request hangs. Due to the way urllib3 works, 
+        # different packets, the request hangs. Due to the way urllib works, 
         # it introduces a flush between the two, which triggers said hang. 
         # Therefore, the full POST request must be assembled and sent manually
         # as a single write.
@@ -198,31 +194,33 @@ class Endpoint(BaseEndpoint):
             'Host: %s\r\n' +\
             'Connection: close\r\n' +\
             'Accept-Encoding: identity\r\n' +\
-            'Authorization: Basic %s\r\n' +\
+            'Authorization: %s\r\n' +\
             'Content-length: %d\r\n' +\
             'Content-type: application/x-www-form-urlencoded\r\n' +\
-            '\r\n%s') % (urlpath, self._ip, base64.encodestring('%s:%s' % (self._http_username, self._http_password)).strip(), len(postbody), postbody)
+            '\r\n%s') % (urlpath, self._ip, _webclient.basic_auth_value(self._http_username, self._http_password), len(postbody), postbody)
         try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.connect((self._ip, 80))
-            sock.sendall(postrequest)
-            
-            # Rather than parse the response myself, I create an instance of
-            # HTTPResponse. However, begin() is an internal method, and not
-            # guaranteed to exist in future versions of the library.
-            resp = http.client.HTTPResponse(sock, strict=1, method='POST')
-            resp.begin()
-            htmlbody = resp.read()
-            
+            sock = socket.create_connection((self._ip, 80), _webclient.DEFAULT_TIMEOUT)
+            try:
+                sock.sendall(postrequest.encode('utf-8'))
+
+                # Rather than parse the response myself, I create an instance of
+                # HTTPResponse. However, begin() is an internal method, and not
+                # guaranteed to exist in future versions of the library.
+                resp = http.client.HTTPResponse(sock, method='POST')
+                resp.begin()
+                htmlbody = _webclient.read_text(resp)
+            finally:
+                sock.close()
+
             if resp.status != 200:
                 logging.error('Endpoint %s@%s failed to post configuration - %s' %
-                    (self._vendorname, self._ip, r))
+                    (self._vendorname, self._ip, resp.status))
                 return False
             if not 'Provisioning complete' in htmlbody:
                 logging.error('Endpoint %s@%s failed to set configuration server - not provisioned' %
                     (self._vendorname, self._ip))
                 return False            
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False

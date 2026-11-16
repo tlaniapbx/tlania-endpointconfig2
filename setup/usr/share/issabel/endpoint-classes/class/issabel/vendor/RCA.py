@@ -28,14 +28,13 @@
 import logging
 from issabel.BaseEndpoint import BaseEndpoint
 import issabel.vendor.Escene
-import urllib3
-import eventlet
-from eventlet.green import socket, urllib, os
-from eventlet.green.urllib.parse import urlencode
-import errno
+import socket
+import http.client
 import re
 import xml.dom.minidom
-paramiko = eventlet.import_patched('paramiko')
+import paramiko
+from issabel.vendor import _webclient
+from issabel.vendor._webclient import urlencode
 
 class Endpoint(issabel.vendor.Escene.Endpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -51,13 +50,13 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
         '''
         sModel = None
         try:
-            response = urllib3.urlopen('http://' + self._ip + '/console/start')
-            htmlbody = response.read()
+            response = _webclient.urlopen('http://' + self._ip + '/console/start')
+            htmlbody = _webclient.read_text(response)
             if response.code == 200:
                 # RCA IP150 (Glass.GB.2.0/4085) Settings
                 m = re.search(r'RCA (\w+)', htmlbody)
                 if m != None: sModel = m.group(1)
-        except urllib3.HTTPError as e:
+        except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
                 m = re.search(r'realm="RCA (\w+)"', e.headers['WWW-Authenticate'])
                 if m != None:
@@ -68,9 +67,9 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
         if sModel != None: self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        if self._model in ('IP150'):
+        if self._model in ('IP150',):
             return self._updateLocalConfig_IP150()
-        elif self._model in ('IP160s'):
+        elif self._model in ('IP160s',):
             return self._updateLocalConfig_IP160s()
         else:
             return self._updateLocalConfig_Escene(
@@ -173,14 +172,14 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
     def _sendPhoneConfiguration(self, xmlcontent):
         try:
             # Login into interface
-            opener = urllib3.build_opener(urllib3.HTTPCookieProcessor())
+            opener = _webclient.cookie_opener()
             response = opener.open('http://' + self._ip + '/console/j_security_check',
                 urlencode({
                     'submit' : 'Login',
                     'j_username' : self._http_username,
                     'j_password' : self._http_password
                 }))
-            body = response.read()
+            body = _webclient.read_text(response)
             if not '/console/start' in body:
                 logging.error('Endpoint %s@%s - j_security_check failed login' %
                     (self._vendorname, self._ip))
@@ -188,27 +187,18 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
             
             # Build a custom request with form data
             boundary = '------------------ENDPOINTCONFIG'
-            postdata = '--' + boundary + '\r\n' +\
-                'Content-Disposition: form-data; name="COMMAND"\r\n' +\
-                '\r\n' +\
-                'RX' + '\r\n' +\
-                '--' + boundary + '\r\n' +\
-                'Content-Disposition: form-data; name="RX"; filename="config.xml"\r\n' +\
-                'Content-Type: text/xml\r\n' +\
-                '\r\n' +\
-                xmlcontent + '\r\n' +\
-                '--' + boundary + '--\r\n'
-            filerequest = urllib3.Request(
+            postdata = _webclient.multipart_body(boundary, [
+                (['Content-Disposition: form-data; name="COMMAND"'], 'RX'),
+                (['Content-Disposition: form-data; name="RX"; filename="config.xml"',
+                  'Content-Type: text/xml'],
+                 xmlcontent),
+            ])
+            filerequest = _webclient.Request(
                 'http://' + self._ip + '/console/configuration',
                 postdata, {'Content-Type': 'multipart/form-data; boundary=' + boundary})
-            # The phone configuration restore is known to hang for 25-30 seconds 
-            oldtimeout = socket.getdefaulttimeout()
-            socket.setdefaulttimeout(40)            
-            try:
-                response = opener.open(filerequest)
-            finally:
-                socket.setdefaulttimeout(oldtimeout)
-            body = response.read()
+            # The phone configuration restore is known to hang for 25-30 seconds
+            response = opener.open(filerequest, timeout=40)
+            body = _webclient.read_text(response)
                 
             if not 'Configuration restore complete' in body:
                 logging.error('Endpoint %s@%s - configuration post failed' %
@@ -222,7 +212,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                     '@p.provisioningServer' : self._serverip,
                     '@dhcp_option_protocol' : 'TFTP'
                 }))
-            body = response.read()
+            body = _webclient.read_text(response)
             
             # Since the web interface will NOT immediately apply the network
             # changes, we need to go raw and ssh into the phone. Additionally,
@@ -238,14 +228,17 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                 command = '/root/staticip-configure.sh %s %s %s %s %s' %\
                     (self._static_ip, self._static_mask, self._static_gw, self._static_dns1, dns2)
             ssh = paramiko.SSHClient()
+            # Phones regenerate their host key on factory reset and there is no
+            # trusted key list to check against: accept unknown keys, logging a
+            # warning (WarningPolicy), as the endpoint configurator always did.
             ssh.set_missing_host_key_policy(paramiko.WarningPolicy())
             ssh.connect(self._ip, username=self._ssh_username, password=self._ssh_password, timeout=5)
-            stdin, stdout, stderr = ssh.exec_command(command)            
-            logging.info('Endpoint %s@%s - about to set timeout of %d on stdout' % (self._vendorname, self._ip, oldtimeout,))            
+            stdin, stdout, stderr = ssh.exec_command(command)
             stdout.channel.settimeout(5)
             try:
                 s = stdout.read()
-                logging.info('Endpoint %s@%s - answer follows:\n%s' % (self._vendorname, self._ip, s,))
+                logging.info('Endpoint %s@%s - answer follows:\n%s' %
+                    (self._vendorname, self._ip, s.decode('utf-8', 'replace'),))
             except socket.error as e:
                 pass
             ssh.close()
@@ -254,11 +247,15 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
             logging.error('Endpoint %s@%s failed to authenticate ssh - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except urllib3.URLError as e:
+        except paramiko.SSHException as e:
+            logging.error('Endpoint %s@%s ssh failure - %s' %
+                (self._vendorname, self._ip, str(e)))
+            return False
+        except _webclient.URLError as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False
@@ -404,5 +401,5 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
         '''
         postdata = []
         for tuple in postvars:
-            postdata.append(urllib.quote_plus(tuple[0]) + '=' + urllib.quote_plus(str(tuple[1])))
+            postdata.append(_webclient.quote_plus(tuple[0]) + '=' + _webclient.quote_plus(str(tuple[1])))
         return self._doAuthPost(urlpath, '&'.join(postdata))

@@ -27,16 +27,17 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 import re
-import time
+import socket
+import http.client
 from issabel.BaseEndpoint import BaseEndpoint
 import issabel.vendor.Atcom
-from eventlet.green import socket
+from issabel.vendor import _webclient
 
 class Endpoint(issabel.vendor.Atcom.Endpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'Fanvil', amipool, dbpool, sServerIP, sIP, mac)
         self._bridge = True
-        stdtimeZone = BaseEndpoint.getTimezoneOffset() / 60 / 60
+        stdtimeZone = BaseEndpoint.getTimezoneOffset() // 60 // 60
         self._timeZone = stdtimeZone * 4
 
     def probeModel(self):
@@ -121,33 +122,31 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
 
     def _transferConfig2Phone(self, sConfigFile):
         if not self.isModelV2():
-            return parent._transferConfig2Phone(sConfigFile)
+            return issabel.vendor.Atcom.Endpoint._transferConfig2Phone(self, sConfigFile)
 
         status = True
 
-        f = open(self._tftpdir + '/' +sConfigFile)
-        content = f.read()
-        f.close()
+        with open(self._tftpdir + '/' + sConfigFile, 'rb') as f:
+            content = f.read()
 
-        http, nonce = self._setupAtcomAuthentication()
-        if http == None: return False
+        conn, nonce = self._setupAtcomAuthentication()
+        if conn == None: return False
 
         boundary = '------------------ENDPOINTCONFIG'
-        postdata = '--' + boundary + '\r\n' +\
-            'Content-Disposition: form-data; name="CONFIG"; filename="/config.txt"\r\n' +\
-            'Content-Type: text/plain\r\n' +\
-            '\r\n' +\
-            content + '\r\n' +\
-            '--' + boundary + '--\r\n'
-        http.request('POST', '/config.htm', postdata,
+        postdata = _webclient.multipart_body(boundary, [
+            (['Content-Disposition: form-data; name="CONFIG"; filename="/config.txt"',
+              'Content-Type: text/plain'],
+             content),
+        ])
+        conn.request('POST', '/config.htm', postdata,
             {
                 'Content-Type' : ' multipart/form-data; boundary=' + boundary,
                 'Connection' : 'keep-alive',
                 'Cookie' : 'auth=' + nonce
             })
         try:
-            resp = http.getresponse()
-            htmlbody = resp.read()
+            resp = conn.getresponse()
+            htmlbody = _webclient.read_text(resp)
             if resp.status != 200:
                 logging.error('Endpoint %s@%s failed to post configuration - got response code %s' %
                     (self._vendorname, self._ip, resp.status))
@@ -159,12 +158,13 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
                     status = False
 
             # TODO: does this race with the phone reboot?
-            if not self._cleanupAtcomAuthentication(http, nonce):
+            if not self._cleanupAtcomAuthentication(conn, nonce):
                 status = False
             return status
-        except:
+        except (socket.error, http.client.HTTPException):
              if self._model == 'X6':
                  status = True
                  return status
              else:    
                  logging.warning('Endpoint %s@%s HTTP Response Time Out' % (self._vendorname, self._ip))
+                 return False

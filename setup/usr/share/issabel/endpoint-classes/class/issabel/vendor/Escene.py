@@ -26,14 +26,12 @@
 # +----------------------------------------------------------------------+
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
+import socket
 from issabel.BaseEndpoint import BaseEndpoint
-import eventlet
-import urllib3
-from eventlet.green import socket, os
-import errno
+from issabel.telnetclient import TelnetClient
+from issabel.vendor import _webclient
 import re
 from xml.dom.minidom import parse
-telnetlib = eventlet.import_patched('telnetlib')
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -55,9 +53,8 @@ class Endpoint(BaseEndpoint):
         specific phone model is at /mnt/system/PhoneType
         '''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -98,14 +95,11 @@ class Endpoint(BaseEndpoint):
         if sModel == None:
             http_username = 'root'
             http_password = 'root'
-            password_manager = urllib3.HTTPPasswordMgrWithDefaultRealm()
-            password_manager.add_password(None, 'http://' + self._ip + '/',
+            opener = _webclient.auth_opener('http://' + self._ip + '/',
                 http_username, http_password)
-            basic_auth_handler = urllib3.HTTPBasicAuthHandler(password_manager)
-            opener = urllib3.build_opener(basic_auth_handler)
             try:
                 response = opener.open('http://' + self._ip + '/overview.asp')
-                htmlbody = response.read()
+                htmlbody = _webclient.read_text(response)
                 #<tr><td align="center" valign="middle" height="80"><p class="BB"><strong><span class="style16"><font face="Arial">
                 #
                 #IP115
@@ -153,30 +147,30 @@ class Endpoint(BaseEndpoint):
             return False
 
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(5)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=5)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
-            return
+            return False
         except socket.error as e:
             logging.error('Endpoint %s@%s failed to telnet - %s' %
                 (self._vendorname, self._ip, str(e)))
-            return
+            return False
 
         # Attempt to login into admin telnet
         try:
             telnet.read_until('login:', 10)
-            if self._telnet_username != None: telnet.write(self._telnet_username.encode() + '\r\n')
+            if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             telnet.read_until('Password:', 10)
-            if self._telnet_password != None: telnet.write(self._telnet_password.encode() + '\r\n')
+            if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
             # Wait for either prompt or login prompt
             idx, m, text = telnet.expect([r'login:', r'# '], 10)
             if idx == 0:
                 telnet.close()
-                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect')
+                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect' %
+                    (self._vendorname, self._ip))
                 return False
             else:
                 # Write all of the commands
@@ -189,7 +183,7 @@ class Endpoint(BaseEndpoint):
                     'reboot'
                 ]
                 for cmd in telnetQueue:
-                    telnet.write(cmd.encode() + '\r\n')
+                    telnet.write(cmd + '\r\n')
                     idx, m, text = telnet.expect([r'# '], 10)
                 telnet.close()
         except socket.error as e:

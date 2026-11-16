@@ -28,7 +28,7 @@
 import logging
 import issabel.BaseEndpoint
 from issabel.BaseEndpoint import BaseEndpoint
-from eventlet.green import os
+import os
 import errno
 
 class Endpoint(BaseEndpoint):
@@ -39,8 +39,8 @@ class Endpoint(BaseEndpoint):
         if Endpoint._global_serverip == None:
             Endpoint._global_serverip = sServerIP
         elif Endpoint._global_serverip != sServerIP:
-            logging.warning('global server IP is %s but endpoint %s requires ' + 
-                'server IP %s - this endpoint might not work correctly.' %
+            logging.warning(('global server IP is %s but endpoint %s requires ' +
+                'server IP %s - this endpoint might not work correctly.') %
                 (Endpoint._global_serverip, sIP, sServerIP))
 
     # FIXME: currently no known way to probe phone model remotely
@@ -55,7 +55,9 @@ class Endpoint(BaseEndpoint):
         '''
         for sDir in ('/polycom/logs', '/polycom/overrides', '/polycom/contacts'):
             try:
-                os.makedirs(issabel.BaseEndpoint.TFTP_DIR + sDir, 0777)
+                # Not world-writable (S6): the phone writes only into the log and
+                # override files pre-created below with mode 0o666.
+                os.makedirs(issabel.BaseEndpoint.TFTP_DIR + sDir, 0o775)
             except OSError as e:
                 # swallow "already exists", re-raise anything else
                 if e.errno != errno.EEXIST: 
@@ -143,7 +145,7 @@ class Endpoint(BaseEndpoint):
             try:
                 f = open(self._tftpdir + logpath, 'a')
                 f.close()
-                os.chmod(self._tftpdir + logpath, 0666)
+                os.chmod(self._tftpdir + logpath, 0o666)
             except IOError as e:
                 logging.error('Endpoint %s@%s failed to create logfile - %s' %
                     (self._vendorname, self._ip, str(e)))

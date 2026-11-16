@@ -28,13 +28,15 @@
 import logging
 import hashlib
 import re
-import requests
-from issabel.BaseEndpoint import BaseEndpoint
-import eventlet
-from eventlet.green import socket, urllib
+import socket
 import http.client
-from eventlet.green.urllib.parse import urlencode
-telnetlib = eventlet.import_patched('telnetlib')
+import http.cookiejar
+from issabel.BaseEndpoint import BaseEndpoint
+from issabel.telnetclient import TelnetClient
+from issabel.vendor import _webclient
+from issabel.vendor._webclient import urlencode
+
+SIP_TECHS = ('sip', 'pjsip')
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -59,9 +61,8 @@ class Endpoint(BaseEndpoint):
         '''
         telnet = None
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(5)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=5)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -105,14 +106,14 @@ class Endpoint(BaseEndpoint):
         else:
             # If telnet failed, this might be an AT800 phone
             try:
-                http = http.client.HTTPConnection(self._ip)
-                http.request('GET', '/index.asp')
-                resp = http.getresponse()
-                htmlbody = resp.read().decode('utf-8')
-                http.close()
+                conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
+                conn.request('GET', '/index.asp')
+                resp = conn.getresponse()
+                htmlbody = _webclient.read_text(resp)
+                conn.close()
                 m = re.search(r'Product Name : .+?>(\w+)<', htmlbody)
                 if m != None: sModel = m.group(1)
-            except socket.error as e:
+            except (socket.error, http.client.HTTPException) as e:
                 logging.error('Endpoint %s@%s connection failure - %s' %
                     (self._vendorname, self._ip, str(e)))
                 return False
@@ -139,7 +140,7 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip))
             return False
 
-        if self._model in ('AT800'):
+        if self._model in ('AT800',):
             r = self._updateLocalConfig_AT800()
         elif self._model == 'AT320':
             r = self._updateLocalConfig_AT320()
@@ -152,9 +153,8 @@ class Endpoint(BaseEndpoint):
 
     def _updateLocalConfig_AT320(self):
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -167,14 +167,15 @@ class Endpoint(BaseEndpoint):
         try:
             # Attempt to login into admin telnet
             telnet.read_until('Password:', 10)
-            if self._telnet_username != None: telnet.write(self._telnet_username.encode() + '\r\n')
-            if self._telnet_password != None: telnet.write(self._telnet_password.encode() + '\r\n')
+            if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
+            if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
             # Wait for either prompt or password prompt
             idx, m, text = telnet.expect([r'Password:', r'P:\\>'], 10)
             if idx == 0:
                 telnet.close()
-                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect')
+                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect' %
+                    (self._vendorname, self._ip))
                 return False
             else:
                 # Unfortunately, the brain-damaged telnet implementation of the
@@ -198,7 +199,7 @@ class Endpoint(BaseEndpoint):
                     'set account ' + extension.account,
                     'set pin ' + extension.secret
                     ]
-                if extension.tech == 'sip':
+                if extension.tech in SIP_TECHS:
                     telnetQueue += [
                         'set servicetype 13',               #sipphone
                         'set sipproxy ' + self._serverip,
@@ -299,9 +300,8 @@ class Endpoint(BaseEndpoint):
     def _transferConfig2Phone(self, sConfigFile):
         '''Transfer configuration file to Atcom phone (AT530 or later) '''
         try:
-            telnet = telnetlib.Telnet()
-            telnet.open(self._ip)
-            telnet.get_socket().settimeout(10)
+            telnet = TelnetClient()
+            telnet.open(self._ip, timeout=10)
         except socket.timeout as e:
             logging.error('Endpoint %s@%s failed to telnet - timeout (%s)' %
                 (self._vendorname, self._ip, str(e)))
@@ -314,18 +314,19 @@ class Endpoint(BaseEndpoint):
         # Attempt to login into admin telnet
         try:
             telnet.read_until('Login:', 10)
-            if self._telnet_username != None: telnet.write(self._telnet_username.encode() + '\r\n')
+            if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             #telnet.read_until('Password:')
-            if self._telnet_password != None: telnet.write(self._telnet_password.encode() + '\r\n')
+            if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
             # Wait for either prompt or login prompt
             idx, m, text = telnet.expect([r'Login:', r'# '], 10)
             if idx == 0:
                 telnet.close()
-                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect')
+                logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect' %
+                    (self._vendorname, self._ip))
                 return False
             else:
-                telnet.write('download tftp -ip ' + self._serverip.encode() + ' -file ' + sConfigFile.encode() + '\r\n')
+                telnet.write('download tftp -ip ' + self._serverip + ' -file ' + sConfigFile + '\r\n')
                 idx, m, text = telnet.expect([r'# '], 10)
                 if 'failed' in text:
                     logging.error('Endpoint %s@%s failed to retrieve new config' % (self._vendorname, self._ip))
@@ -376,24 +377,37 @@ class Endpoint(BaseEndpoint):
         if m == None:
             logging.error('Endpoint %s@%s failed to locate config version in HTTP response' %
                 (self._vendorname, self._ip))
-            print(htmlbody)
+            logging.debug('Endpoint %s@%s config version response follows: %s' %
+                (self._vendorname, self._ip, htmlbody))
             return None
         if (resource == '/config.txt') or (resource == '/default_user_config.txt'):
             return m.group(1)
         return m.group(2)
 
-    def _setupAtcomAuthentication(self):
-        myhttp = http.client.HTTPConnection(self._ip)
+    def _fetchAtcomCookies(self):
+        '''GET / in a separate request and return the cookies it sets.
 
+        Newer firmware hands out the login nonce as an "auth" cookie instead
+        of a hidden form field.
+        '''
+        cookiejar = http.cookiejar.CookieJar()
+        try:
+            _webclient.cookie_opener(cookiejar).open('http://' + self._ip).read()
+        except (socket.error, http.client.HTTPException) as e:
+            logging.warning('Endpoint %s@%s failed to fetch HTTP cookies - %s' %
+                (self._vendorname, self._ip, str(e)))
+        return dict((cookie.name, cookie.value) for cookie in cookiejar)
+
+    def _setupAtcomAuthentication(self):
+        myhttp = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
+
+        m = None
         noncesources = ('/', '/', '/right.htm')
         for noncesource in noncesources:
             myhttp.request('GET', noncesource, None, {'Connection' : 'keep-alive'})
             resp = myhttp.getresponse()
-            htmlbody = resp.read().decode('utf-8')
-            session = requests.Session()
-            mcookie = session.cookies.get_dict()
-            response = session.get('http://' + self._ip)
-            mcookie = session.cookies.get_dict()
+            htmlbody = _webclient.read_text(resp)
+            mcookie = self._fetchAtcomCookies()
             if not resp.status in (200, 404):
                 logging.error('Endpoint %s@%s failed to fetch nonce for HTTP configuration - got response code %s' %
                     (self._vendorname, self._ip, resp.status))
@@ -401,12 +415,10 @@ class Endpoint(BaseEndpoint):
                 return (None, None)
             elif resp.status == 200:
                 m = re.search(r'<input type="hidden" name="nonce" value="([0-9a-zA-Z]+)">', htmlbody)
-                if m == None: 
-                    if mcookie == "":
-                        break
-                    else:
+                if m == None:
+                    if 'auth' in mcookie:
                         m = re.search('(.*)', mcookie['auth'])
-                        break
+                    break
 
 
         if m == None:
@@ -443,7 +455,7 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, resp.status))
             myhttp.close()
             return (None, None)
-        htmlbody = resp.read().decode('utf-8')
+        htmlbody = _webclient.read_text(resp)
         return (myhttp, nonce)
 
     def _cleanupAtcomAuthentication(self, http, nonce):
@@ -455,7 +467,7 @@ class Endpoint(BaseEndpoint):
         }
         http.request('POST', '/LogOut.htm', 'DefaultLogout=Logout', extraheaders)
         resp = http.getresponse()
-        htmlbody = resp.read().decode('utf-8')
+        htmlbody = _webclient.read_text(resp)
         if resp.status != 200:
             logging.error('Endpoint %s@%s failed to logout from phone - got response code %s' %
                 (self._vendorname, self._ip, resp.status))
@@ -481,7 +493,7 @@ class Endpoint(BaseEndpoint):
             for resource in urlsProbe:
                 http.request('GET', resource, None, {'Connection' : 'keep-alive', 'Cookie' : 'auth=' + nonce})
                 resp = http.getresponse()
-                htmlbody = resp.read().decode('utf-8')
+                htmlbody = _webclient.read_text(resp)
                 if resp.status == 200:
                     htmlres = (resource, htmlbody)
                     break
@@ -495,7 +507,7 @@ class Endpoint(BaseEndpoint):
                 return None
 
             return htmlres
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                     (self._vendorname, self._ip, str(e)))
             return None
@@ -514,7 +526,7 @@ class Endpoint(BaseEndpoint):
             'iax2'              :   None,
             'model'             :   self._model,
         })
-        if self._accounts[0].tech == 'sip': vars['default_protocol'] = 2
+        if self._accounts[0].tech in SIP_TECHS: vars['default_protocol'] = 2
         if self._accounts[0].tech == 'iax2': vars['default_protocol'] = 4
         for extension in self._accounts:
             if extension.tech == 'iax2' and vars['iax2'] == None:
@@ -533,17 +545,16 @@ class Endpoint(BaseEndpoint):
             status = True
 
             boundary = '------------------ENDPOINTCONFIG'
-            postdata = '--' + boundary + '\r\n' +\
-                'Content-Disposition: form-data; name="configfile"; filename="config.xml"\r\n' +\
-                'Content-Type: text/xml\r\n' +\
-                '\r\n' +\
-                xmlcontent + '\r\n' +\
-                '--' + boundary + '--\r\n'
-            http = http.client.HTTPConnection(self._ip)
-            http.request('POST', '/goform/submit_upload_configfile', postdata,
+            postdata = _webclient.multipart_body(boundary, [
+                (['Content-Disposition: form-data; name="configfile"; filename="config.xml"',
+                  'Content-Type: text/xml'],
+                 xmlcontent),
+            ])
+            conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
+            conn.request('POST', '/goform/submit_upload_configfile', postdata,
                 { 'Content-Type' : ' multipart/form-data; boundary=' + boundary })
-            resp = http.getresponse()
-            htmlbody = resp.read().decode('utf-8')
+            resp = conn.getresponse()
+            htmlbody = _webclient.read_text(resp)
             if resp.status != 200:
                 logging.error('Endpoint %s@%s failed to post configuration - got response code %s' %
                     (self._vendorname, self._ip, resp.status))
@@ -552,9 +563,9 @@ class Endpoint(BaseEndpoint):
                 logging.error('Endpoint %s@%s failed to post configuration - unknown body follows: %s' %
                     (self._vendorname, self._ip, htmlbody))
                 status = False
-            http.close()
+            conn.close()
             return status
-        except socket.error as e:
+        except (socket.error, http.client.HTTPException) as e:
             logging.error('Endpoint %s@%s failed to connect - %s' %
                     (self._vendorname, self._ip, str(e)))
             return False

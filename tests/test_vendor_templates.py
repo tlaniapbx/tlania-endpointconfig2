@@ -1,0 +1,116 @@
+'''Template rendering tests for the main phone families.
+
+Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
+Each test runs the vendor updateGlobalConfig()/updateLocalConfig() against a
+temporary TFTP directory and checks the bytes written. Requires the real
+tempita (python3-tempita); skipped when only the test stub is available.
+'''
+import sys
+sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_vendor_modules import (install_stubs, make_endpoint, make_account,  # noqa: E402
+    load_vendor, TPL_DIR)
+
+install_stubs()
+import tempita  # noqa: E402
+import issabel.BaseEndpoint  # noqa: E402
+
+REAL_TEMPITA = hasattr(tempita, 'sub')
+
+
+def read_bytes(path):
+    with open(path, 'rb') as f:
+        return f.read()
+
+
+@unittest.skipUnless(REAL_TEMPITA, 'python3-tempita is not installed')
+class TemplateRenderTest(unittest.TestCase):
+    def setUp(self):
+        self.tftp = tempfile.mkdtemp()
+        self.addCleanup(self._cleanup)
+        for name, value in (('TFTP_DIR', self.tftp),
+                            ('ENDPOINT_DIR', os.path.dirname(TPL_DIR)),
+                            ('ENDPOINT_CUSTOM_DIR', os.path.join(self.tftp, 'no-custom-dir'))):
+            patcher = mock.patch.object(issabel.BaseEndpoint, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _cleanup(self):
+        for root, dirs, files in os.walk(self.tftp, topdown=False):
+            for name in files:
+                os.unlink(os.path.join(root, name))
+            for name in dirs:
+                os.rmdir(os.path.join(root, name))
+        os.rmdir(self.tftp)
+
+    def accounts(self):
+        return [make_account(301, server_port='5070'), make_account(302, tech='sip', server_port='5070')]
+
+    def test_yealink_t2x(self):
+        ep = make_endpoint('Yealink', model='SIP-T21P', accounts=self.accounts(), tftpdir=self.tftp)
+        self.assertTrue(ep.updateLocalConfig())
+        data = read_bytes(os.path.join(self.tftp, '001122aabbcc.cfg'))
+        self.assertIn(b'SIPServerPort = 5070', data)
+        self.assertIn(b'secret301', data)
+        self.assertIn(b'secret302', data)
+        self.assertIn(b'192.0.2.1', data)
+        ep._amireboot.assert_called_once_with('reboot-yealink')
+        # Provisioning server POST keeps PAGEID first and the UTF-8 separator
+        postvars = ep._doAuthPost.call_args[0][1]
+        self.assertTrue(postvars.startswith('PAGEID=16&CONFIG_DATA=%C3%BE1%C3%BEtftp%3A%2F%2F192.0.2.1'))
+
+    def test_yealink_vp530(self):
+        ep = make_endpoint('Yealink', model='VP530', accounts=self.accounts(), tftpdir=self.tftp)
+        self.assertTrue(ep.updateLocalConfig())
+        data = read_bytes(os.path.join(self.tftp, '001122aabbcc.cfg'))
+        self.assertIn(b'sip_server_port = 5070', data)
+        self.assertIn(b'secret302', data)
+
+    def test_polycom_global_and_local(self):
+        Polycom = load_vendor('Polycom')
+        Polycom.Endpoint._global_serverip = None
+        ep = make_endpoint('Polycom', model='IP 331', accounts=self.accounts(), tftpdir=self.tftp)
+        self.assertTrue(Polycom.Endpoint.updateGlobalConfig({}, None, [ep]))
+        for name in ('server.cfg', 'sip_1.cfg', 'sip_2.cfg'):
+            self.assertTrue(os.path.getsize(os.path.join(self.tftp, name)) > 0, name)
+        self.assertIn(b'192.0.2.1', read_bytes(os.path.join(self.tftp, 'server.cfg')))
+        logs = os.path.join(self.tftp, 'polycom', 'logs')
+        self.assertTrue(os.path.isdir(logs))
+        self.assertEqual(os.stat(logs).st_mode & 0o002, 0, 'polycom/logs must not be world-writable')
+
+        self.assertTrue(ep.updateLocalConfig())
+        header = read_bytes(os.path.join(self.tftp, '001122aabbcc.cfg'))
+        self.assertIn(b'001122aabbccreg.cfg', header)
+        self.assertIn(b'sip_2.cfg', header)
+        reg = read_bytes(os.path.join(self.tftp, '001122aabbccreg.cfg'))
+        self.assertIn(b'server.1.port="5070"', reg)
+        self.assertIn(b'secret301', reg)
+        applog = os.path.join(self.tftp, 'polycom', 'logs', '001122aabbcc-app.log')
+        self.assertEqual(os.stat(applog).st_mode & 0o777, 0o666)
+        ep._amireboot.assert_called_once_with('polycom-check-cfg')
+
+    def test_cisco_global_and_sep(self):
+        Cisco = load_vendor('Cisco')
+        Cisco.Endpoint._global_serverip = None
+        with open(os.path.join(self.tftp, 'P0S3-8-12-00.sb2'), 'wb') as f:
+            f.write(b'firmware')
+        ep = make_endpoint('Cisco', model='7960', accounts=self.accounts(), tftpdir=self.tftp,
+                           params={'timeZone': 'SA Pacific Standard Time'})
+        self.assertTrue(Cisco.Endpoint.updateGlobalConfig({}, None, [ep]))
+        self.assertIn(b'P0S3-8-12-00', read_bytes(os.path.join(self.tftp, 'SIPDefault.cnf')))
+
+        self.assertTrue(ep.updateLocalConfig())
+        data = read_bytes(os.path.join(self.tftp, 'SEP001122AABBCC.cnf.xml'))
+        self.assertIn(b'<timeZone>SA Pacific Standard Time</timeZone>', data)
+        self.assertIn(b'<port>5070</port>', data)
+        self.assertIn(b'secret302', data)
+
+
+if __name__ == '__main__':
+    unittest.main()

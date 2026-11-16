@@ -29,8 +29,7 @@ import logging
 from issabel.BaseEndpoint import BaseEndpoint
 import issabel.vendor.Grandstream
 import re
-import urllib3
-import eventlet
+from issabel.vendor import _webclient
 
 class Endpoint(issabel.vendor.Grandstream.Endpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -47,18 +46,14 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         sModel = None
         # Try detecting Hanlong with updated firmware
         try:
-            password_manager = urllib3.HTTPPasswordMgrWithDefaultRealm()
-            password_manager.add_password(None, 'http://' + self._ip + '/',
-                'admin', 'admin')
-            basic_auth_handler = urllib3.HTTPBasicAuthHandler(password_manager)
-            opener = urllib3.build_opener(basic_auth_handler)
+            opener = _webclient.auth_opener('http://' + self._ip + '/', 'admin', 'admin')
             response = opener.open('http://' + self._ip + '/')
-            htmlbody = response.read()
+            htmlbody = _webclient.read_text(response)
             #  <TR>
             #  <td width="220"><script> document.write(jscs.product_type);</script></td>
             #  <td width="250">UC862</td>
             #  <TR>
-            m = m = re.search(r'product_type\);</script></TD>.*?<TD.*?>(\w+)', htmlbody, re.IGNORECASE | re.DOTALL)
+            m = re.search(r'product_type\);</script></TD>.*?<TD.*?>(\w+)', htmlbody, re.IGNORECASE | re.DOTALL)
             if m != None:
                 sModel = m.group(1)
         except Exception as e:

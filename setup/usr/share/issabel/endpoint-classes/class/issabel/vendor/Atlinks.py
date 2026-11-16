@@ -28,11 +28,9 @@
 import logging
 import re
 import issabel.BaseEndpoint
-import urllib3
-from issabel.BaseEndpoint import BaseEndpoint
-from eventlet.green import urllib
 import http.client
-from eventlet.green.urllib.parse import urlencode
+from issabel.BaseEndpoint import BaseEndpoint
+from issabel.vendor import _webclient
 
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
@@ -68,8 +66,8 @@ class Endpoint(BaseEndpoint):
         sModel = None
         try:
             # Do not expect this to succeed. Only interested in exception.
-            urllib3.urlopen('http://' + self._ip + '/')
-        except urllib3.HTTPError as e:
+            _webclient.urlopen('http://' + self._ip + '/')
+        except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
                 m = re.search(r'realm="Atlinks (.+)"', e.headers['WWW-Authenticate'])
                 if m != None: sModel = m.group(1)
@@ -130,7 +128,7 @@ class Endpoint(BaseEndpoint):
         # of the POST variables. The PAGEID variable must appear *before* 
         # CONFIG_DATA. Therefore, urlencode() cannot be used as-is, 
         # because it places variables in alphabetical sort.
-        postvars =  'PAGEID=16&CONFIG_DATA=' + urllib.quote_plus(separator + separator.join(provvars))         
+        postvars =  'PAGEID=16&CONFIG_DATA=' + _webclient.quote_plus(separator + separator.join(provvars))         
 
         try:
             if not self._doAuthPost('/cgi-bin/ConfigManApp.com', postvars):
