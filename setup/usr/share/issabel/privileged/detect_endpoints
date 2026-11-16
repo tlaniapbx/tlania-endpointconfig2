@@ -215,7 +215,7 @@ def main():
 	# Become a daemon here, before any thread or socket exists
 	if daemonize:
 		import daemon
-		daemon.DaemonContext().open()
+		daemon.DaemonContext(umask=0o022).open()
 		daemonized = True
 		syslog.openlog('detect_endpoints', syslog.LOG_PID, syslog.LOG_DAEMON)
 

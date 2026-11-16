@@ -87,9 +87,14 @@ class Extension:
     @staticmethod
     def _readSetting(sth, table, default):
         '''Read the bindport keyword of an issabelPBX {tech}settings table'''
-        sth.execute('SELECT data FROM asterisk.' + table +
-                    " WHERE keyword = 'bindport' LIMIT 1")
-        row = sth.fetchone()
+        try:
+            sth.execute('SELECT data FROM asterisk.' + table +
+                        " WHERE keyword = 'bindport' LIMIT 1")
+            row = sth.fetchone()
+        except Exception as e:
+            # table missing (settings module not installed): channel default
+            logging.warning('Cannot read asterisk.%s bindport (%s), using %s' % (table, e, default))
+            return default
         if row is None or row[0] is None or str(row[0]).strip() == '':
             return default
         return str(row[0])

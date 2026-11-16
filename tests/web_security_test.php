@@ -243,6 +243,46 @@ section('anchored validation', function () use ($module, $repo) {
     chdir($cwd);
 });
 
+section('model change keeps pjsip accounts', function () use ($repo) {
+    // Models declare max_sip_accounts only; pjsip accounts count against it.
+    eval('class ModelDB extends paloDB {
+        public $accounts = array();
+        function getFirstRowQuery($sql, $assoc = FALSE, $params = array()) {
+            if (strpos($sql, "max_accounts") !== FALSE)
+                return array("id_endpoint" => 5, "id_old_model" => 1, "id_new_model" => 2, "max_accounts" => 3);
+            if (strpos($sql, "model_properties") !== FALSE)
+                return ($params[1] == "max_sip_accounts") ? array("property_value" => "2") :
+                    (($params[1] == "max_iax2_accounts") ? array("property_value" => "1") : array());
+            return parent::getFirstRowQuery($sql, $assoc, $params);
+        }
+        function fetchTable($sql, $assoc = FALSE, $params = array()) {
+            if (strpos($sql, "endpoint_account") === FALSE) return array();
+            $techs = array_slice($params, 1);
+            $r = array();
+            foreach ($this->accounts as $a)
+                if (count($techs) == 0 || in_array($a["tech"], $techs)) $r[] = array("id" => $a["id"]);
+            return $r;
+        }
+    }');
+    $cwd = getcwd();
+    chdir("$repo/modules");
+    $o = new paloSantoEndpoints();
+    $db = new ModelDB();
+    $db->accounts = array(array('id' => 11, 'tech' => 'pjsip'), array('id' => 12, 'tech' => 'pjsip'));
+    $rp = new ReflectionProperty('paloSantoEndpoints', '_db');
+    $rp->setValue($o, $db);
+    $r = $o->asignarModeloEndpoint(5, 2);
+    $deletes = array_filter($db->writes, function ($w) { return stripos($w, 'DELETE FROM endpoint_account') !== FALSE; });
+    check('two pjsip accounts kept under max_sip_accounts 2', !is_null($r) && count($deletes) == 0,
+        'result '.json_encode($r).' writes '.implode(' | ', $db->writes).' '.$o->getErrMsg());
+    $db->accounts[] = array('id' => 13, 'tech' => 'sip');
+    $db->writes = array();
+    $o->asignarModeloEndpoint(5, 2);
+    $deletes = array_filter($db->writes, function ($w) { return stripos($w, 'DELETE FROM endpoint_account') !== FALSE; });
+    check('sip + pjsip over max_sip_accounts trims one account', count($deletes) == 1, implode(' | ', $db->writes));
+    chdir($cwd);
+});
+
 section('phonesrv global token', function () use ($module) {
 
     eval('class ProbeVendor extends BaseVendorResource {

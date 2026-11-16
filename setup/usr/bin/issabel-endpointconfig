@@ -159,7 +159,7 @@ def main():
         import daemon
         logconfig['filename'] = options.progressfile
         # Daemonize before any thread or socket is created
-        daemon.DaemonContext().open()
+        daemon.DaemonContext(umask=0o022).open()
     logging.basicConfig(**logconfig)
 
     if options.applyconfig:

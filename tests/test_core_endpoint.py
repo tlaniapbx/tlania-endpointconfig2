@@ -345,5 +345,19 @@ class ThreadConnectionPoolTest(unittest.TestCase):
         self.assertEqual(len(made), 2)
 
 
+class ReadSettingTest(unittest.TestCase):
+    '''A missing {tech}settings table falls back to the channel default port'''
+
+    def test_missing_table_uses_default(self):
+        class Cursor(object):
+            def execute(self, sql, params=None):
+                raise Exception("(1146, \"Table 'asterisk.pjsipsettings' doesn't exist\")")
+
+            def fetchone(self):
+                return None
+        Extension = sys.modules['issabel.Extension'].Extension
+        self.assertEqual(Extension._readSetting(Cursor(), 'pjsipsettings', '5060'), '5060')
+
+
 if __name__ == '__main__':
     unittest.main()

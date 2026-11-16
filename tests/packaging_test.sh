@@ -55,7 +55,7 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 2" grep -Eq '^Release:[[:space:]]*2$' "$SPEC"
+check "spec: Release 3" grep -Eq '^Release:[[:space:]]*3$' "$SPEC"
 check "spec: release with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-2$' "$SPEC"
 
 # --- spec: scriptlets (S2, S6) ---
@@ -126,6 +126,20 @@ check "menu.xml: declares endpoint_configurator" grep -q 'menuid="endpoint_confi
 refute "classes: Digium vendor no longer writes chan_sip/DPMA config" grep -Eq 'module reload|open\(|_writeContent|amipool\.get' "$CLASSES/class/issabel/vendor/Digium.py"
 refute "python: no unversioned python shebangs" \
     grep -rlE '^#!(/usr/bin/python|/usr/bin/env python)[[:space:]]*$' "$REPO/setup/usr"
+
+# Live run 2026-11-16: brp-mangle-shebangs stopped on a 0755 Yealink template
+check "spec: data files and Python modules installed 0644" \
+    grep -Fq -- '-type f -exec chmod 0644 {} +' "$SPEC"
+check "spec: %post creates pjsip_notify.conf for res_pjsip_notify" grep -q 'pjsip_notify.conf' "$SPEC"
+if [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ]; then
+    execs=$(git -C "$REPO" ls-files -s | awk '$1=="100755"{print $4}' \
+        | grep -vxE 'setup/usr/bin/issabel-endpointconfig|setup/usr/share/issabel/privileged/detect_endpoints')
+    check "git: no executable data files (only the two scripts)" test -z "$execs"
+fi
+# python-daemon defaults to umask 0: generated configs would be world-writable
+check "engine daemonizes with umask 022" grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/bin/issabel-endpointconfig"
+check "detect_endpoints daemonizes with umask 022" \
+    grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/share/issabel/privileged/detect_endpoints"
 
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
 [ "$fails" -eq 0 ]

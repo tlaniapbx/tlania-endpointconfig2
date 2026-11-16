@@ -307,8 +307,10 @@ SQL_FILTRO_ENDPOINT;
             
             // Si el nuevo modelo permite menos cuentas que el anterior, se 
             // quitan según la tecnología
-            foreach (array('sip', 'iax2', 'pjsip') as $tech) {
-            	$sModelProperty = 'max_'.$tech.'_accounts';
+            // pjsip accounts count against max_sip_accounts (models declare no
+            // max_pjsip_accounts), as in paloEndpointScanStatus and BaseEndpoint
+            foreach (array('sip' => array('sip', 'pjsip'), 'iax2' => array('iax2')) as $sLimitTech => $techs) {
+            	$sModelProperty = 'max_'.$sLimitTech.'_accounts';
                 $tupla = $db->getFirstRowQuery(
                     'SELECT property_value FROM model_properties WHERE id_model = ? AND property_key = ?',
                     TRUE, array($id_model, $sModelProperty));
@@ -319,8 +321,9 @@ SQL_FILTRO_ENDPOINT;
                 $iMaxTech = (count($tupla) > 0) ? (int)$tupla['property_value'] : 0;
                 
                 $listaEndpoints = $db->fetchTable(
-                    'SELECT id FROM endpoint_account WHERE id_endpoint = ? AND tech = ? ORDER BY priority',
-                    TRUE, array($id_endpoint, $tech));
+                    'SELECT id FROM endpoint_account WHERE id_endpoint = ? AND tech IN ('.
+                        implode(', ', array_fill(0, count($techs), '?')).') ORDER BY priority',
+                    TRUE, array_merge(array($id_endpoint), $techs));
                 if (!is_array($listaEndpoints)) {
                     $this->_errMsg = '(internal) Failed to check accounts for endpoint: '.$db->errMsg;
                     return NULL;

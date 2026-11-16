@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 2
+Release: 3
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -113,6 +113,11 @@ mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%
 mv setup/db %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/setup/
 mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
+# Templates, data and Python modules are not executables (a Yealink template
+# starting with "#!version:" would otherwise stop brp-mangle-shebangs)
+find %{buildroot}/usr/share/issabel/endpoint-classes %{buildroot}/tftpboot \
+    %{buildroot}/usr/share/issabel/module_installer -type f -exec chmod 0644 {} +
+
 %pre
 mkdir -p /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 touch /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
@@ -137,6 +142,15 @@ if [ $1 -eq 1 ]; then #install
     issabel-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
     issabel-dbprocess "update" "$pathModule/setup/db" "$preversion"
+fi
+
+# Phone reboot uses AMI PJSIPNotify: res_pjsip_notify does not load without
+# pjsip_notify.conf (an empty file is enough; events are sent inline)
+if [ -d /etc/asterisk ] && [ ! -e /etc/asterisk/pjsip_notify.conf ]; then
+    install -m 0640 -o asterisk -g asterisk /dev/null /etc/asterisk/pjsip_notify.conf 2>/dev/null || :
+    if [ -d /run/systemd/system ] && systemctl -q is-active asterisk 2>/dev/null; then
+        asterisk -rx 'module load res_pjsip_notify.so' >/dev/null 2>&1 || :
+    fi
 fi
 
 # SELinux: in.tftpd reads and the configurator writes /tftpboot
@@ -203,6 +217,13 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-3
+- Generated phone configs 0644 (python-daemon umask 0 left them world-writable
+  and rewritable over TFTP); data files installed 0644 (brp-mangle-shebangs).
+- Model change keeps PJSIP accounts (they count against max_sip_accounts).
+- Empty pjsip_notify.conf so res_pjsip_notify loads for PJSIPNotify.
+- Missing pjsipsettings/iaxsettings tables fall back to the default port.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-2
 - Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: only EL10/EPEL 10
   dependencies (no python-cjson, py-Asterisk, python3-eventlet,
