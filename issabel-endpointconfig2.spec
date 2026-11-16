@@ -1,49 +1,45 @@
 %define modname endpointconfig2
 
-%if 0%{?rhel} == 7
- %define dist .el7
-%endif
-
-#%undefine __brp_mangle_shebangs
-
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 1%{?dist}
+Release: 2
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
-Patch0: centos8-endpointconfig.diff
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
-Requires: issabel-framework >= 5.0.0-1
-Requires: issabel-agenda >= 4.0.0-1
-Requires: python-cjson
-Requires: php-simplepie
-Requires: nmap
-Requires: tftp-server
+BuildRequires: systemd-rpm-macros
+BuildRequires: unzip
 
-%if 0%{?rhel} == 7
-Requires: pyst2-Asterisk
-Requires: MySQL-python
-Requires: python-paramiko >= 1.7.6-2
-Requires: python-tempita
-Requires: python-eventlet
-Requires: python-daemon
-Requires: pyOpenSSL
-%else
-Requires: py-Asterisk
+# %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess, systemctl
+Requires(pre): coreutils
+Requires(pre): rpm
+Requires(post): issabel-framework >= 5.0.0-7
+Requires(post): systemd
+Requires(preun): issabel-framework >= 5.0.0-7
+Requires(postun): systemd
+# paloDB over PDO, PHP 8.5 framework, Smarty 5
+Requires: issabel-framework >= 5.0.0-7
+# phonesrv serves the address book through the agenda libraries
+Requires: issabel-agenda >= 5.0.0-5
+# endpointconfig schema in MariaDB (PDO MySQL), SimpleXML/XMLWriter downloads
+Requires: php-pdo
+Requires: php-mysqlnd
+Requires: php-xml
+# Network scan (detect_endpoints)
+Requires: nmap
+# Phones download their configuration through TFTP (tftp.socket, drop-in)
+Requires: tftp-server
+# Configuration engine (issabel-endpointconfig) and vendor classes
+Requires: python3
+Requires: python3-daemon
 Requires: python3-mysqlclient
 Requires: python3-paramiko
 Requires: python3-tempita
-Requires: python3-eventlet
-Requires: python3-daemon
-Requires: python3-pyOpenSSL
-%endif
-
-Conflicts: elastix-pbx <= 2.4.0-15
-
-Obsoletes: elastix-endpointconfig2
+# RSS feed on the phone screens; degrades with a notice when missing
+Recommends: php-simplepie
+# semanage: SELinux file context of /tftpboot
+Recommends: policycoreutils-python-utils
 
 %description
 The Issabel Endpoint Configurator is a complete rewrite and reimplementation of
@@ -64,7 +60,6 @@ User-visible features:
   the old endpoint configurator - required for multiple account support.
 - Custom properties can be assigned to the endpoint and per account, until GUI
   support is properly added.
-- Can be installed alongside the old endpoint configurator.
 - For supported phones, the module provides an HTTP resource to serve remote
   services, such as a phonebook browser, for better integration with Issabel.
 
@@ -80,101 +75,144 @@ For developers:
 %prep
 %setup -n %{name}-%{version}
 
-%if 0%{?rhel} == 8
-%patch0 -p0
-%endif
-
 %install
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
-# Files provided by all Issabel modules
-mkdir -p                        $RPM_BUILD_ROOT/var/www/html/
-mv modules/                     $RPM_BUILD_ROOT/var/www/html/
+# Web module
+mkdir -p %{buildroot}/var/www/html/modules/
+mv modules/endpoint_configurator %{buildroot}/var/www/html/modules/
 
-# Additional (module-specific) files that can be handled by RPM
-mkdir -p $RPM_BUILD_ROOT/etc/
-mv setup/etc/httpd/ $RPM_BUILD_ROOT/etc/
+# Apache: phone services entry points (HTTP, no HTTPS redirect)
+install -D -m 0644 setup/etc/httpd/conf.d/issabel-endpointconfig.conf \
+    %{buildroot}/etc/httpd/conf.d/issabel-endpointconfig.conf
 
-mv setup/usr/ $RPM_BUILD_ROOT/
-mkdir -p $RPM_BUILD_ROOT/usr/local/share/issabel/endpoint-classes/tpl
+# tftp.service drop-in: serve /tftpboot (package drop-ins go in %%{_unitdir})
+install -D -m 0644 setup/etc/systemd/tftp.service.d/issabel-endpointconfig.conf \
+    %{buildroot}%{_unitdir}/tftp.service.d/issabel-endpointconfig.conf
 
-rm -rf setup/build/
+# Configuration engine, privileged network scan and vendor classes
+install -D -m 0755 setup/usr/bin/issabel-endpointconfig \
+    %{buildroot}/usr/bin/issabel-endpointconfig
+install -D -m 0755 setup/usr/share/issabel/privileged/detect_endpoints \
+    %{buildroot}/usr/share/issabel/privileged/detect_endpoints
+mkdir -p %{buildroot}/usr/share/issabel/
+mv setup/usr/share/issabel/endpoint-classes %{buildroot}/usr/share/issabel/
+find %{buildroot}/usr/share/issabel/endpoint-classes -name __pycache__ -prune -exec rm -rf {} +
 
-# ** /tftpboot path ** #
-# ** files tftpboot for endpoints configurator ** #
-mkdir -p $RPM_BUILD_ROOT/tftpboot
-unzip setup/tftpboot/P0S3-08-8-00.zip  -d     $RPM_BUILD_ROOT/tftpboot/
+# Site-specific templates (BaseEndpoint ENDPOINT_CUSTOM_DIR)
+mkdir -p %{buildroot}/usr/local/share/issabel/endpoint-classes/tpl
+
+# Files served to the phones through TFTP
+mkdir -p %{buildroot}/tftpboot
+unzip -q setup/tftpboot/P0S3-08-8-00.zip -d %{buildroot}/tftpboot/
 rm setup/tftpboot/P0S3-08-8-00.zip
-mv setup/tftpboot/*                           $RPM_BUILD_ROOT/tftpboot/
-rmdir setup/tftpboot
+mv setup/tftpboot/* %{buildroot}/tftpboot/
 
-# The following folder should contain all the data that is required by the installer,
-# that cannot be handled by RPM.
-mkdir -p    $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv setup/   $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+# Data the %%post scriptlet needs (menu.xml, setup/db)
+mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/setup/
+mv setup/db %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/setup/
+mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
 %pre
 mkdir -p /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 touch /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 if [ $1 -eq 2 ]; then
-    rpm -q --queryformat='%{VERSION}-%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 fi
-
 
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+read -r preversion < "$pathModule/preversion_%{modname}.info" || preversion=""
+rm -f "$pathModule/preversion_%{modname}.info"
 
-# Run installer script to fix up ACLs and add module to Elastix menus.
-issabel-menumerge /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/menu.xml
+# Add the module to Issabel menus.
+issabel-menumerge "$pathModule/menu.xml"
 
-pathSQLiteDB="/var/www/db"
-mkdir -p $pathSQLiteDB
-preversion=`cat $pathModule/preversion_%{modname}.info`
+# Old builds registered the module under the menu id "endpointconfig2";
+# removing an id that does not exist is a no-op.
+issabel-menuremove "endpointconfig2"
 
+# endpointconfig schema in MariaDB (queued for firstboot when it is stopped)
 if [ $1 -eq 1 ]; then #install
-  # The installer database
     issabel-dbprocess "install" "$pathModule/setup/db"
-
-  # Restart apache to disable HTTPS redirect on phonesrv script
-  /sbin/service httpd restart
 elif [ $1 -eq 2 ]; then #update
-    issabel-dbprocess "update"  "$pathModule/setup/db" "$preversion"
+    issabel-dbprocess "update" "$pathModule/setup/db" "$preversion"
 fi
-rm -f $pathModule/preversion_%{modname}.info
 
-# Remove old endpointconfig2 menu item
-issabel-menuremove endpointconfig2
+# SELinux: in.tftpd reads and the configurator writes /tftpboot
+if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled && command -v semanage >/dev/null 2>&1; then
+    semanage fcontext -a -t tftpdir_rw_t '/tftpboot(/.*)?' >/dev/null 2>&1 \
+        || semanage fcontext -m -t tftpdir_rw_t '/tftpboot(/.*)?' >/dev/null 2>&1 || :
+    restorecon -R /tftpboot >/dev/null 2>&1 || :
+fi
 
-# Prepare tftpboot for use by module
-chmod 777 /tftpboot/
-cat /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/setup/etc/xinetd.d/tftp > /etc/xinetd.d/tftp
+# TFTP through tftp.socket (tftp-server) with the /tftpboot drop-in. Without a
+# running systemd (image build, chroot) only the unit is enabled.
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl enable --now tftp.socket >/dev/null 2>&1 || :
+    systemctl try-restart tftp.service >/dev/null 2>&1 || :
+    # Load issabel-endpointconfig.conf (phonesrv without HTTPS redirect)
+    systemctl try-reload-or-restart httpd.service >/dev/null 2>&1 || :
+else
+    systemctl enable tftp.socket >/dev/null 2>&1 || :
+fi
 
 %clean
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
 %preun
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete endpoint configurator menus"
-  issabel-menuremove endpoint_configurator
+  issabel-menuremove "endpoint_configurator"
 
   echo "Dump and delete %{name} databases"
   issabel-dbprocess "delete" "$pathModule/setup/db"
 fi
 
+%postun
+if [ $1 -eq 0 ] ; then # erase
+    if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled && command -v semanage >/dev/null 2>&1; then
+        semanage fcontext -d '/tftpboot(/.*)?' >/dev/null 2>&1 || :
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || :
+        systemctl try-restart tftp.service >/dev/null 2>&1 || :
+        systemctl try-reload-or-restart httpd.service >/dev/null 2>&1 || :
+    fi
+fi
 
 %files
-%defattr(-, root, root)
-%{_localstatedir}/www/html/*
-/usr/share/issabel/module_installer/*
+%defattr(-, root, root, -)
+/var/www/html/modules/endpoint_configurator
+%config(noreplace) %attr(0644, root, root) /etc/httpd/conf.d/issabel-endpointconfig.conf
+%dir %{_unitdir}/tftp.service.d
+%attr(0644, root, root) %{_unitdir}/tftp.service.d/issabel-endpointconfig.conf
+%attr(0755, root, root) /usr/bin/issabel-endpointconfig
+%attr(0755, root, root) /usr/share/issabel/privileged/detect_endpoints
 /usr/share/issabel/endpoint-classes
-/usr/local/share/issabel/endpoint-classes
+%dir /usr/local/share/issabel
+%dir /usr/local/share/issabel/endpoint-classes
+%dir /usr/local/share/issabel/endpoint-classes/tpl
+# The configurator (user asterisk) writes the phone files; never world-writable
+%dir %attr(0775, root, asterisk) /tftpboot
+%defattr(0644, root, root, 0755)
 /tftpboot/*
-%defattr(644, root, root)
-/etc/httpd/conf.d/issabel-endpointconfig.conf
-%defattr(755, root, root)
-/usr/bin/*
-/usr/share/issabel/privileged/*
+%defattr(-, root, root, -)
+/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-2
+- Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: only EL10/EPEL 10
+  dependencies (no python-cjson, py-Asterisk, python3-eventlet,
+  python3-pyOpenSSL nor xinetd), php-simplepie only recommended, no
+  rhel conditionals nor shebang patch, escaped rpm query tags.
+- TFTP through tftp.socket with a tftp.service drop-in serving /tftpboot;
+  /tftpboot is 0775 root:asterisk (no chmod 777) with the tftpdir_rw_t
+  SELinux context; httpd reloaded instead of service httpd restart.
+- Apache: only phonesrv.php and contacts.php are HTTP entry points.
+- Digium DPMA data no longer installed (no res_digium_phone, PJSIP only);
+  GRANT to the existing asteriskuser account only.
+- %files owns only this package's files; obsolete elastix
+  Conflicts/Obsoletes removed.

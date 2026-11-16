@@ -156,4 +156,7 @@ CREATE TABLE IF NOT EXISTS `endpoint_account_properties`
     FOREIGN KEY (`id_endpoint_account`) REFERENCES `endpoint_account` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-GRANT SELECT, UPDATE, INSERT, DELETE ON `endpointconfig`.* to asteriskuser@localhost;
+/* The asteriskuser account is created by issabelPBX (install_amp) and its
+ * password is set by issabel-firstboot; this only grants it the schema. A GRANT
+ * without a password clause never creates a user (NO_AUTO_CREATE_USER). */
+GRANT SELECT, UPDATE, INSERT, DELETE ON `endpointconfig`.* TO 'asteriskuser'@'localhost';

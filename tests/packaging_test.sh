@@ -1,0 +1,131 @@
+#!/bin/bash
+# Static packaging checks for issabel-endpointconfig2 on EL10 (AlmaLinux 10,
+# EPEL 10, PHP 8.5, Asterisk 24 / PJSIP).
+# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
+#        ENDPOINTCONFIG_REPO=<other checkout> bash tests/packaging_test.sh
+set -u
+
+REPO=${ENDPOINTCONFIG_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
+SPEC=$REPO/issabel-endpointconfig2.spec
+DB=$REPO/setup/db/install/endpointconfig
+HTTPD=$REPO/setup/etc/httpd/conf.d/issabel-endpointconfig.conf
+DROPIN=$REPO/setup/etc/systemd/tftp.service.d/issabel-endpointconfig.conf
+CLASSES=$REPO/setup/usr/share/issabel/endpoint-classes
+
+fails=0
+pass() { echo "PASS: $*"; }
+fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
+# check "description" command...: PASS when the command succeeds
+check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
+# refute "description" command...: PASS when the command fails (pattern absent)
+refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
+
+# Spec without %changelog (history may mention removed things).
+BODY=$(sed '/^%changelog/,$d' "$SPEC")
+# Scriptlets only (%pre, %post, %preun, %postun), up to %files.
+SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
+# %post only.
+POST=$(sed -n '/^%post$/,/^%\(clean\|preun\|postun\|files\)\b/p' "$SPEC")
+# %files section only.
+FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
+REQ='^Requires(\([a-z,]+\))?:[[:space:]]*'
+
+# --- spec: dependencies (S2) ---
+for pkg in python-cjson py-Asterisk python3-eventlet python3-pyOpenSSL pyOpenSSL xinetd pyst2-Asterisk MySQL-python python-eventlet; do
+    refute "spec: no Requires on $pkg (not in EL10/EPEL 10 or unused)" grep -Eq "$REQ$pkg([[:space:]]|$)" <<<"$BODY"
+done
+refute "spec: php-simplepie is not a hard dependency (el8 Issabel repo only)" grep -Eq "${REQ}php-simplepie" <<<"$BODY"
+check "spec: php-simplepie recommended" grep -Eq '^Recommends:[[:space:]]*php-simplepie' <<<"$BODY"
+check "spec: semanage recommended (policycoreutils-python-utils)" \
+    grep -Eq '^Recommends:[[:space:]]*policycoreutils-python-utils' <<<"$BODY"
+for pkg in nmap tftp-server python3 python3-daemon python3-mysqlclient python3-paramiko python3-tempita php-pdo php-mysqlnd; do
+    check "spec: requires $pkg" grep -Eq "^Requires:[[:space:]]*$pkg([[:space:]]|$)" <<<"$BODY"
+done
+check "spec: requires issabel-framework >= 5.0.0-7" \
+    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-7' <<<"$BODY"
+check "spec: %post requires issabel-framework (menumerge, dbprocess)" \
+    grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
+check "spec: %post requires systemd (systemctl)" grep -Eq '^Requires\(post\):[[:space:]]*systemd' <<<"$BODY"
+check "spec: requires issabel-agenda (phonesrv uses its libs)" grep -Eq '^Requires:[[:space:]]*issabel-agenda' <<<"$BODY"
+refute "spec: no unversioned python requires" grep -Eq "${REQ}python([[:space:]]|$)" <<<"$BODY"
+refute "spec: no file requires on /bin or /sbin paths" grep -Eq "${REQ}/(usr/)?s?bin/" <<<"$BODY"
+refute "spec: no rhel version conditionals" grep -Eq '^%if.*rhel' <<<"$BODY"
+refute "spec: no Patch tags (D9: shebangs fixed in the source)" grep -Eq '^Patch[0-9]*:' <<<"$BODY"
+refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
+refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
+refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
+check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
+check "spec: Release 2" grep -Eq '^Release:[[:space:]]*2$' "$SPEC"
+check "spec: release with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-2$' "$SPEC"
+
+# --- spec: scriptlets (S2, S6) ---
+refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
+refute "spec: no service command" grep -Eq '(^|[[:space:]/])service[[:space:]]+[a-z]' <<<"$SCRIPTS"
+refute "spec: no chkconfig" grep -q 'chkconfig' <<<"$SCRIPTS"
+refute "spec: no chmod 777 / world-writable /tftpboot" grep -Eq 'chmod[[:space:]]+(0?777|[ao]\+w)' <<<"$BODY"
+refute "spec: no xinetd" grep -q 'xinetd' <<<"$BODY"
+refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$SCRIPTS"
+refute "spec: no installer.php run as root" grep -q 'installer\.php' <<<"$SCRIPTS"
+refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq "[^%]%\{(VERSION|RELEASE|NAME)\}" <<<"$SCRIPTS"
+check "spec: escaped rpm query format" grep -Fq -e "--queryformat='%%{VERSION}-%%{RELEASE}'" <<<"$SCRIPTS"
+check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$POST"
+check "spec: %post installs the database" grep -Eq 'issabel-dbprocess "install" "\$pathModule/setup/db"' <<<"$POST"
+check "spec: %post updates the database" grep -Eq 'issabel-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$POST"
+check "spec: %preun removes the endpoint_configurator menu" grep -Eq 'issabel-menuremove "endpoint_configurator"' <<<"$SCRIPTS"
+check "spec: %post enables tftp.socket" grep -Eq 'systemctl enable --now tftp\.socket' <<<"$POST"
+check "spec: systemctl --now guarded by a running systemd" grep -Fq '[ -d /run/systemd/system ]' <<<"$POST"
+check "spec: SELinux fcontext tftpdir_rw_t for /tftpboot" \
+    grep -Fq "semanage fcontext -a -t tftpdir_rw_t '/tftpboot(/.*)?'" <<<"$POST"
+check "spec: SELinux guarded by selinuxenabled" grep -q 'selinuxenabled' <<<"$POST"
+check "spec: SELinux guarded by semanage presence" grep -q 'command -v semanage' <<<"$POST"
+check "spec: httpd reloaded with systemctl" grep -q 'systemctl try-reload-or-restart httpd' <<<"$POST"
+check "spec: installs the tftp.service drop-in in the unit dir" \
+    grep -Eq '%\{_unitdir\}/tftp\.service\.d/issabel-endpointconfig\.conf' <<<"$BODY"
+
+# --- spec: %files (S2, S6) ---
+refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
+refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/issabel/module_installer/\*' <<<"$FILES"
+refute "%files: no /usr/bin/* glob" grep -Eq '^/usr/bin/\*' <<<"$FILES"
+refute "%files: no privileged/* glob" grep -Eq '^/usr/share/issabel/privileged/\*' <<<"$FILES"
+check "%files: owns the endpoint_configurator module" grep -Eq '^/var/www/html/modules/endpoint_configurator$' <<<"$FILES"
+check "%files: owns its module_installer directory only" \
+    grep -Eq '^/usr/share/issabel/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
+check "%files: /tftpboot 0775 root:asterisk" grep -Eq '^%dir %attr\(0775, *root, *asterisk\) /tftpboot$' <<<"$FILES"
+check "%files: issabel-endpointconfig 0755" grep -Eq '^%attr\(0755, *root, *root\) /usr/bin/issabel-endpointconfig$' <<<"$FILES"
+check "%files: detect_endpoints 0755" \
+    grep -Eq '^%attr\(0755, *root, *root\) /usr/share/issabel/privileged/detect_endpoints$' <<<"$FILES"
+check "%files: tftp drop-in" grep -Eq '%\{_unitdir\}/tftp\.service\.d/issabel-endpointconfig\.conf$' <<<"$FILES"
+check "%files: httpd conf is config(noreplace)" \
+    grep -Eq '^%config\(noreplace\).*/etc/httpd/conf\.d/issabel-endpointconfig\.conf$' <<<"$FILES"
+
+# --- setup/etc (S2, S5, S6) ---
+refute "setup: no xinetd tftp file" test -e "$REPO/setup/etc/xinetd.d/tftp"
+check "setup: tftp drop-in exists" test -f "$DROPIN"
+check "drop-in: clears ExecStart" grep -Eq '^ExecStart=$' "$DROPIN"
+check "drop-in: in.tftpd serves /tftpboot" grep -Eq '^ExecStart=/usr/sbin/in\.tftpd -s /tftpboot$' "$DROPIN"
+check "httpd: phonesrv keeps the HTTPS redirect off" grep -q 'RewriteEngine Off' "$HTTPD"
+check "httpd: module PHP files denied" grep -Eq 'Require all denied' "$HTTPD"
+check "httpd: only phonesrv.php and contacts.php granted" grep -Fq '<FilesMatch "^(phonesrv|contacts)\.php$">' "$HTTPD"
+
+# --- setup/db (S5, D4) ---
+refute "db: Digium DPMA data not installed" test -e "$DB/3_digium.sql"
+refute "db: no Digium rows in the install data" grep -rqi 'digium' "$DB"
+refute "db: no res_digium_phone config anywhere in setup" grep -rqi 'res_digium_phone' "$REPO/setup/etc" "$REPO/setup/db"
+refute "db: GRANT never creates users (no IDENTIFIED BY)" grep -qi 'IDENTIFIED' "$DB/1_schema.sql"
+check "db: GRANT to the existing 'asteriskuser'@'localhost'" \
+    grep -Fq "GRANT SELECT, UPDATE, INSERT, DELETE ON \`endpointconfig\`.* TO 'asteriskuser'@'localhost';" "$DB/1_schema.sql"
+check "db: mac_prefix table kept (system dhcpconfig reads it)" grep -q 'CREATE TABLE IF NOT EXISTS `mac_prefix`' "$DB/1_schema.sql"
+
+# --- build trees, CI, menu (S2, D9) ---
+refute "build: no shebang patches" bash -c 'ls "$1"/build/*/patches/*.diff' _ "$REPO"
+refute "ci: no CentOS 8 rpmbuild workflow" grep -rqs 'rpmbuild@centos8' "$REPO/.github"
+check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
+check "menu.xml: declares endpoint_configurator" grep -q 'menuid="endpoint_configurator"' "$REPO/menu.xml"
+
+# --- sources the spec installs (other tasks; D4, D9) ---
+refute "classes: Digium vendor no longer writes chan_sip/DPMA config" grep -Eq 'module reload|open\(|_writeContent|amipool\.get' "$CLASSES/class/issabel/vendor/Digium.py"
+refute "python: no unversioned python shebangs" \
+    grep -rlE '^#!(/usr/bin/python|/usr/bin/env python)[[:space:]]*$' "$REPO/setup/usr"
+
+if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
+[ "$fails" -eq 0 ]
