@@ -89,6 +89,12 @@ foreach ($files as $f) {
         && substr_count($code, 'fixHooks[') > preg_match_all('/\.event\.fixHooks\s*\)\s*\{/', $code)) {
         $hits['removed: unguarded jQuery.event.fixHooks'][] = $rel($f);
     }
+    // Minified jQuery plugins: their shorthand bindings (".hover(H,D)",
+    // ".click(fn)") also print JQMIGRATE warnings; a trigger ".click()" is fine.
+    if ($minified && preg_match('/\bjQuery\b|\$\.fn\b|\(jQuery\)/', $code)
+        && preg_match_all('/\.(hover|click)\(\s*[A-Za-z_$]/', $code, $m)) {
+        $hits['deprecated: event shorthand binding in a minified jQuery plugin'][] = $rel($f).' ('.count($m[0]).')';
+    }
     if ($minified) continue;
     foreach ($deprecated as $label => $rx) {
         if (preg_match_all($rx, $code, $m)) $hits["deprecated: $label"][] = $rel($f).' ('.count($m[0]).')';
@@ -102,6 +108,8 @@ foreach (array_keys($deprecated) as $label) {
     $k = "deprecated: $label";
     check(!isset($hits[$k]), "no $label in first-party module code", isset($hits[$k]) ? implode(', ', $hits[$k]) : '');
 }
+$k = 'deprecated: event shorthand binding in a minified jQuery plugin';
+check(!isset($hits[$k]), 'no event shorthand binding in minified jQuery plugins', isset($hits[$k]) ? implode(', ', $hits[$k]) : '');
 
 // Vendored copies that the framework now provides or that break on jQuery 3.
 $copies = array('ibutton' => array(), 'jquery.metadata' => array(), 'jquery core' => array(), 'Chart.js 2' => array());
