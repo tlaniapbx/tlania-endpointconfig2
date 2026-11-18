@@ -55,7 +55,10 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 3" grep -Eq '^Release:[[:space:]]*3$' "$SPEC"
+check "spec: Release 4" grep -Eq '^Release:[[:space:]]*4$' "$SPEC"
+check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
+check "spec: requires issabelPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
+    grep -Eq '^Requires:[[:space:]]*issabelPBX([[:space:]]|$)' <<<"$BODY"
 check "spec: release with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-2$' "$SPEC"
 
 # --- spec: scriptlets (S2, S6) ---

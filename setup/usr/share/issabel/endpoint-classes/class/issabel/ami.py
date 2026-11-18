@@ -76,13 +76,13 @@ class Message(dict):
 
 
 def check_header(key, value):
-    '''Validate one header. Raise ValueError on CR/LF (header injection).'''
+    '''Validate one header. Raise ValueError on CR/LF/NUL (header injection).'''
     key = str(key)
     value = str(value)
-    if '\r' in key or '\n' in key or ':' in key or key.strip() == '':
+    if '\r' in key or '\n' in key or '\0' in key or ':' in key or key.strip() == '':
         raise ValueError('invalid AMI header name: %r' % (key,))
-    if '\r' in value or '\n' in value:
-        raise ValueError('CR/LF not allowed in AMI header %s' % (key,))
+    if '\r' in value or '\n' in value or '\0' in value:
+        raise ValueError('CR/LF/NUL not allowed in AMI header %s' % (key,))
     return key, value
 
 

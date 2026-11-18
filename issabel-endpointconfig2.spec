@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 3
+Release: 4
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -22,6 +22,8 @@ Requires(postun): systemd
 Requires: issabel-framework >= 5.0.0-7
 # phonesrv serves the address book through the agenda libraries
 Requires: issabel-agenda >= 5.0.0-5
+# the engine reads /etc/amportal.conf and the asterisk database (extensions)
+Requires: issabelPBX >= 2.12.0
 # endpointconfig schema in MariaDB (PDO MySQL), SimpleXML/XMLWriter downloads
 Requires: php-pdo
 Requires: php-mysqlnd
@@ -217,6 +219,13 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-4
+- AMI headers with a NUL byte are refused (as CR/LF already were).
+- phonesrv/contacts.php serves an extension's directory only when the
+  authenticated user owns that extension (acl_user.extension).
+- Requires issabelPBX (the engine reads /etc/amportal.conf and the
+  asterisk database).
+
 * Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-3
 - Generated phone configs 0644 (python-daemon umask 0 left them world-writable
   and rewritable over TFTP); data files installed 0644 (brp-mangle-shebangs).

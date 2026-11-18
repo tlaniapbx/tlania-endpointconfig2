@@ -77,7 +77,8 @@ if (count($partes) != 2 || !preg_match('/^[0-9]{1,20}$/D', $partes[0]) || $parte
 }
 $exten = $partes[0];
 $pass_md5 = md5($partes[1]);
-if(!$pACL->authenticateUser($exten, $pass_md5)) {
+// The user named EXTENSION must also own that extension (acl_user.extension)
+if (!$pACL->authenticateUser($exten, $pass_md5) || (string)$pACL->getUserExtension($exten) !== $exten) {
      header('HTTP/1.1 403 Forbidden');
      print 'Invalid hash';
      exit;

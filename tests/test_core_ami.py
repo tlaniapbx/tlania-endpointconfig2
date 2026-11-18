@@ -219,6 +219,18 @@ class HeaderInjectionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ami.build_action('Ping', [(bad, 'x')])
 
+    def test_nul_rejected_in_name_value_and_variable(self):
+        with self.assertRaises(ValueError):
+            ami.build_action('PJSIPNotify', [('Endpoint', '1001\x00Action: Originate')])
+        with self.assertRaises(ValueError):
+            ami.build_action('Ping', [('Bad\x00Name', 'x')])
+        with self.assertRaises(ValueError):
+            ami.build_action('PJSIPNotify', None, {'Event': 'reboot\x00'})
+
+    def test_ordinary_values_still_accepted(self):
+        data = ami.build_action('PJSIPNotify', [('Endpoint', '1001')], {'Event': 'check-sync;reboot=true'})
+        self.assertIn(b'Endpoint: 1001\r\n', data)
+
     def test_command_with_crlf_never_reaches_the_socket(self):
         srv, c = make_client(standard_handler(
             lambda a, aid: 'Response: Success\r\nActionID: %s\r\n\r\n' % aid))
