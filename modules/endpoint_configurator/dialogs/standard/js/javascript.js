@@ -29,7 +29,7 @@ endpointConfigDlgInit['standard'] = function() {
 		reapply: function() {
 			// Required to apply the changes after property is updated
 			Ember.run.scheduleOnce('afterRender', this, function() {
-				this.get('ui').buttonset('refresh');
+				this.refreshButtons();
 			});
 		}.observes('controller.model.details.dhcp')
 	});

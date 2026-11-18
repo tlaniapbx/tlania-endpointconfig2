@@ -1,4 +1,5 @@
 /* liteUploader v1.4.1 | https://github.com/burt202/lite-uploader | Aaron Burtnyk (http://www.burtdev.net) */
+/* Issabel patch: .change(fn) shorthand -> .on('change', fn) for jQuery 3. */
 
 $.fn.liteUploader = function (userOptions)
 {
@@ -115,7 +116,7 @@ $.fn.liteUploader = function (userOptions)
 		});
 	}
 
-	this.change(function ()
+	this.on('change', function ()
 	{
 		var obj = $(this);
 

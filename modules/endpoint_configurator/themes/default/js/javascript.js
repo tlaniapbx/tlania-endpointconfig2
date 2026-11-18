@@ -428,7 +428,7 @@ $(document).ready(function() {
 				params['serverevents'] = true;
 				this.evtSource = new EventSource('index.php?' + $.param(params));
 				this.evtSource.onmessage = function(event) {
-					this.manejarRespuestaStatus($.parseJSON(event.data));
+					this.manejarRespuestaStatus(JSON.parse(event.data));
 				}.bind(this);
 			} else {
 				this.longPoll = $.post('index.php?menu=' + module_name + '&rawmode=yes', params,
@@ -475,7 +475,7 @@ $(document).ready(function() {
 				params['serverevents'] = true;
 				this.evtSource = new EventSource('index.php?' + $.param(params));
 				this.evtSource.onmessage = function(event) {
-					this.manejarRespuestaStatus($.parseJSON(event.data));
+					this.manejarRespuestaStatus(JSON.parse(event.data));
 				}.bind(this);
 			} else {
 				this.longPoll = $.post('index.php?menu=' + module_name + '&rawmode=yes', params,
@@ -952,9 +952,18 @@ function initializeJQueryUIViews()
 	  tagName: 'button'
 	});
 	
-	// Create a new Ember view for the jQuery UI Buttonset widget
+	// Create a new Ember view for a set of radio/checkbox buttons. jQuery UI
+	// 1.12 replaced the buttonset widget with controlgroup (+ checkboxradio) and
+	// 1.14 removed buttonset; keep buttonset only for an older jQuery UI.
 	JQ.ButtonSet = Em.View.extend(JQ.Widget, {
-	  uiType: 'buttonset'
+	  uiType: ($.fn.controlgroup ? 'controlgroup' : 'buttonset'),
+	  refreshButtons: function() {
+	    var ui = this.get('ui');
+	    if (this.get('uiType') == 'controlgroup') {
+	      ui.find(':radio, :checkbox').checkboxradio('refresh');
+	    }
+	    ui[this.get('uiType')]('refresh');
+	  }
 	  //uiOptions: ['label', 'disabled']
 	});
 	// Create a new Ember view for the jQuery UI Progress Bar widget
