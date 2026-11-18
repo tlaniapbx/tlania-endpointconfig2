@@ -1,0 +1,86 @@
+<?php
+/*
+ * "Forget selected" in the endpoint_configurator module. Found by the
+ * functional GUI run: an endpoint loaded from a CSV file and never detected
+ * on the network (no last_known_ipv4) could not be forgotten, because
+ * --clearconfig was always run and fails when no selected endpoint has an IP.
+ *
+ * Covered:
+ *  - selection with no detected endpoint: no --clearconfig, rows deleted;
+ *  - selection with a detected endpoint: --clearconfig still runs first and a
+ *    failure keeps the rows (here the program is not installed, so it fails).
+ *
+ * Usage: php tests/web_forget_test.php   (EPC_REPO=<checkout> to test another tree)
+ * Exits 1 when any check fails. Scratch lives under the system temp dir.
+ */
+error_reporting(E_ALL);
+$php_messages = array();
+set_error_handler(function ($errno, $errstr, $errfile, $errline) {
+    $GLOBALS['php_messages'][] = "$errstr at ".basename($errfile).":$errline";
+    return true;
+});
+$repo = getenv('EPC_REPO') ? rtrim(getenv('EPC_REPO'), '/') : dirname(__DIR__);
+$scratch = rtrim(sys_get_temp_dir(), '/').'/epc-forget-'.bin2hex(random_bytes(6));
+mkdir("$scratch/libs", 0700, TRUE);
+register_shutdown_function(function () use ($scratch) { exec('rm -rf '.escapeshellarg($scratch)); });
+file_put_contents("$scratch/libs/misc.lib.php", '<?php
+if (!function_exists("generarDSNSistema")) { function generarDSNSistema($u, $d, $b = "") { return "fake://$d"; } }
+if (!function_exists("_tr")) { function _tr($s) { return $s; } }
+');
+set_include_path($scratch.PATH_SEPARATOR.get_include_path());
+
+$failures = 0;
+function check($name, $ok, $detail = '')
+{
+    global $failures;
+    echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+    if (!$ok) $failures++;
+}
+
+/* endpoint table in memory: id => last_known_ipv4 */
+class paloDB
+{
+    public $errMsg = '';
+    static $endpoints = array();
+    static $selected = array();
+    static $deleted = array();
+    function __construct($dsn = NULL) {}
+    function genQuery($sql, $params = array()) {
+        if (preg_match('/^UPDATE endpoint SET selected = 0$/', $sql)) self::$selected = array();
+        elseif (strpos($sql, 'UPDATE endpoint SET selected = 1 WHERE id = ? AND last_known_ipv4 IS NOT NULL') === 0) {
+            $id = (int)$params[0];
+            if (isset(self::$endpoints[$id]) && !is_null(self::$endpoints[$id])) self::$selected[$id] = TRUE;
+        } elseif (strpos($sql, 'DELETE FROM endpoint WHERE id = ?') === 0) {
+            self::$deleted[] = (int)$params[0];
+            unset(self::$endpoints[(int)$params[0]]);
+        }
+        return TRUE;
+    }
+    function getFirstRowQuery($sql, $assoc = FALSE, $params = array()) {
+        if (strpos($sql, 'SELECT COUNT(*) FROM endpoint WHERE selected = 1') === 0) return array(count(self::$selected));
+        return array();
+    }
+    function fetchTable($sql, $assoc = FALSE, $params = array()) { return array(); }
+}
+require_once "$repo/modules/endpoint_configurator/libs/paloSantoEndpoints.class.php";
+
+$haveTool = is_executable('/usr/bin/issabel-endpointconfig');
+
+paloDB::$endpoints = array(7 => NULL);
+paloDB::$deleted = array();
+$o = new paloSantoEndpoints();
+$r = $o->olvidarSeleccionEndpoints(array('7'));
+check('endpoint never detected (no IP) is forgotten', $r === TRUE && paloDB::$deleted === array(7), $o->getErrMsg());
+
+if ($haveTool) {
+    echo "SKIP: /usr/bin/issabel-endpointconfig installed, detected-endpoint case not run\n";
+} else {
+    paloDB::$endpoints = array(8 => '192.0.2.10');
+    paloDB::$deleted = array();
+    $o = new paloSantoEndpoints();
+    $r = $o->olvidarSeleccionEndpoints(array('8'));
+    check('detected endpoint: --clearconfig runs first and its failure keeps the row',
+        $r === FALSE && paloDB::$deleted === array() && isset(paloDB::$endpoints[8]));
+}
+check('no PHP warnings, notices or deprecations', count($php_messages) == 0, implode("\n  ", $php_messages));
+exit($failures ? 1 : 0);

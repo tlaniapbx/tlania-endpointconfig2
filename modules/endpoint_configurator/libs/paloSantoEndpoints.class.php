@@ -448,12 +448,23 @@ SQL_CUENTAS_NO_ASIGNADAS;
     	if (!$this->_marcarSeleccion($selection)) return FALSE;
         if (is_null($db = $this->_getDB())) return FALSE;
         
-        // Invocar el programa python para borrar los archivos de configuración
-        $output = $ret = NULL;
-        exec('/usr/bin/issabel-endpointconfig --clearconfig 2>&1', $output, $ret);
-        if ($ret != 0) {
-            $this->_errMsg = implode("\n", $output);
+        /* Invocar el programa python para borrar los archivos de configuración.
+         * Only endpoints with a known IP are selected (_marcarSeleccion) and
+         * only those can have been configured: an endpoint loaded from a file
+         * and never detected has no files, and --clearconfig refuses to run
+         * without endpoints, which made such endpoints impossible to forget. */
+        $tupla = $db->getFirstRowQuery('SELECT COUNT(*) FROM endpoint WHERE selected = 1');
+        if (!is_array($tupla)) {
+            $this->_errMsg = '(internal) Failed to read selection: '.$db->errMsg;
             return FALSE;
+        }
+        if ((int)$tupla[0] > 0) {
+            $output = $ret = NULL;
+            exec('/usr/bin/issabel-endpointconfig --clearconfig 2>&1', $output, $ret);
+            if ($ret != 0) {
+                $this->_errMsg = implode("\n", $output);
+                return FALSE;
+            }
         }
         
         foreach ($selection as $id_endpoint) {
