@@ -149,6 +149,7 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir, $dlg
         'LBL_UNKNOWN'               =>  _tr('(unknown)'),
         'MSG_NO_ENDPOINTS'          =>  _tr('No endpoints have been discovered or loaded.'),
         'CSRF_TOKEN_JSON'           =>  endpointconfigJsonForScript(endpointconfigCsrfToken()),
+        'STREAM_TOKEN_JSON'         =>  endpointconfigJsonForScript(endpointconfigStreamToken()),
         'CSRF_INPUT'                =>  endpointconfigCsrfInput(),
         'ARRLANG_MAIN'              =>  $json->encode(array(
             'SCANCONFIG_INPROGRESS' =>  _tr('Cannot scan while scanning/configuration is in progress.'),

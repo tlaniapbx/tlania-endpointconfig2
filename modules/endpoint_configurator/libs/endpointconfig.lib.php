@@ -42,20 +42,23 @@ function endpointconfigCsrfValid($token)
         && hash_equals($_SESSION[ENDPOINTCONFIG_CSRF_KEY], $token);
 }
 
-/*
- * Token sent by the request: header X-CSRF-Token or POST field. The query
- * string is accepted only for the event streams, because EventSource can
- * neither POST nor set headers.
- */
-function endpointconfigCsrfFromRequest($allowQuery = FALSE)
+/* Token sent by the request: header X-CSRF-Token or POST field (never the
+ * query string, which reaches logs and Referer headers). */
+function endpointconfigCsrfFromRequest()
 {
     if (isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN']))
         return $_SERVER['HTTP_X_CSRF_TOKEN'];
     if (isset($_POST[ENDPOINTCONFIG_CSRF_KEY]) && is_string($_POST[ENDPOINTCONFIG_CSRF_KEY]))
         return $_POST[ENDPOINTCONFIG_CSRF_KEY];
-    if ($allowQuery && isset($_GET[ENDPOINTCONFIG_CSRF_KEY]) && is_string($_GET[ENDPOINTCONFIG_CSRF_KEY]))
-        return $_GET[ENDPOINTCONFIG_CSRF_KEY];
     return NULL;
+}
+
+/* Token of the event streams. EventSource can only send it in the URL, so it
+ * is derived from the session token (HMAC: it cannot be turned back into the
+ * write token) and only opens the read-only progress streams. */
+function endpointconfigStreamToken()
+{
+    return hash_hmac('sha256', 'endpointconfig-event-stream', endpointconfigCsrfToken());
 }
 
 /* Actions that only read data: allowed with GET and without token. */
@@ -88,14 +91,16 @@ function endpointconfigCsrfGuard($action, $method = NULL)
         || preg_match('/^\w+_loadDetails$/D', $action)) return NULL;
 
     if (in_array($action, endpointconfigStreamActions(), TRUE)) {
-        return endpointconfigCsrfValid(endpointconfigCsrfFromRequest(TRUE))
-            ? NULL
-            : _tr('Invalid or missing security token. Reload the page and try again.');
+        $s = isset($_GET['endpointconfig_stream']) ? $_GET['endpointconfig_stream'] : NULL;
+        $ok = endpointconfigCsrfValid(endpointconfigCsrfFromRequest())
+            || (is_string($s) && isset($_SESSION[ENDPOINTCONFIG_CSRF_KEY]) && is_string($_SESSION[ENDPOINTCONFIG_CSRF_KEY])
+                && strlen($_SESSION[ENDPOINTCONFIG_CSRF_KEY]) >= 32 && hash_equals(endpointconfigStreamToken(), $s));
+        return $ok ? NULL : _tr('Invalid or missing security token. Reload the page and try again.');
     }
 
     if (strtoupper((string)$method) !== 'POST')
         return _tr('This action requires a POST request');
-    if (!endpointconfigCsrfValid(endpointconfigCsrfFromRequest(FALSE)))
+    if (!endpointconfigCsrfValid(endpointconfigCsrfFromRequest()))
         return _tr('Invalid or missing security token. Reload the page and try again.');
     return NULL;
 }

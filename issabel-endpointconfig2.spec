@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 14
+Release: 15
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-15
+- Event streams use their own token in the URL (HMAC of the session token,
+  read-only); the write token is no longer accepted in the query string.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-14
 - index.php: the helper added in 5.0.0-12 was after the closing PHP tag and
   was sent as text before every answer of the module.

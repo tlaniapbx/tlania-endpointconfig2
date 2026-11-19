@@ -201,5 +201,6 @@
 <script type="text/javascript">
 var lastop_error_message = {$LASTOP_ERROR_MESSAGE};
 var endpointconfig_csrf = {$CSRF_TOKEN_JSON};
+var endpointconfig_stream = {$STREAM_TOKEN_JSON};
 var arrLang_main = {$ARRLANG_MAIN};
 </script>

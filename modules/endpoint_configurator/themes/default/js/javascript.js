@@ -31,6 +31,7 @@ var endpointConfigDlgInit = {};
 
 // Session token (CSRF) sent with every same-origin AJAX request
 if (typeof endpointconfig_csrf == 'undefined') var endpointconfig_csrf = null;
+if (typeof endpointconfig_stream == 'undefined') var endpointconfig_stream = null;
 $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
 	if (!options.crossDomain && endpointconfig_csrf != null)
 		jqXHR.setRequestHeader('X-CSRF-Token', endpointconfig_csrf);
@@ -421,7 +422,7 @@ $(document).ready(function() {
 					rawmode:	'yes',
 					action:		'scanStatus',
 					clientstatehash: this.get('estadoClienteHash'),
-					endpointconfig_csrf: endpointconfig_csrf
+					endpointconfig_stream: endpointconfig_stream
 				};
 
 			if (window.EventSource) {
@@ -468,7 +469,7 @@ $(document).ready(function() {
 					rawmode:	'yes',
 					action:		'configStatus',
 					clientstatehash: this.get('estadoClienteHash'),
-					endpointconfig_csrf: endpointconfig_csrf
+					endpointconfig_stream: endpointconfig_stream
 				};
 
 			if (window.EventSource) {

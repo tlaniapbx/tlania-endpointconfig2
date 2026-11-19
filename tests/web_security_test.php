@@ -6,7 +6,7 @@
  *  - CSRF: every state-changing action (scanStart, scanCancel, configStart,
  *    forgetSelected, setEndpointModel, upload, standard_saveDetails, unknown
  *    actions) needs POST and the session token; read-only actions pass; the
- *    event streams accept the token in the query string; index.php runs the
+ *    event streams accept a derived read-only token in the URL; index.php runs the
  *    guard before dispatching and the page/JS send the token.
  *  - Anchored validation: MAC with a trailing newline or extra text is
  *    refused by ingresarEndpoints() before any database write; IPv4 and scan
@@ -173,11 +173,28 @@ section('csrf', function () use ($module) {
         'getConfigLog', 'download', 'standard_loadDetails', NULL) as $a) {
         check('read-only '.var_export($a, TRUE).' allowed with GET', is_null(endpointconfigCsrfGuard($a, 'GET')));
     }
+    /* EventSource can only send the token in the URL, where it reaches logs
+     * and Referer headers: the streams take a separate token derived from the
+     * session token (it cannot be turned back into it), never the write token. */
+    check('stream token helper exists', function_exists('endpointconfigStreamToken'));
+    $stream = function_exists('endpointconfigStreamToken') ? endpointconfigStreamToken() : '';
+    check('stream token is 64 hex chars and differs from the write token',
+        preg_match('/^[0-9a-f]{64}$/D', $stream) === 1 && $stream !== $token);
     foreach (array('scanStatus', 'configStatus') as $a) {
         $_GET = array();
         check("$a: stream without token refused", !is_null(endpointconfigCsrfGuard($a, 'GET')));
+        $_GET = array('endpointconfig_stream' => $stream);
+        check("$a: stream with the stream token in the URL accepted", is_null(endpointconfigCsrfGuard($a, 'GET')));
         $_GET = array('endpointconfig_csrf' => $token);
-        check("$a: stream with query token accepted", is_null(endpointconfigCsrfGuard($a, 'GET')));
+        check("$a: the write token is not accepted in the URL", !is_null(endpointconfigCsrfGuard($a, 'GET')));
+        $_GET = array(); $_SERVER['HTTP_X_CSRF_TOKEN'] = $token;
+        check("$a: header token (long polling) accepted", is_null(endpointconfigCsrfGuard($a, 'GET')));
+        unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+    }
+    foreach (array('scanStart', 'configStart') as $a) {
+        $_GET = array(); $_POST = array('endpointconfig_stream' => $stream);
+        check("$a: the stream token never authorizes a write", !is_null(endpointconfigCsrfGuard($a, 'POST')));
+        $_POST = array();
     }
     $_GET = array();
     $_SESSION = array();
@@ -191,7 +208,10 @@ section('csrf', function () use ($module) {
     check('index.php runs the guard before dispatching', $g !== FALSE && $d !== FALSE && $g < $d);
     $js = file_get_contents("$module/themes/default/js/javascript.js");
     check('JS sends X-CSRF-Token on AJAX', strpos($js, "setRequestHeader('X-CSRF-Token'") !== FALSE);
-    check('JS sends the token to both event streams', substr_count($js, 'endpointconfig_csrf: endpointconfig_csrf') >= 2);
+    check('JS sends the stream token (not the write token) to both event streams',
+        substr_count($js, 'endpointconfig_stream: endpointconfig_stream') >= 2
+        && substr_count($js, 'endpointconfig_csrf: endpointconfig_csrf') == 1);  // only uploads
+    check('page publishes the stream token', strpos(file_get_contents("$module/themes/default/reporte_endpoints.tpl"), 'var endpointconfig_stream = {$STREAM_TOKEN_JSON};') !== FALSE);
     check('JS sends the token with uploads', strpos($js, 'customParams: { endpointconfig_csrf') !== FALSE);
     $tpl = file_get_contents("$module/themes/default/reporte_endpoints.tpl");
     check('legacy upload form carries the token', strpos($tpl, '{$CSRF_INPUT}') !== FALSE);
