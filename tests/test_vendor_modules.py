@@ -259,6 +259,29 @@ class SipTechTest(unittest.TestCase):
         self.assertEqual(captured['default_protocol'], 2)
 
 
+class GrandstreamFailoverTest(unittest.TestCase):
+    """A phone moved from another PBX kept that PBX as its failover SIP server
+    (P2312/P2412): it registered it through the Issabel outbound proxy, the
+    extra registration failed and fail2ban banned the phone (real GXP1610)."""
+
+    def test_failover_servers_cleared(self):
+        with tempfile.TemporaryDirectory() as tftp:
+            ep = make_endpoint('Grandstream', model='GXP1610', accounts=[make_account(7904)],
+                               tftpdir=tftp, params={'http_password': 'admin', 'max_sip_accounts': 2})
+            sent = {}
+            def capture(vars):
+                sent.update(vars)
+                return True
+            ep._enableStaticProvisioning = capture
+            ep._rebootbyhttp = mock.Mock(return_value=True)
+            self.assertTrue(ep.updateLocalConfig())
+            with open(os.path.join(tftp, 'cfg001122aabbcc'), 'rb') as f:
+                blob = f.read()
+        for key in (b'P2312', b'P2412'):
+            self.assertIn(b'&' + key + b'=&', blob.replace(b'\r\n\r\n', b'&'))
+        self.assertIn(b'P35=7904', blob)
+
+
 class GrandstreamJsonLoginTest(unittest.TestCase):
     """Current GXP16xx firmware (GXP1610 1.0.7.13, real phone) answers 403 to
     /cgi-bin/dologin and /cgi-bin/api.values.post without a same-site Referer:

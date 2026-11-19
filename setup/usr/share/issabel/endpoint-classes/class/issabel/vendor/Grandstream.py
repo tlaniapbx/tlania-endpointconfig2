@@ -627,6 +627,9 @@ class Endpoint(BaseEndpoint):
             vars[varmap[i]['authid']] = ''
             vars[varmap[i]['secret']] = ''
             vars[varmap[i]['autoanswercallinfo']] = 1
+            # A failover server left by a previous PBX was registered through
+            # the Issabel outbound proxy, failed and got the phone banned
+            vars[varmap[i]['failoverserver']] = ''
         
         for i in range(0, min(len(varmap), len(stdvars['sip']))):
             vars[varmap[i]['enable']] = 1
@@ -666,6 +669,7 @@ class Endpoint(BaseEndpoint):
              'displayname'          :   'P3',   # Display Name (John Doe)
              'outboundproxy'        :   'P48',  # Outbound Proxy
              'autoanswercallinfo'   :   'P298', # Enable auto-answer by Call-Info
+             'failoverserver'       :   'P2312', # Failover SIP Server
             },
             {'enable'               :   'P401', # Enable account
              'accountname'          :   'P417', # Account Name
@@ -676,6 +680,7 @@ class Endpoint(BaseEndpoint):
              'displayname'          :   'P407', # Display Name (John Doe)
              'outboundproxy'        :   'P403', # Outbound Proxy
              'autoanswercallinfo'   :   'P438', # Enable auto-answer by Call-Info
+             'failoverserver'       :   'P2412', # Failover SIP Server
             },
             {'enable'               :   'P501', # Enable account
              'accountname'          :   'P517', # Account Name
@@ -686,6 +691,7 @@ class Endpoint(BaseEndpoint):
              'displayname'          :   'P507', # Display Name (John Doe)
              'outboundproxy'        :   'P503',  # Outbound Proxy
              'autoanswercallinfo'   :   'P538', # Enable auto-answer by Call-Info
+             'failoverserver'       :   'P2512', # Failover SIP Server
             },
             {'enable'               :   'P601', # Enable account
              'accountname'          :   'P617', # Account Name
@@ -696,6 +702,7 @@ class Endpoint(BaseEndpoint):
              'displayname'          :   'P607', # Display Name (John Doe)
              'outboundproxy'        :   'P603', # Outbound Proxy
              'autoanswercallinfo'   :   'P638', # Enable auto-answer by Call-Info
+             'failoverserver'       :   'P2612', # Failover SIP Server
             },
             {'enable'               :   'P1701',# Enable account
              'accountname'          :   'P1717',# Account Name
@@ -706,6 +713,7 @@ class Endpoint(BaseEndpoint):
              'displayname'          :   'P1707',# Display Name (John Doe)
              'outboundproxy'        :   'P1703',# Outbound Proxy
              'autoanswercallinfo'   :   'P1738',# Enable auto-answer by Call-Info
+             'failoverserver'       :   'P2712', # Failover SIP Server
             },
             {'enable'               :   'P1801',# Enable account
              'accountname'          :   'P1817',# Account Name
@@ -716,6 +724,7 @@ class Endpoint(BaseEndpoint):
              'displayname'          :   'P1807',# Display Name (John Doe)
              'outboundproxy'        :   'P1803',# Outbound Proxy
              'autoanswercallinfo'   :   'P1838',# Enable auto-answer by Call-Info
+             'failoverserver'       :   'P2812', # Failover SIP Server
             },
         ]
         

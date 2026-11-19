@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 12
+Release: 13
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-13
+- Grandstream: clear the failover SIP server of every configured account; a
+  phone moved from another PBX kept registering it and fail2ban banned it.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-12
 - A finished endpoint configuration no longer stays "in progress" in the
   session when the page did not follow its progress; its log is kept.
