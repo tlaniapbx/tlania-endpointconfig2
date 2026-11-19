@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 13
+Release: 14
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-14
+- index.php: the helper added in 5.0.0-12 was after the closing PHP tag and
+  was sent as text before every answer of the module.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-13
 - Grandstream: clear the failover SIP server of every configured account; a
   phone moved from another PBX kept registering it and fail2ban banned it.

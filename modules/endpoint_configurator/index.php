@@ -692,11 +692,10 @@ function modificarReferenciasLibreriasJS($smarty, $module_name, $dlglist)
     $smarty->assign('HEADER_MODULES', implode("\n", $listaLibsJS_modulo));
 }
 
-?>
-
 /* Called when a configuration found finished outside the progress stream */
 function endpointconfigSaveFinishedLog($s)
 {
     $oEndpoints = new paloSantoEndpoints();
     $oEndpoints->guardarLogConfiguracion($s);
 }
+?>

@@ -55,7 +55,7 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 13" grep -Eq '^Release:[[:space:]]*13$' "$SPEC"
+check "spec: Release 14" grep -Eq '^Release:[[:space:]]*14$' "$SPEC"
 check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
 check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
 check "spec: requires issabelPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
@@ -173,6 +173,13 @@ pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | h
 pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
 pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"
 check "spec %post: reads the previous version written without newline (got '$pv')" test "$pv" = "5.0.0-7"
+
+# Code appended after a closing ?> is sent as output before every JSON answer
+# of the module (it broke the endpoint configurator on a real server)
+inline=$(php -r 'foreach (array_slice($argv, 1) as $f) foreach (token_get_all(file_get_contents($f)) as $t)
+    if (is_array($t) && $t[0] == T_INLINE_HTML && trim($t[1]) !== "") { echo "$f\n"; break; }' \
+    $(find "$REPO/modules" -path '*/themes' -prune -o -name '*.php' -print))
+check "modules: no text outside PHP tags in module code${inline:+ ($inline)}" test -z "$inline"
 
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
 [ "$fails" -eq 0 ]
