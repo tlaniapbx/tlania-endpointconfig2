@@ -144,6 +144,25 @@ function endpointconfigSessionState($module_name, $key)
         ? $_SESSION[$module_name]['estadoCliente'][$key] : NULL;
 }
 
+/* Socket of the network scan still running for this session, or NULL. The
+ * scan daemon removes its private directory when it ends; a session whose
+ * scan ended without the browser following its progress is cleared here, so
+ * it does not block later scans or configurations until logout. */
+function endpointconfigActiveScanSocket($module_name)
+{
+    $sock = endpointconfigSessionState($module_name, 'scanSocket');
+    if (is_null($sock)) return NULL;
+    if (endpointconfigIsScanSocketPath($sock) && is_dir(dirname($sock))) return $sock;
+    endpointconfigClearScanSocket($module_name);
+    return NULL;
+}
+
+function endpointconfigClearScanSocket($module_name)
+{
+    if (isset($_SESSION[$module_name]['estadoCliente']) && is_array($_SESSION[$module_name]['estadoCliente']))
+        $_SESSION[$module_name]['estadoCliente']['scanSocket'] = NULL;
+}
+
 /* ----------------------------------------- configuration progress log */
 
 /* Private directory (0700, owned by the web server user) for progress logs. */

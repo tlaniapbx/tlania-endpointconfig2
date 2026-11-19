@@ -77,3 +77,4 @@ GPLv2 or Later
 Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember 1.5.1 parchado para arrancar con jQuery 3; se eliminaron las APIs obsoletas de jQuery.
 - Configuración de equipos: si ninguno de los seleccionados tiene IP conocida (escaneo de red) da un error claro; antes informaba éxito sin hacer nada.
 - Escaneo de red: detecta los teléfonos Grandstream actuales (prefijos MAC C0:74:AD y EC:74:D7) y los modelos GXP1610/1615/1620/1628/1630 (probado con un GXP1610 real).
+- Escaneo de red: si la página no siguió el progreso (pestaña cerrada), el escaneo ya terminado no queda "en curso" bloqueando nuevos escaneos o configuraciones; cancelar también lo limpia.

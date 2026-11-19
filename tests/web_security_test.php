@@ -258,6 +258,30 @@ section('configuration needs a known IP', function () use ($module, $repo) {
         && strpos((string)$o->getErrMsg(), 'known IP address') !== FALSE, 'result '.json_encode($r).' error '.$o->getErrMsg());
 });
 
+section('stale scan state', function () use ($module) {
+    /* The "scan in progress" state was cleared only by the browser's progress
+     * stream: with the page closed during a scan, every later scan or
+     * configuration failed with "There is a network scan in progress" until
+     * logout, and cancelling did not clear it (found on a real server). */
+    check('endpointconfigActiveScanSocket exists', function_exists('endpointconfigActiveScanSocket'));
+    if (!function_exists('endpointconfigActiveScanSocket')) return;
+    $_SESSION['endpoint_configurator'] = array('estadoCliente' => array(
+        'scanSocket' => '/run/detect_endpoints-AbCd1234/scan.sock', 'endpoints' => array()));
+    check('finished scan (socket directory gone) is not in progress',
+        is_null(endpointconfigActiveScanSocket('endpoint_configurator')));
+    check('finished scan state is cleared from the session',
+        is_null(endpointconfigSessionState('endpoint_configurator', 'scanSocket')));
+    $_SESSION['endpoint_configurator']['estadoCliente']['scanSocket'] = '/tmp/evil.sock';
+    check('invalid socket path is never reported as a scan',
+        is_null(endpointconfigActiveScanSocket('endpoint_configurator')));
+    unset($_SESSION['endpoint_configurator']);
+    check('no session state: no scan', is_null(endpointconfigActiveScanSocket('endpoint_configurator')));
+    $idx = file_get_contents("$module/index.php");
+    check('index.php: scan state always read through endpointconfigActiveScanSocket',
+        strpos($idx, 'endpointconfigSessionState($module_name, \'scanSocket\')') === FALSE
+        && substr_count($idx, 'endpointconfigActiveScanSocket($module_name)') >= 4);
+});
+
 section('model change keeps pjsip accounts', function () use ($repo) {
     // Models declare max_sip_accounts only; pjsip accounts count against it.
     eval('class ModelDB extends paloDB {

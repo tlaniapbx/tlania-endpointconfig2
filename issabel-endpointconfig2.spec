@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 8
+Release: 9
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
+- A finished network scan no longer stays "in progress" in the session when
+  the page did not follow its progress; cancelling clears it too.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
 - Network scan detects current Grandstream phones (MAC prefixes C0:74:AD,
   EC:74:D7) and knows the GXP1610/1615/1620/1628/1630 models.

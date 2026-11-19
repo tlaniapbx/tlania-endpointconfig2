@@ -215,7 +215,7 @@ function handleJSON_loadStatus($smarty, $module_name, $local_templates_dir, $dlg
     );
     
 	$respuesta['scanMask'] = network();
-    $respuesta['scanInProgress'] = !is_null(endpointconfigSessionState($module_name, 'scanSocket'));
+    $respuesta['scanInProgress'] = !is_null(endpointconfigActiveScanSocket($module_name));
     $respuesta['configInProgress'] = !is_null(endpointconfigSessionState($module_name, 'configLog'));
     $respuesta['estadoClienteHash'] = (($respuesta['scanInProgress'] || $respuesta['configInProgress'])
         && isset($_SESSION[$module_name]['estadoClienteHash']))
@@ -247,7 +247,7 @@ function handleJSON_loadEndpoints($smarty, $module_name, $local_templates_dir, $
     
     paloServerSentEvents::generarEstadoHash($module_name, array(
         'endpoints'     =>  endpointconfigSessionState($module_name, 'endpoints'),
-        'scanSocket'    =>  endpointconfigSessionState($module_name, 'scanSocket'),
+        'scanSocket'    =>  endpointconfigActiveScanSocket($module_name),
         'configLog'     =>  endpointconfigSessionState($module_name, 'configLog'),
         'logOffset'     =>  0,
     ));
@@ -264,7 +264,7 @@ function handleJSON_scanStart($smarty, $module_name, $local_templates_dir, $dlgl
         'message'   =>  '(no message)',
     );
 
-    if (!is_null(endpointconfigSessionState($module_name, 'scanSocket'))) {
+    if (!is_null(endpointconfigActiveScanSocket($module_name))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is a network scan in progress');
     } elseif (!is_null(endpointconfigSessionState($module_name, 'configLog'))) {
@@ -311,7 +311,7 @@ function handleJSON_scanCancel($smarty, $module_name, $local_templates_dir, $dlg
         'message'   =>  '(no message)',
     );
 
-    $scanSocket = endpointconfigSessionState($module_name, 'scanSocket');
+    $scanSocket = endpointconfigActiveScanSocket($module_name);
     if (is_null($scanSocket)) {
     	$respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is no network scan in progress.');
@@ -320,6 +320,8 @@ function handleJSON_scanCancel($smarty, $module_name, $local_templates_dir, $dlg
         if (!$oEndpoints->cancelarScanRed($scanSocket)) {
             $respuesta['status'] = 'error';
             $respuesta['message'] = $oEndpoints->getErrMsg();
+        } else {
+            endpointconfigClearScanSocket($module_name);
         }
     }
     
@@ -426,7 +428,7 @@ function handleJSON_configStart($smarty, $module_name, $local_templates_dir, $dl
 	if (!isset($_REQUEST['selection']) || !is_array($_REQUEST['selection']) || count($_REQUEST['selection']) <= 0) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('Invalid or empty selection');
-    } elseif (!is_null(endpointconfigSessionState($module_name, 'scanSocket'))) {
+    } elseif (!is_null(endpointconfigActiveScanSocket($module_name))) {
 		$respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is a network scan in progress');
 	} elseif (!is_null(endpointconfigSessionState($module_name, 'configLog'))) {
