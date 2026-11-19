@@ -79,3 +79,4 @@ Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember
 - Escaneo de red: detecta los teléfonos Grandstream actuales (prefijos MAC C0:74:AD y EC:74:D7) y los modelos GXP1610/1615/1620/1628/1630 (probado con un GXP1610 real).
 - Escaneo de red: si la página no siguió el progreso (pestaña cerrada), el escaneo ya terminado no queda "en curso" bloqueando nuevos escaneos o configuraciones; cancelar también lo limpia.
 - RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
+- Grandstream (interfaz JSON): se envía `Referer`; el firmware actual de los GXP16xx rechazaba el login con HTTP 403.

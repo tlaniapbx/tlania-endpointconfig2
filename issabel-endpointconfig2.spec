@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 10
+Release: 11
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-11
+- Grandstream JSON interface: send a same-site Referer; current GXP16xx
+  firmware refused the login with HTTP 403.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
 - %post reads the previous version written by %pre without a newline: it
   was lost and database updates were skipped on every RPM upgrade.

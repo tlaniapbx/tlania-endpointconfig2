@@ -259,5 +259,47 @@ class SipTechTest(unittest.TestCase):
         self.assertEqual(captured['default_protocol'], 2)
 
 
+class GrandstreamJsonLoginTest(unittest.TestCase):
+    """Current GXP16xx firmware (GXP1610 1.0.7.13, real phone) answers 403 to
+    /cgi-bin/dologin and /cgi-bin/api.values.post without a same-site Referer:
+    configuration failed with "HTTP Error 403: Forbidden"."""
+
+    def test_gxp140x_json_sends_referer(self):
+        import http.server, json as _json, threading, urllib.parse
+        seen = []
+
+        class Phone(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                body = urllib.parse.parse_qs(self.rfile.read(int(self.headers['Content-Length'])).decode())
+                seen.append((self.path, self.headers.get('Referer'), body))
+                if not (self.headers.get('Referer') or '').startswith('http://%s/' % self.headers['Host']):
+                    self.send_response(403); self.end_headers(); self.wfile.write(b'Forbidden'); return
+                if self.path == '/cgi-bin/dologin':
+                    ok = body.get('password') == ['s3cret']
+                    out = {'response': 'success', 'body': {'sid': 'abc123'}} if ok else {'response': 'error', 'body': 'error'}
+                else:
+                    ok = body.get('sid') == ['abc123']
+                    out = {'response': 'success', 'body': {'status': 'right' if ok else 'wrong'}}
+                data = _json.dumps(out).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers(); self.wfile.write(data)
+
+        srv = http.server.HTTPServer(('127.0.0.1', 0), Phone)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            ep = make_endpoint('Grandstream', model='GXP1610', ip='127.0.0.1:%d' % srv.server_port)
+            ep._http_password = 's3cret'
+            self.assertTrue(ep._enableStaticProvisioning_GXP140x({'P237': '192.0.2.1'}), seen)
+        finally:
+            srv.shutdown()
+        self.assertEqual([x[0] for x in seen], ['/cgi-bin/dologin', '/cgi-bin/api.values.post'])
+        self.assertEqual(seen[1][2].get('P237'), ['192.0.2.1'])
+
+
 if __name__ == '__main__':
     unittest.main()

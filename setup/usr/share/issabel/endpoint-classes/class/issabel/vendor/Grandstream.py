@@ -303,6 +303,8 @@ class Endpoint(BaseEndpoint):
             # Login into interface and get SID. Check proper Content-Type
             cookiejar = http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(rfc2965=True))
             opener = _webclient.cookie_opener(cookiejar)
+            # Current firmware (GXP16xx 1.0.7.x) answers 403 without a same-site Referer
+            opener.addheaders = [('Referer', 'http://' + self._ip + '/')]
             response = opener.open('http://' + self._ip + '/cgi-bin/dologin',
                 urlencode({'password' : self._http_password}))
             body = _webclient.read_text(response)
