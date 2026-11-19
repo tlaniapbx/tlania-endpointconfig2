@@ -36,7 +36,9 @@ function check($name, $ok, $detail = '')
 }
 
 // Fake framework: users "100" (extension 100), "200" (extension 300) and
-// "400" (no extension), all with password "secret".
+// "400" (no extension), all with password "secret". checkPassword() takes
+// the plaintext; the removed authenticateUser() (MD5 credential) marks its
+// use in the output.
 file_put_contents("$scratch/html/libs/misc.lib.php", '<?php
 function load_default_timezone() {}
 function generarDSNSistema($u, $d, $b = "") { return "fake://$d"; }
@@ -47,7 +49,9 @@ file_put_contents("$scratch/html/libs/paloSantoACL.class.php", '<?php
 class paloACL {
     private $users = array("100" => "100", "200" => "300", "400" => NULL);
     function __construct($db) {}
-    function authenticateUser($user, $pass) { return array_key_exists($user, $this->users) && $pass === md5("secret"); }
+    // Plaintext check (no pass-the-hash): the MD5 of the password is refused
+    function checkPassword($user, $plain) { return array_key_exists($user, $this->users) && $plain === "secret"; }
+    function authenticateUser($user, $pass) { echo "LEGACY authenticateUser"; return array_key_exists($user, $this->users) && $pass === md5("secret"); }
     function getUserExtension($user) { return array_key_exists($user, $this->users) ? $this->users[$user] : NULL; }
 }
 ');
@@ -87,12 +91,15 @@ list($out, $err) = contacts('/Fake/100:secret/directory');
 check('user 100 owning extension 100 gets the directory of exten100',
     strpos($out, 'SERVE exten100 directory') !== FALSE, trim($out.$err));
 check('no PHP messages', $err === '', $err);
+check('authenticates through paloACL::checkPassword with the plaintext (no authenticateUser)',
+    strpos($out, 'LEGACY') === FALSE, trim($out));
 
 foreach (array(
     array('/Fake/200:secret/directory', 'user 200 whose extension is 300'),
     array('/Fake/400:secret/directory', 'user 400 without an extension'),
     array('/Fake/100:wrong/directory', 'wrong password'),
     array('/Fake/999:secret/directory', 'unknown user'),
+    array('/Fake/100:'.md5('secret').'/directory', 'MD5 of the password as the password (pass-the-hash)'),
     ) as $case) {
     list($out, $err) = contacts($case[0]);
     check("refused: $case[1] (403, nothing served)",

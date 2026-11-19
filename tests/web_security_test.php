@@ -344,8 +344,10 @@ section('phonesrv global token', function () use ($module) {
     $src = file_get_contents("$module/phonesrv/phonesrv.php").file_get_contents("$module/phonesrv/vendor/BaseVendorResource.class.php");
     check('phonesrv never prints errMsg', preg_match('/print\s+\$[\w>-]*errMsg/', $src) !== 1);
     $contacts = file_get_contents("$module/phonesrv/contacts.php");
-    check('contacts.php checks the EXTEN:PASSWORD shape before md5()',
+    check('contacts.php checks the EXTEN:PASSWORD shape before authenticating',
         strpos($contacts, 'count($partes) != 2') !== FALSE);
+    check('contacts.php authenticates the plaintext with checkPassword (no MD5 credential)',
+        strpos($contacts, '$pACL->checkPassword($exten, $partes[1])') !== FALSE && strpos($contacts, 'md5(') === FALSE);
 });
 
 exit($failures == 0 ? 0 : 1);

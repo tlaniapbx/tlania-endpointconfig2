@@ -44,7 +44,9 @@ bibliotecas usa `phonesrv`).
   indicar un archivo a leer y borrar); MAC e IP validadas de forma estricta; el socket del
   escaneo vive en un directorio privado bajo `/run`; las configuraciones generadas quedan en
   0644 (antes 0666 y reescribibles por TFTP); tokens de `phonesrv` aleatorios y el token
-  `GLOBAL` solo entrega el directorio interno.
+  `GLOBAL` solo entrega el directorio interno. `phonesrv/contacts.php` valida
+  `EXTENSIÓN:CLAVE` con `paloACL::checkPassword()` (clave en claro contra el hash con sal); el
+  MD5 de la clave ya no sirve como credencial (requiere `issabel-framework >= 5.0.0-14`).
 
 **Pruebas:** `python3 -m unittest discover -s tests -p 'test_*.py'`,
 `php tests/web_<nombre>_test.php` (`sse`, `security`, `pjsip`, `php85`) y

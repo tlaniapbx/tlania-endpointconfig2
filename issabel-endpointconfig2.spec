@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 5
+Release: 6
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -14,12 +14,12 @@ BuildRequires: unzip
 # %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess, systemctl
 Requires(pre): coreutils
 Requires(pre): rpm
-Requires(post): issabel-framework >= 5.0.0-11
+Requires(post): issabel-framework >= 5.0.0-14
 Requires(post): systemd
-Requires(preun): issabel-framework >= 5.0.0-11
+Requires(preun): issabel-framework >= 5.0.0-14
 Requires(postun): systemd
 # paloDB over PDO, PHP 8.5 framework, Smarty 5
-Requires: issabel-framework >= 5.0.0-11
+Requires: issabel-framework >= 5.0.0-14
 # phonesrv serves the address book through the agenda libraries
 Requires: issabel-agenda >= 5.0.0-5
 # the engine reads /etc/amportal.conf and the asterisk database (extensions)
@@ -219,6 +219,12 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-6
+- phonesrv/contacts.php checks the EXTENSION:PASSWORD token with
+  paloACL::checkPassword() (plaintext against the salted password_hash);
+  the MD5 of the password is no longer a credential.
+- Requires issabel-framework >= 5.0.0-14 (paloACL::checkPassword).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-5
 - jQuery 3: endpoint_configurator: Ember 1.5.1 guarded so it boots on jQuery
   3 (fixHooks), JQ.ButtonSet uses controlgroup/checkboxradio, JSON.parse,

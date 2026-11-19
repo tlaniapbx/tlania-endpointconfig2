@@ -41,8 +41,8 @@ check "spec: semanage recommended (policycoreutils-python-utils)" \
 for pkg in nmap tftp-server python3 python3-daemon python3-mysqlclient python3-paramiko python3-tempita php-pdo php-mysqlnd; do
     check "spec: requires $pkg" grep -Eq "^Requires:[[:space:]]*$pkg([[:space:]]|$)" <<<"$BODY"
 done
-check "spec: requires issabel-framework >= 5.0.0-11" \
-    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
+check "spec: requires issabel-framework >= 5.0.0-14 (paloACL::checkPassword)" \
+    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-14' <<<"$BODY"
 check "spec: %post requires issabel-framework (menumerge, dbprocess)" \
     grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
 check "spec: %post requires systemd (systemctl)" grep -Eq '^Requires\(post\):[[:space:]]*systemd' <<<"$BODY"
@@ -55,7 +55,8 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 5" grep -Eq '^Release:[[:space:]]*5$' "$SPEC"
+check "spec: Release 6" grep -Eq '^Release:[[:space:]]*6$' "$SPEC"
+check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
 check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
 check "spec: requires issabelPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
     grep -Eq '^Requires:[[:space:]]*issabelPBX([[:space:]]|$)' <<<"$BODY"
