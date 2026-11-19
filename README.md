@@ -80,3 +80,4 @@ Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember
 - Escaneo de red: si la página no siguió el progreso (pestaña cerrada), el escaneo ya terminado no queda "en curso" bloqueando nuevos escaneos o configuraciones; cancelar también lo limpia.
 - RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
 - Grandstream (interfaz JSON): se envía `Referer`; el firmware actual de los GXP16xx rechazaba el login con HTTP 403.
+- Configuración de equipos: si la página no siguió el progreso, la configuración ya terminada no queda "en curso" bloqueando nuevas acciones; su registro se guarda igual ("Ver log").

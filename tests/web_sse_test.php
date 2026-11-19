@@ -208,6 +208,36 @@ section('config log confinement', function () use ($scratch) {
         !endpointconfigIsConfigLogPath("$scratch/issabel-endpointconfig/endpointconfig-abcdef\n"));
 });
 
+section('finished configuration without a progress stream', function () use ($scratch) {
+    /* The "configuration in progress" state was cleared only by the browser's
+     * progress stream: with the page closed, every later scan or configuration
+     * failed with "There is an endpoint configuration in progress" until
+     * logout (found on a real server). */
+    check('endpointconfigActiveConfigLog exists', function_exists('endpointconfigActiveConfigLog'));
+    if (!function_exists('endpointconfigActiveConfigLog')) return;
+    $m = 'endpoint_configurator';
+    $saved = array();
+    $save = function ($s) use (&$saved) { $saved[] = $s; };
+
+    $log = endpointconfigNewConfigLog();
+    file_put_contents($log, "2026-11-19 10:44:26 : INFO: (issabel-endpointconfig) BEGIN ENDPOINT CONFIGURATION\n");
+    $_SESSION[$m] = array('estadoCliente' => array('configLog' => $log, 'logOffset' => 0));
+    check('running configuration stays in progress', endpointconfigActiveConfigLog($m, $save) === $log && is_file($log) && !$saved);
+
+    file_put_contents($log, "2026-11-19 10:44:27 : INFO: (issabel-endpointconfig) END ENDPOINT CONFIGURATION\n", FILE_APPEND);
+    check('finished configuration is no longer in progress', is_null(endpointconfigActiveConfigLog($m, $save)));
+    check('finished configuration: state cleared, log saved once and removed',
+        is_null(endpointconfigSessionState($m, 'configLog')) && count($saved) == 1
+        && strpos($saved[0], 'END ENDPOINT CONFIGURATION') !== FALSE && !file_exists($log), json_encode($saved));
+
+    $_SESSION[$m]['estadoCliente']['configLog'] = "$scratch/issabel-endpointconfig/endpointconfig-gone99";
+    check('vanished log is not in progress', is_null(endpointconfigActiveConfigLog($m, $save)) && count($saved) == 1);
+    $_SESSION[$m]['estadoCliente']['configLog'] = '/etc/passwd';
+    check('foreign path is not in progress', is_null(endpointconfigActiveConfigLog($m, $save))
+        && is_null(endpointconfigSessionState($m, 'configLog')));
+    unset($_SESSION[$m]);
+});
+
 section('scan socket confinement', function () use ($scratch) {
     $path = "$scratch/evil.sock";
     $server = stream_socket_server("unix://$path", $errno, $errstr);

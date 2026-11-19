@@ -511,6 +511,14 @@ SQL_CUENTAS_NO_ASIGNADAS;
         return $logfile;
     }
     
+    /* Stores the log of the last configuration (shown by "View log") */
+    function guardarLogConfiguracion($s)
+    {
+        if (is_null($db = $this->_getDB())) return FALSE;
+        return $db->genQuery('DELETE FROM configlog WHERE 1')
+            && $db->genQuery('INSERT INTO configlog (lastlog) VALUES (?)', array((string)$s));
+    }
+
     function leerLogConfiguracion()
     {
     	if (is_null($db = $this->_getDB())) return NULL;

@@ -157,6 +157,26 @@ function endpointconfigActiveScanSocket($module_name)
     return NULL;
 }
 
+/* Progress log of the endpoint configuration still running for this session,
+ * or NULL. A configuration that ended without the browser following its
+ * progress is finished here like the progress stream does: $onFinished gets
+ * the whole log (stored as the last log), the file is removed and the state
+ * cleared, so it does not block later scans or configurations until logout. */
+function endpointconfigActiveConfigLog($module_name, $onFinished = NULL)
+{
+    $log = endpointconfigSessionState($module_name, 'configLog');
+    if (is_null($log)) return NULL;
+    if (endpointconfigIsConfigLogPath($log) && is_file($log)) {
+        $s = (string)@file_get_contents($log);
+        if (strpos($s, 'END ENDPOINT CONFIGURATION') === FALSE) return $log;
+        if (is_callable($onFinished)) call_user_func($onFinished, $s);
+        @unlink($log);
+    }
+    $_SESSION[$module_name]['estadoCliente']['configLog'] = NULL;
+    $_SESSION[$module_name]['estadoCliente']['logOffset'] = 0;
+    return NULL;
+}
+
 function endpointconfigClearScanSocket($module_name)
 {
     if (isset($_SESSION[$module_name]['estadoCliente']) && is_array($_SESSION[$module_name]['estadoCliente']))

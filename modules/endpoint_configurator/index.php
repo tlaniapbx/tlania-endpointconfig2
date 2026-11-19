@@ -216,7 +216,7 @@ function handleJSON_loadStatus($smarty, $module_name, $local_templates_dir, $dlg
     
 	$respuesta['scanMask'] = network();
     $respuesta['scanInProgress'] = !is_null(endpointconfigActiveScanSocket($module_name));
-    $respuesta['configInProgress'] = !is_null(endpointconfigSessionState($module_name, 'configLog'));
+    $respuesta['configInProgress'] = !is_null(endpointconfigActiveConfigLog($module_name, 'endpointconfigSaveFinishedLog'));
     $respuesta['estadoClienteHash'] = (($respuesta['scanInProgress'] || $respuesta['configInProgress'])
         && isset($_SESSION[$module_name]['estadoClienteHash']))
         ? $_SESSION[$module_name]['estadoClienteHash'] : NULL;
@@ -248,7 +248,7 @@ function handleJSON_loadEndpoints($smarty, $module_name, $local_templates_dir, $
     paloServerSentEvents::generarEstadoHash($module_name, array(
         'endpoints'     =>  endpointconfigSessionState($module_name, 'endpoints'),
         'scanSocket'    =>  endpointconfigActiveScanSocket($module_name),
-        'configLog'     =>  endpointconfigSessionState($module_name, 'configLog'),
+        'configLog'     =>  endpointconfigActiveConfigLog($module_name, 'endpointconfigSaveFinishedLog'),
         'logOffset'     =>  0,
     ));
 
@@ -267,7 +267,7 @@ function handleJSON_scanStart($smarty, $module_name, $local_templates_dir, $dlgl
     if (!is_null(endpointconfigActiveScanSocket($module_name))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is a network scan in progress');
-    } elseif (!is_null(endpointconfigSessionState($module_name, 'configLog'))) {
+    } elseif (!is_null(endpointconfigActiveConfigLog($module_name, 'endpointconfigSaveFinishedLog'))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is an endpoint configuration in progress');
     } else {
@@ -431,7 +431,7 @@ function handleJSON_configStart($smarty, $module_name, $local_templates_dir, $dl
     } elseif (!is_null(endpointconfigActiveScanSocket($module_name))) {
 		$respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is a network scan in progress');
-	} elseif (!is_null(endpointconfigSessionState($module_name, 'configLog'))) {
+	} elseif (!is_null(endpointconfigActiveConfigLog($module_name, 'endpointconfigSaveFinishedLog'))) {
         $respuesta['status'] = 'error';
         $respuesta['message'] = _tr('There is an endpoint configuration in progress');
     } else {
@@ -693,3 +693,10 @@ function modificarReferenciasLibreriasJS($smarty, $module_name, $dlglist)
 }
 
 ?>
+
+/* Called when a configuration found finished outside the progress stream */
+function endpointconfigSaveFinishedLog($s)
+{
+    $oEndpoints = new paloSantoEndpoints();
+    $oEndpoints->guardarLogConfiguracion($s);
+}
