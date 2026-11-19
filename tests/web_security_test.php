@@ -243,6 +243,21 @@ section('anchored validation', function () use ($module, $repo) {
     chdir($cwd);
 });
 
+section('configuration needs a known IP', function () use ($module, $repo) {
+    /* configStart reported success while doing nothing when no selected
+     * endpoint had an address from a network scan (e.g. loaded by CSV),
+     * found on a real server: the selection now fails with a clear message. */
+    require_once "$module/libs/paloSantoEndpoints.class.php";
+    $o = new paloSantoEndpoints();
+    $db = new paloDB();
+    $db->rows = array('/COUNT\(\*\) AS n FROM endpoint WHERE selected = 1/' => array('n' => 0));
+    $rp = new ReflectionProperty('paloSantoEndpoints', '_db');
+    $rp->setValue($o, $db);
+    $r = $o->iniciarConfiguracionEndpoints(array('5'));
+    check('configuration refused when no selected endpoint has a known IP', is_null($r)
+        && strpos((string)$o->getErrMsg(), 'known IP address') !== FALSE, 'result '.json_encode($r).' error '.$o->getErrMsg());
+});
+
 section('model change keeps pjsip accounts', function () use ($repo) {
     // Models declare max_sip_accounts only; pjsip accounts count against it.
     eval('class ModelDB extends paloDB {

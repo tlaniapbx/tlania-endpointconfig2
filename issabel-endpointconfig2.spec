@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 6
+Release: 7
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,11 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
+- Endpoint configuration fails with a clear message when no selected
+  endpoint has an IP address from a network scan (it reported success
+  doing nothing).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-6
 - phonesrv/contacts.php checks the EXTENSION:PASSWORD token with
   paloACL::checkPassword() (plaintext against the salted password_hash);

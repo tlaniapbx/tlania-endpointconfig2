@@ -75,3 +75,4 @@ GPLv2 or Later
 ### jQuery 3 (noviembre 2026)
 
 Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember 1.5.1 parchado para arrancar con jQuery 3; se eliminaron las APIs obsoletas de jQuery.
+- Configuración de equipos: si ninguno de los seleccionados tiene IP conocida (escaneo de red) da un error claro; antes informaba éxito sin hacer nada.

@@ -482,6 +482,16 @@ SQL_CUENTAS_NO_ASIGNADAS;
     function iniciarConfiguracionEndpoints($selection)
     {
         if (!$this->_marcarSeleccion($selection)) return NULL;
+
+        // only endpoints with an address from a network scan can be configured
+        // (the selection skips the others): without any, the configuration used
+        // to "succeed" doing nothing. Forgetting an endpoint needs no address.
+        $db = $this->_getDB();
+        $n = is_null($db) ? NULL : $db->getFirstRowQuery('SELECT COUNT(*) AS n FROM endpoint WHERE selected = 1', TRUE);
+        if (!is_array($n) || (int)($n['n'] ?? 0) <= 0) {
+            $this->_errMsg = _tr('None of the selected endpoints has a known IP address: scan the network first');
+            return NULL;
+        }
         
         // Invocar el programa python para ejecutar la configuración de endpoints
         // Progress log in the module's private directory (never a shared /tmp name)

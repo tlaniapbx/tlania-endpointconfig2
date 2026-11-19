@@ -57,6 +57,7 @@ $arrLangModule = array(
     "Invalid endpoint ID" => "ID de endpoint inválido",
     "Invalid model ID" => "ID de modelo inválido",
     "Invalid or empty selection" => "Selección inválida o vacía",
+    "None of the selected endpoints has a known IP address: scan the network first" => "Ninguno de los equipos seleccionados tiene una dirección IP conocida: primero escanee la red",
     "Invalid endpoint file format" => "Formato de archivo de endpoint inválido",
     "No file uploaded" => "No se ha cargado un archivo",
     "Failed to upload file" => "No se ha podido cargar archivo",
