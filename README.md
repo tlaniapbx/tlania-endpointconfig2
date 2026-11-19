@@ -83,3 +83,4 @@ Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember
 - Configuración de equipos: si la página no siguió el progreso, la configuración ya terminada no queda "en curso" bloqueando nuevas acciones; su registro se guarda igual ("Ver log").
 - Grandstream: se borra el servidor SIP de respaldo (failover) de cada cuenta; un teléfono traído de otra central lo seguía registrando a través de Issabel y fail2ban lo bloqueaba.
 - Flujos de eventos (progreso del escaneo y de la configuración): usan un token propio en la URL, derivado del de la sesión y solo de lectura; el token que autoriza cambios ya no se acepta en la URL.
+- Flujos de eventos: liberan el bloqueo de la sesión PHP mientras esperan; antes las demás peticiones del usuario quedaban bloqueadas hasta 2 minutos durante un escaneo o una configuración.

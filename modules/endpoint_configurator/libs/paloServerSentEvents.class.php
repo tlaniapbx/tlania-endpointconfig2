@@ -97,14 +97,17 @@ class paloServerSentEvents
                     && $this->_implementation->isEmptyResponse($jsonResponse)
                     && time() - $iTimestampInicio <  $iTimeoutPoll) {
 
-                    //session_commit();
-                    if (!$this->_implementation->waitForEvents()) {
+                    // The session stays unlocked while waiting: other requests
+                    // of the same user are not blocked for up to two minutes
+                    $this->_sessionRelease();
+                    $bWaited = $this->_implementation->waitForEvents();
+                    $this->_sessionReopen();
+                    if (!$bWaited) {
                         $jsonResponse['error'] = $this->_implementation->getErrMsg();
                         $this->_jsonflush($bSSE, $jsonResponse);
                         $this->_implementation->shutdown();
                         return;
                     }
-                    //session_start();
 
                     if (isset($_SESSION[$this->_module_name]['estadoCliente'])
                         && $this->_implementation->checkInvalidatedWait($estadoCliente, $_SESSION[$this->_module_name]['estadoCliente'])) {
@@ -125,6 +128,22 @@ class paloServerSentEvents
         }
 
         $this->_implementation->shutdown();
+    }
+
+    /* Unlock the session (its data stays in $_SESSION meanwhile). */
+    private function _sessionRelease()
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    }
+
+    /* Lock and reload the session again. The stream has already sent its
+     * headers: no cookie nor cache headers may be sent now. */
+    private function _sessionReopen()
+    {
+        if (session_status() !== PHP_SESSION_NONE || session_id() === '') return;
+        ini_set('session.use_cookies', '0');
+        session_cache_limiter('');
+        @session_start();
     }
 
     private function _suggestEventTimeout()

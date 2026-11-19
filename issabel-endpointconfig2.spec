@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 15
+Release: 16
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-16
+- Event streams release the PHP session lock while waiting for events (the
+  user's other requests blocked for up to two minutes).
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-15
 - Event streams use their own token in the URL (HMAC of the session token,
   read-only); the write token is no longer accepted in the query string.
