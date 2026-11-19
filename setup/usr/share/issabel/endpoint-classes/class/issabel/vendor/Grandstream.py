@@ -648,7 +648,7 @@ class Endpoint(BaseEndpoint):
             # Set Voicemail access number
             vars.update({'P33' : '*97'})
 
-        if self._model in ('GXP1625',):
+        if self._model in ('GXP1610', 'GXP1615', 'GXP1620', 'GXP1625', 'GXP1628', 'GXP1630'):
             # Set Voicemail access number
             vars.update({'P33' : '*97'})
  

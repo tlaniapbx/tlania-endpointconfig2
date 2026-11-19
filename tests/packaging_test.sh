@@ -55,7 +55,7 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 7" grep -Eq '^Release:[[:space:]]*7$' "$SPEC"
+check "spec: Release 8" grep -Eq '^Release:[[:space:]]*8$' "$SPEC"
 check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
 check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
 check "spec: requires issabelPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
@@ -144,6 +144,27 @@ fi
 check "engine daemonizes with umask 022" grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/bin/issabel-endpointconfig"
 check "detect_endpoints daemonizes with umask 022" \
     grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/share/issabel/privileged/detect_endpoints"
+
+# Real GXP1610 (2026-11-19): MAC C0:74:AD was discarded by the scan (only the
+# old 00:0B:82 prefix was known) and the GXP1610 model did not exist.
+UPD="$REPO/setup/db/update/endpointconfig/version_sql/11_5.0.0-7_5.0.0-8.sql"
+check "db update: Grandstream prefix C0:74:AD" grep -q "'C0:74:AD', 'Grandstream'" "$UPD"
+if command -v sqlite3 >/dev/null; then
+    gx=$(sqlite3 :memory: "CREATE TABLE manufacturer(id INTEGER PRIMARY KEY, name TEXT);
+        CREATE TABLE mac_prefix(mac_prefix TEXT, description TEXT, id_manufacturer INT);
+        CREATE TABLE model(id INTEGER PRIMARY KEY, id_manufacturer INT, name TEXT, description TEXT, max_accounts INT,
+            static_ip_supported INT, dynamic_ip_supported INT, static_prov_supported INT);
+        CREATE TABLE model_properties(id_model INT, property_key TEXT, property_value TEXT);
+        INSERT INTO manufacturer(name) VALUES ('Grandstream');
+        $(cat "$UPD")
+        SELECT (SELECT count(*) FROM mac_prefix WHERE id_manufacturer=1)||' '||
+            (SELECT group_concat(name) FROM model WHERE id_manufacturer=1)||' '||
+            (SELECT count(*) FROM model_properties p JOIN model m ON m.id=p.id_model AND m.name='GXP1610');" 2>&1)
+    check "db update: loads and adds prefixes, GXP16xx models and their properties ($gx)" \
+        test "$gx" = "2 GXP1610,GXP1615,GXP1620,GXP1628,GXP1630 4"
+fi
+check "classes: GXP1610 gets the GXP16xx variables" \
+    grep -q "'GXP1610', 'GXP1615', 'GXP1620', 'GXP1625'" "$CLASSES/class/issabel/vendor/Grandstream.py"
 
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
 [ "$fails" -eq 0 ]
