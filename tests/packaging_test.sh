@@ -55,7 +55,7 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 9" grep -Eq '^Release:[[:space:]]*9$' "$SPEC"
+check "spec: Release 10" grep -Eq '^Release:[[:space:]]*10$' "$SPEC"
 check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
 check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
 check "spec: requires issabelPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
@@ -165,6 +165,14 @@ if command -v sqlite3 >/dev/null; then
 fi
 check "classes: GXP1610 gets the GXP16xx variables" \
     grep -q "'GXP1610', 'GXP1615', 'GXP1620', 'GXP1625'" "$CLASSES/class/issabel/vendor/Grandstream.py"
+
+# %pre stores the previous version without a newline (rpm --queryformat);
+# "read -r preversion < file || preversion=''" then lost it and every database
+# update was silently skipped on RPM upgrades (found on a real server).
+pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | head -1)
+pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
+pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"
+check "spec %post: reads the previous version written without newline (got '$pv')" test "$pv" = "5.0.0-7"
 
 if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
 [ "$fails" -eq 0 ]

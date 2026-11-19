@@ -3,7 +3,7 @@
 Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
-Release: 9
+Release: 10
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -129,7 +129,7 @@ fi
 
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
-read -r preversion < "$pathModule/preversion_%{modname}.info" || preversion=""
+preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
 # Add the module to Issabel menus.
@@ -219,6 +219,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
+- %post reads the previous version written by %pre without a newline: it
+  was lost and database updates were skipped on every RPM upgrade.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
 - A finished network scan no longer stays "in progress" in the session when
   the page did not follow its progress; cancelling clears it too.
