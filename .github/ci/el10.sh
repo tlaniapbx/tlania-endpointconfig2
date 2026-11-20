@@ -29,10 +29,12 @@ nocomment() { [ -f "$1" ] && sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$1" | grep
 group "Repositories and packages (PHP $PHP_STREAM)"
 dnf -y -q install epel-release dnf-plugins-core || die "epel-release"
 dnf config-manager --set-enabled crb || die "crb"
+# Remi is always there (GeoIP and other packages AlmaLinux 10 lacks come from
+# it); only its PHP module stream is optional
+dnf -y -q install https://rpms.remirepo.net/enterprise/remi-release-10.rpm || die "remi-release"
 case $PHP_STREAM in
     appstream) ;;
-    remi-*) dnf -y -q install https://rpms.remirepo.net/enterprise/remi-release-10.rpm &&
-            dnf -y -q module enable "php:$PHP_STREAM" || die "remi $PHP_STREAM" ;;
+    remi-*) dnf -y -q module enable "php:$PHP_STREAM" || die "remi $PHP_STREAM" ;;
     *) die "unknown PHP_STREAM $PHP_STREAM" ;;
 esac
 dnf -y -q install rpm-build rpmdevtools tar gzip findutils which diffutils file sudo \
