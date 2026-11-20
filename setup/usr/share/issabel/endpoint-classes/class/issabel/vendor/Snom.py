@@ -112,7 +112,7 @@ class Endpoint(BaseEndpoint):
         return SNOM_HTTP_V1
 
     def updateLocalConfig(self):
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
@@ -142,7 +142,7 @@ class Endpoint(BaseEndpoint):
         "http://{$this->_ip}/advanced_network.htm?reboot=Reboot".
         Verified with Snom 300.
         '''
-        # Need to calculate UPPERCASE version of MAC address without colons
+        # Es necesario calcular la versión en MAYÚSCULAS de la dirección MAC sin dos puntos
         sConfigFile = 'snom' + self._model + '-' + (self._mac.replace(':', '').upper()) + '.htm'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -163,8 +163,8 @@ class Endpoint(BaseEndpoint):
         if not success: return False
         
         if not rebooting:
-            # Check if there is at least one registered extension. This is required
-            # for sip notify to work
+            # Verificar si hay al menos una extensión registrada. Esto es necesario
+            # para que sip notify funcione
             if self._hasRegisteredExtension():
                 self._amireboot('reboot-snom')
             elif not self._rebootbyhttp_V1():
@@ -183,7 +183,7 @@ class Endpoint(BaseEndpoint):
         rebooted by POSTING to /update.htm with Reboot=reboot.Verified with 
         Snom m9.
         '''
-        # Need to calculate UPPERCASE version of MAC address without colons
+        # Es necesario calcular la versión en MAYÚSCULAS de la dirección MAC sin dos puntos
         sConfigFile = 'snom-' + self._model + '-' + (self._mac.replace(':', '').upper()) + '.xml'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -221,7 +221,7 @@ class Endpoint(BaseEndpoint):
 
     def _loginHttp_V2(self):
         try:
-            # Do HTTP login and save session cookie
+            # Hacer el inicio de sesión HTTP y guardar la cookie de sesión
             postvars = {
                 'username'  : self._http_username,
                 'password'  : self._http_password,
@@ -238,8 +238,8 @@ class Endpoint(BaseEndpoint):
                 return False
             self._cookie_v2 = response.headers['Set-Cookie']
             
-            # If the phone is used for the first time, it will show an EULA that
-            # must be accepted in order to continue.
+            # Si el teléfono se usa por primera vez, mostrará un EULA que
+            # debe aceptarse para continuar.
             m = re.search(r'<input type="radio" name="eula" value="(.+?)">', htmlbody)
             if m != None:
                 logging.warning('Endpoint %s@%s accepting EULA...' % (self._vendorname, self._ip))
@@ -315,7 +315,7 @@ class Endpoint(BaseEndpoint):
                 'dns_server2'               :   '',
                 'dns_server3'               :   '',
                 'dns_server4'               :   '',
-                'allow_check_sync'          :   'true', # Needed for sip notify to work
+                'allow_check_sync'          :   'true', # Necesario para que sip notify funcione
                 'save'                      :   'Save',
 
                 'network'                   :   'true',
@@ -397,7 +397,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip, str(e)))
             return (False, False)
         except http.client.BadStatusLine as e:
-            # Apparently a successful CONFIRM_REBOOT will start provisioning immediately
+            # Al parecer un CONFIRM_REBOOT exitoso inicia el aprovisionamiento de inmediato
             return (True, True)
         except socket.error as e:
             logging.error('Endpoint %s@%s failed to reboot phone - %s' %
@@ -418,7 +418,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip, str(e)))
             return False
         except http.client.BadStatusLine as e:
-            # Apparently a successful GET will start provisioning immediately
+            # Al parecer un GET exitoso inicia el aprovisionamiento de inmediato
             return True
         except socket.error as e:
             logging.error('Endpoint %s@%s failed to reboot phone - %s' %
@@ -442,7 +442,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip, str(e)))
             return False
         except http.client.BadStatusLine as e:
-            # Apparently a successful GET will start provisioning immediately
+            # Al parecer un GET exitoso inicia el aprovisionamiento de inmediato
             return True
         except socket.error as e:
             logging.error('Endpoint %s@%s failed to reboot phone - %s' %

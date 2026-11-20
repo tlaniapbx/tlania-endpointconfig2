@@ -41,7 +41,7 @@ class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'CiscoSPA', amipool, dbpool, sServerIP, sIP, mac)
 
-       # Convert Signed Decimal TimeZone Offset to Signed HH:MM offset formated for Cisco SPA Phones
+       # Convertir el desfase de zona horaria decimal con signo a un desfase HH:MM con signo, con el formato de los teléfonos Cisco SPA
         tzoffset = BaseEndpoint.getTimezoneOffset() // 60
         self._timeZone = ''
         if tzoffset < 0: 
@@ -70,13 +70,13 @@ class Endpoint(BaseEndpoint):
         http://{$IP}/admin/resync?{$SERVER_IP}/spaXXXXXXXXXXXX.cfg, again 
         replacing XXXXXXXXXXXX with the MAC address.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = 'spa' + (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -94,10 +94,10 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         try:
-            # Open connection to execute resync.
-            # TODO: what, no authentication?
+            # Abrir la conexión para ejecutar la resincronización.
+            # TODO: ¿cómo, sin autenticación?
             r = _webclient.urlopen('http://' + self._ip + '/admin/resync?' + self._serverip + '/' + sConfigFile)
             r.read()
         except _webclient.HTTPError as e:

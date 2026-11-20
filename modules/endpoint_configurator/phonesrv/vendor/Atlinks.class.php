@@ -25,7 +25,7 @@
 
 require_once 'vendor/Yealink.class.php';
 
-// An Atlinks Temporis IP800 is very similar to Yealink
+// Un Atlinks Temporis IP800 es muy similar a Yealink
 class Atlinks extends Yealink
 {
 }

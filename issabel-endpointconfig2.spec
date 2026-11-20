@@ -18,29 +18,29 @@ Requires(post): issabel-framework >= 5.0.0-14
 Requires(post): systemd
 Requires(preun): issabel-framework >= 5.0.0-14
 Requires(postun): systemd
-# paloDB over PDO, PHP 8.5 framework, Smarty 5
+# paloDB sobre PDO, framework PHP 8.5, Smarty 5
 Requires: issabel-framework >= 5.0.0-14
-# phonesrv serves the address book through the agenda libraries
+# phonesrv sirve la libreta de direcciones mediante las bibliotecas de agenda
 Requires: issabel-agenda >= 5.0.0-5
-# the engine reads /etc/amportal.conf and the asterisk database (extensions)
+# el motor lee /etc/amportal.conf y la base de datos asterisk (extensiones)
 Requires: issabelPBX >= 2.12.0
-# endpointconfig schema in MariaDB (PDO MySQL), SimpleXML/XMLWriter downloads
+# esquema endpointconfig en MariaDB (PDO MySQL), descargas SimpleXML/XMLWriter
 Requires: php-pdo
 Requires: php-mysqlnd
 Requires: php-xml
-# Network scan (detect_endpoints)
+# Escaneo de red (detect_endpoints)
 Requires: nmap
-# Phones download their configuration through TFTP (tftp.socket, drop-in)
+# Los teléfonos descargan su configuración por TFTP (tftp.socket, drop-in)
 Requires: tftp-server
-# Configuration engine (issabel-endpointconfig) and vendor classes
+# Motor de configuración (issabel-endpointconfig) y clases de fabricantes
 Requires: python3
 Requires: python3-daemon
 Requires: python3-mysqlclient
 Requires: python3-paramiko
 Requires: python3-tempita
-# RSS feed on the phone screens; degrades with a notice when missing
+# Feed RSS en las pantallas de los teléfonos; se degrada con un aviso si falta
 Recommends: php-simplepie
-# semanage: SELinux file context of /tftpboot
+# semanage: contexto de archivo SELinux de /tftpboot
 Recommends: policycoreutils-python-utils
 
 %description
@@ -80,19 +80,19 @@ For developers:
 %install
 rm -rf %{buildroot}
 
-# Web module
+# Módulo web
 mkdir -p %{buildroot}/var/www/html/modules/
 mv modules/endpoint_configurator %{buildroot}/var/www/html/modules/
 
-# Apache: phone services entry points (HTTP, no HTTPS redirect)
+# Apache: puntos de entrada de servicios de teléfonos (HTTP, sin redirección a HTTPS)
 install -D -m 0644 setup/etc/httpd/conf.d/issabel-endpointconfig.conf \
     %{buildroot}/etc/httpd/conf.d/issabel-endpointconfig.conf
 
-# tftp.service drop-in: serve /tftpboot (package drop-ins go in %%{_unitdir})
+# drop-in de tftp.service: sirve /tftpboot (los drop-ins del paquete van en %%{_unitdir})
 install -D -m 0644 setup/etc/systemd/tftp.service.d/issabel-endpointconfig.conf \
     %{buildroot}%{_unitdir}/tftp.service.d/issabel-endpointconfig.conf
 
-# Configuration engine, privileged network scan and vendor classes
+# Motor de configuración, escaneo de red privilegiado y clases de fabricantes
 install -D -m 0755 setup/usr/bin/issabel-endpointconfig \
     %{buildroot}/usr/bin/issabel-endpointconfig
 install -D -m 0755 setup/usr/share/issabel/privileged/detect_endpoints \
@@ -101,22 +101,22 @@ mkdir -p %{buildroot}/usr/share/issabel/
 mv setup/usr/share/issabel/endpoint-classes %{buildroot}/usr/share/issabel/
 find %{buildroot}/usr/share/issabel/endpoint-classes -name __pycache__ -prune -exec rm -rf {} +
 
-# Site-specific templates (BaseEndpoint ENDPOINT_CUSTOM_DIR)
+# Plantillas específicas del sitio (BaseEndpoint ENDPOINT_CUSTOM_DIR)
 mkdir -p %{buildroot}/usr/local/share/issabel/endpoint-classes/tpl
 
-# Files served to the phones through TFTP
+# Archivos servidos a los teléfonos por TFTP
 mkdir -p %{buildroot}/tftpboot
 unzip -q setup/tftpboot/P0S3-08-8-00.zip -d %{buildroot}/tftpboot/
 rm setup/tftpboot/P0S3-08-8-00.zip
 mv setup/tftpboot/* %{buildroot}/tftpboot/
 
-# Data the %%post scriptlet needs (menu.xml, setup/db)
+# Datos que necesita el scriptlet %%post (menu.xml, setup/db)
 mkdir -p    %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/setup/
 mv setup/db %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/setup/
 mv menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
-# Templates, data and Python modules are not executables (a Yealink template
-# starting with "#!version:" would otherwise stop brp-mangle-shebangs)
+# Las plantillas, datos y módulos Python no son ejecutables (una plantilla Yealink que
+# empiece con "#!version:" haría que brp-mangle-shebangs se detuviera)
 find %{buildroot}/usr/share/issabel/endpoint-classes %{buildroot}/tftpboot \
     %{buildroot}/usr/share/issabel/module_installer -type f -exec chmod 0644 {} +
 
@@ -132,22 +132,22 @@ pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
-# Add the module to Issabel menus.
+# Agregar el módulo a los menús de Issabel.
 issabel-menumerge "$pathModule/menu.xml"
 
-# Old builds registered the module under the menu id "endpointconfig2";
-# removing an id that does not exist is a no-op.
+# Las builds antiguas registraban el módulo con el id de menú "endpointconfig2";
+# eliminar un id que no existe no hace nada.
 issabel-menuremove "endpointconfig2"
 
-# endpointconfig schema in MariaDB (queued for firstboot when it is stopped)
+# esquema endpointconfig en MariaDB (encolado para firstboot cuando está detenida)
 if [ $1 -eq 1 ]; then #install
     issabel-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
     issabel-dbprocess "update" "$pathModule/setup/db" "$preversion"
 fi
 
-# Phone reboot uses AMI PJSIPNotify: res_pjsip_notify does not load without
-# pjsip_notify.conf (an empty file is enough; events are sent inline)
+# El reinicio de teléfonos usa AMI PJSIPNotify: res_pjsip_notify no carga sin
+# pjsip_notify.conf (basta un archivo vacío; los eventos se envían en línea)
 if [ -d /etc/asterisk ] && [ ! -e /etc/asterisk/pjsip_notify.conf ]; then
     install -m 0640 -o asterisk -g asterisk /dev/null /etc/asterisk/pjsip_notify.conf 2>/dev/null || :
     if [ -d /run/systemd/system ] && systemctl -q is-active asterisk 2>/dev/null; then
@@ -155,20 +155,20 @@ if [ -d /etc/asterisk ] && [ ! -e /etc/asterisk/pjsip_notify.conf ]; then
     fi
 fi
 
-# SELinux: in.tftpd reads and the configurator writes /tftpboot
+# SELinux: in.tftpd lee y el configurador escribe en /tftpboot
 if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled && command -v semanage >/dev/null 2>&1; then
     semanage fcontext -a -t tftpdir_rw_t '/tftpboot(/.*)?' >/dev/null 2>&1 \
         || semanage fcontext -m -t tftpdir_rw_t '/tftpboot(/.*)?' >/dev/null 2>&1 || :
     restorecon -R /tftpboot >/dev/null 2>&1 || :
 fi
 
-# TFTP through tftp.socket (tftp-server) with the /tftpboot drop-in. Without a
-# running systemd (image build, chroot) only the unit is enabled.
+# TFTP mediante tftp.socket (tftp-server) con el drop-in de /tftpboot. Sin un
+# systemd en ejecución (build de imagen, chroot) solo se habilita la unidad.
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload >/dev/null 2>&1 || :
     systemctl enable --now tftp.socket >/dev/null 2>&1 || :
     systemctl try-restart tftp.service >/dev/null 2>&1 || :
-    # Load issabel-endpointconfig.conf (phonesrv without HTTPS redirect)
+    # Cargar issabel-endpointconfig.conf (phonesrv sin redirección a HTTPS)
     systemctl try-reload-or-restart httpd.service >/dev/null 2>&1 || :
 else
     systemctl enable tftp.socket >/dev/null 2>&1 || :
@@ -211,7 +211,7 @@ fi
 %dir /usr/local/share/issabel
 %dir /usr/local/share/issabel/endpoint-classes
 %dir /usr/local/share/issabel/endpoint-classes/tpl
-# The configurator (user asterisk) writes the phone files; never world-writable
+# El configurador (usuario asterisk) escribe los archivos de teléfono; nunca escribible por todos
 %dir %attr(0775, root, asterisk) /tftpboot
 %defattr(0644, root, root, 0755)
 /tftpboot/*

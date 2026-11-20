@@ -37,7 +37,7 @@ class Endpoint(BaseEndpoint):
         BaseEndpoint.__init__(self, 'Atlinks', amipool, dbpool, sServerIP, sIP, mac)
         self._bridge = True
         
-        # Time Zone, hour offset from GMT (assumed from similarity with Yealink)
+        # Zona horaria, desfase horario respecto a GMT (asumido por similitud con Yealink)
         self._timeZone = '%g' % (BaseEndpoint.getTimezoneOffset() / 3600.0)
         self._language = 'Spanish'
 
@@ -65,7 +65,7 @@ class Endpoint(BaseEndpoint):
         '''
         sModel = None
         try:
-            # Do not expect this to succeed. Only interested in exception.
+            # No se espera que esto tenga éxito. Solo interesa la excepción.
             _webclient.urlopen('http://' + self._ip + '/')
         except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
@@ -85,13 +85,13 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify reboot-yealink {$IP}. Verified with Atlinks Temporis IP800.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -107,13 +107,13 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Attempt to force provisioning to STATIC into this server. This allows
-        # the system to point the phone at us even if we are not a master DHCP.
-        # Otherwise the DHCP server might need to publish option 160.
+        # Intentar forzar el aprovisionamiento ESTÁTICO hacia este servidor. Esto permite que
+        # el sistema apunte el teléfono hacia nosotros aunque no seamos el DHCP maestro.
+        # De lo contrario, el servidor DHCP podría tener que publicar la opción 160.
         if not self._setProvisioningServer_Atlinks():
             return False
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('reboot-yealink')
         self._unregister()
         self._setConfigured()
@@ -124,17 +124,17 @@ class Endpoint(BaseEndpoint):
         provvars = ('1','tftp://'+ self._serverip,'','********','','********',
                     '1','','00:00','00:00','','********','1','1','1','3')
 
-        # The Atlinks (Yealink-derived) firmware is very picky about the order 
-        # of the POST variables. The PAGEID variable must appear *before* 
-        # CONFIG_DATA. Therefore, urlencode() cannot be used as-is, 
-        # because it places variables in alphabetical sort.
+        # El firmware de Atlinks (derivado de Yealink) es muy estricto con el orden 
+        # de las variables del POST. La variable PAGEID debe aparecer *antes* de 
+        # CONFIG_DATA. Por lo tanto, urlencode() no puede usarse tal cual, 
+        # porque coloca las variables en orden alfabético.
         postvars =  'PAGEID=16&CONFIG_DATA=' + _webclient.quote_plus(separator + separator.join(provvars))         
 
         try:
             if not self._doAuthPost('/cgi-bin/ConfigManApp.com', postvars):
                 return False
         except http.client.BadStatusLine as e:
-            # Apparently a successful POST will start provisioning immediately
+            # Al parecer un POST exitoso inicia el aprovisionamiento de inmediato
             logging.error('Endpoint %s@%s failed to set provisioning server - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False

@@ -1,27 +1,27 @@
 <?php
 /*
- * PHP 8.5 regression test for the endpoint_configurator module.
+ * Prueba de regresión de PHP 8.5 para el módulo endpoint_configurator.
  *
  * Covered:
- *  - CSV download/upload (EndpointFile_Nested, EndpointFile_Legacy): explicit
- *    RFC 4180 escaping (no backslash escape), round trip of a value ending in
- *    a backslash, blank/comment/short lines parsed without notices.
- *  - E_ALL loading of every module class and page script (libs, dialogs,
- *    index.php, phonesrv vendors) and their constructors (PHP4-style
- *    constructors are never called on PHP 8).
- *  - EndpointManager_Standard::guardarDetalles(): accounts sorted and
- *    renumbered on every call, static IP with a trailing newline refused.
- *  - RSS (D6): without SimplePie the feed reader returns a notice, no fatal.
- *  - No fixed /tmp debug file in the event stream class.
+ *  - Descarga/subida CSV (EndpointFile_Nested, EndpointFile_Legacy): escape
+ *    RFC 4180 explícito (sin escape con barra invertida), ida y vuelta de un valor que termina en
+ *    una barra invertida, líneas en blanco/comentario/cortas analizadas sin avisos.
+ *  - Carga con E_ALL de cada clase del módulo y script de página (libs, diálogos,
+ *    index.php, fabricantes de phonesrv) y sus constructores (los constructores
+ *    estilo PHP4 nunca se llaman en PHP 8).
+ *  - EndpointManager_Standard::guardarDetalles(): cuentas ordenadas y
+ *    renumeradas en cada llamada, IP estática con salto de línea final rechazada.
+ *  - RSS (D6): sin SimplePie el lector de feeds devuelve un aviso, sin fatal.
+ *  - Sin archivo de depuración fijo en /tmp en la clase del flujo de eventos.
  *
- * Framework libraries, paloDB and the address book are replaced by fakes
- * written to a scratch directory.
+ * Las bibliotecas del framework, paloDB y la libreta de direcciones se reemplazan por simulaciones
+ * escritas en un directorio temporal.
  *
- * Usage: php tests/web_php85_test.php
- *        EPC_REPO=<other checkout> php tests/web_php85_test.php   (test another tree)
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Uso: php tests/web_php85_test.php
+ *        EPC_REPO=<otra copia> php tests/web_php85_test.php   (probar otro árbol)
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -122,7 +122,7 @@ class paloDB
 
 require_once 'libs/misc.lib.php';
 
-// phonesrv vendors are loaded at top level from the phonesrv directory, as phonesrv.php does
+// los fabricantes de phonesrv se cargan en el nivel superior desde el directorio phonesrv, como hace phonesrv.php
 $cwd = getcwd();
 chdir("$module/phonesrv");
 $vendors = array();

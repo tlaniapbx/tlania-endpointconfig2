@@ -66,7 +66,7 @@ require_once $sVendorPath;
 $dsn = generarDSNSistema('asteriskuser', 'endpointconfig', ISSABEL_BASE);
 $db = new paloDB($dsn);
 if ($db->errMsg != '') {
-    // DB errors go to the server log, never to the phone
+    // Los errores de DB van al log del servidor, nunca al teléfono
     error_log('endpointconfig phonesrv: database connection failed: '.$db->errMsg);
     header('HTTP/1.1 500 Internal Server Error');
     print 'Internal error';
@@ -75,10 +75,10 @@ if ($db->errMsg != '') {
 $db->genQuery('SET NAMES utf8');
 
 // Buscar el endpoint con el hash indicado
-/* Authentication: a per-endpoint token (hex string generated for each
- * provisioned endpoint) identifies the endpoint. The literal GLOBAL token
- * identifies no endpoint and no user: it only gives access to the shared
- * screens and to the internal extension directory. */
+/* Autenticación: un token por endpoint (cadena hexadecimal generada para cada
+ * endpoint aprovisionado) identifica al endpoint. El token literal GLOBAL
+ * no identifica a ningún endpoint ni usuario: solo da acceso a las
+ * pantallas compartidas y al directorio de extensiones internas. */
 $endpoint_id = NULL;
 $bGlobalScope = ($sAuthToken === 'GLOBAL');
 if (!$bGlobalScope) {

@@ -184,13 +184,13 @@ class AMIClient(object):
             line = self._readline()
             if line == '':
                 if len(msg.pairs) == 0:
-                    continue    # tolerate stray blank lines between messages
+                    continue    # tolerar líneas en blanco sueltas entre mensajes
                 return msg
             follows = (msg.get_ci('Response', '').lower() == 'follows')
             m = _HEADER_RE.match(line)
             if follows and not (m and m.group(1).lower() in ('privilege', 'actionid')):
-                # Legacy Command output: raw lines until --END COMMAND--. The
-                # blank line after it is skipped by the next read.
+                # Salida heredada de Command: líneas en bruto hasta --END COMMAND--. La
+                # línea en blanco posterior la omite la siguiente lectura.
                 self._read_follows(msg, line)
                 return msg
             if m:
@@ -220,7 +220,7 @@ class AMIClient(object):
         while True:
             msg = self._read_message()
             if msg.get_ci('ActionID') != actionid:
-                continue    # unsolicited event or answer to someone else
+                continue    # evento no solicitado o respuesta dirigida a otro
             if msg.get_ci('Response') is not None:
                 return msg
 
@@ -273,7 +273,7 @@ class AMIClient(object):
             lines.extend(l.split('\n'))
         return lines
 
-    # py-Asterisk spelling, used by older vendor code
+    # ortografía de py-Asterisk, usada por código de fabricante antiguo
     Command = command
 
 

@@ -62,8 +62,8 @@ class paloEndpointScanStatus extends paloInterfaceSSE
     
     function findInitialStateDifferences(&$currentClientState, &$jsonResponse)
     {
-        /* Only the detect_endpoints control socket stored in the session by
-         * scanStart, inside the expected directory, is ever connected. */
+        /* Solo se conecta el socket de control de detect_endpoints almacenado en la sesión por
+         * scanStart, dentro del directorio esperado. */
         $errno = $errstr = NULL;
         if (!isset($currentClientState['endpoints']) || !is_array($currentClientState['endpoints']))
             $currentClientState['endpoints'] = array();
@@ -277,7 +277,7 @@ SQL_LEER_ENDPOINTS;
      *   Por lo tanto, primero serán quitadas las borrables, luego las agregables,
      *   y por último las preservables (que no debería pasar).
      */
-    // Bucket (tech or 'global') whose account count exceeds its maximum, or NULL
+    // Grupo (tecnología o 'global') cuyo conteo de cuentas excede su máximo, o NULL
     private function _testMaxAccountOverflow($cur, $max)
     {
         foreach ($cur as $k => $v) if ($k != 'global') {
@@ -303,7 +303,7 @@ SQL_LEER_ENDPOINTS;
             	return;
             }
             
-            // Per-tech limits: pjsip accounts count against max_sip_accounts
+            // Límites por tecnología: las cuentas pjsip cuentan contra max_sip_accounts
             $maxaccounts = array(
                 'global'    =>  0,
                 'sip'       =>  0,
@@ -491,8 +491,8 @@ SQL_LEER_ENDPOINTS;
         $this->_db->commit();
     }
     
-    /* array(ip => array(tech => accounts)) of the accounts registered in
-     * Asterisk (PJSIP contacts and IAX2 peers), or NULL without AMI. */
+    /* array(ip => array(tech => cuentas)) de las cuentas registradas en
+     * Asterisk (contactos PJSIP y peers IAX2), o NULL sin AMI. */
     private function _recogerCuentasRegistradas()
     {
         $rows = endpointconfigRegisteredAccounts();

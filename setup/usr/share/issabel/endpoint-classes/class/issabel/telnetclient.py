@@ -48,8 +48,8 @@ class TelnetClient(object):
     def __init__(self, host=None, port=DEFAULT_PORT, timeout=DEFAULT_TIMEOUT):
         self.sock = None
         self.timeout = timeout
-        self._buffer = ''       # decoded data not yet consumed by the caller
-        self._pending = b''     # raw bytes holding an incomplete IAC sequence
+        self._buffer = ''       # datos decodificados que el llamador aún no ha consumido
+        self._pending = b''     # bytes en bruto que contienen una secuencia IAC incompleta
         self._insb = False      # inside a subnegotiation (IAC SB ... IAC SE)
         self.eof = False
         if host is not None:
@@ -99,7 +99,7 @@ class TelnetClient(object):
             self.sock.sendall(bytes((IAC, WONT, option)))
         elif command == WILL:
             self.sock.sendall(bytes((IAC, DONT, option)))
-        # DONT/WONT need no answer: the option is already off on our side
+        # DONT/WONT no necesitan respuesta: la opción ya está desactivada de nuestro lado
 
     def _process(self, raw):
         '''Strip telnet commands from raw, answer negotiations, return text.'''
@@ -136,7 +136,7 @@ class TelnetClient(object):
                 self._insb = False
                 i += 2
             else:
-                # NOP, GA, AYT and friends carry no data
+                # NOP, GA, AYT y similares no llevan datos
                 i += 2
         return bytes(out).decode(_ENCODING)
 

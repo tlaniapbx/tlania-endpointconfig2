@@ -84,13 +84,13 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify reboot-yealink {$EXTENSION}. Verified with IP8802A.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower())
         sConfigPath = self._tftpdir + '/' + sConfigFile
         
@@ -103,10 +103,10 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # TODO: point TFTP provisioning statically at us
+        # TODO: apuntar el aprovisionamiento TFTP estáticamente hacia nosotros
 
-        # Check if there is at least one registered extension. This is required
-        # for sip notify to work
+        # Verificar si hay al menos una extensión registrada. Esto es necesario
+        # para que sip notify funcione
         #if self._hasRegisteredExtension():
         #    self._amireboot('reboot-yealink')
         #elif not self._rebootbytelnet():
@@ -132,14 +132,14 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Attempt to login into admin telnet
+        # Intentar iniciar sesión en el telnet de administración
         try:
             telnet.read_until('Login:', 10)
             if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             telnet.read_until('Password:', 10)
             if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
-            # Wait for either prompt or login prompt
+            # Esperar el prompt o el prompt de inicio de sesión
             idx, m, text = telnet.expect([r'Login:', r':>\s'], 10)
             if idx == 0:
                 telnet.close()

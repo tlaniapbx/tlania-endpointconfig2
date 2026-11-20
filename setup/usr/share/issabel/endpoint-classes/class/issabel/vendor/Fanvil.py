@@ -51,7 +51,7 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
         if htmlres != None:
             resource, htmlbody = htmlres
 
-            # Fanvil returns /title.htm as the normal case
+            # Fanvil devuelve /title.htm en el caso normal
             if resource == '/title.htm':
                 # C56/C56P</span>
                 m = re.search(r'((C|X|D|i)\d+S?)(/\w+)?</span>', htmlbody)
@@ -64,12 +64,12 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
                 if m != None:
                     self._saveModel(m.group(1))
                     return
-            # VopTech VI2007/VI2008 gets misidentified as Fanvil
+            # El VopTech VI2007/VI2008 se identifica erróneamente como Fanvil
             elif resource == '/currentstat.htm':
                 if 'VOIP PHONE' in htmlbody:
                     self._saveVendor('VOPTech')
 
-                    # TODO: this detection is duplicated in VOPTech.py
+                    # TODO: esta detección está duplicada en VOPTech.py
                     sipline3 = ('SIP LINE 3' in htmlbody)
                     iax = ('IAX' in htmlbody)
                     if iax and sipline3:
@@ -89,7 +89,7 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
         different configuration directives. Apart from the template, the
         network-level interaction is identical to the AT530.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
@@ -108,11 +108,11 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
         logging.info('Endpoint %s@%s new config version is %s' %
             (self._vendorname, self._ip, configVersion))
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         self._writeAtcom530Template(configVersion, sConfigFile, 'Fanvil_local.tpl')
 
-        # Force download of new configuration followed by reboot
+        # Forzar la descarga de la nueva configuración seguida de un reinicio
         if self._transferConfig2Phone(sConfigFile):
             self._unregister()
             self._setConfigured()
@@ -157,7 +157,7 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
                         (self._vendorname, self._ip, htmlbody))
                     status = False
 
-            # TODO: does this race with the phone reboot?
+            # TODO: ¿esto compite con el reinicio del teléfono?
             if not self._cleanupAtcomAuthentication(conn, nonce):
                 status = False
             return status

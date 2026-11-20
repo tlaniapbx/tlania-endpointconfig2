@@ -75,15 +75,15 @@ import MySQLdb
 sys.path.append('/usr/share/issabel/endpoint-classes/class')
 import issabel
 
-# Directory that receives the private monitor socket directory
+# Directorio que recibe el directorio privado del socket de monitoreo
 SOCKET_BASE = '/run'
-# Group allowed to connect to the monitor socket (the web server user's group)
+# Grupo autorizado a conectarse al socket de monitoreo (el grupo del usuario del servidor web)
 SOCKET_GROUP = 'asterisk'
 SOCKET_NAME = 'scan.sock'
-# Upper bound of concurrent model probes
+# Límite superior de sondeos de modelo concurrentes
 MAX_PROBES = 8
 
-# Request to cancel the probe (set by a client "quit" or SIGTERM)
+# Petición de cancelar el sondeo (establecida por un "quit" del cliente o SIGTERM)
 cancelprobe = threading.Event()
 clients = set()
 endpointChangeLog = []
@@ -187,7 +187,7 @@ def main():
 	global daemonized
 	global probeExecutor
 
-	# Parse and validate commandline parameters
+	# Analizar y validar los parámetros de la línea de comandos
 	if len(sys.argv) < 2:
 		sys.stderr.write(sys.argv[0] + ' n.n.n.n/m\n')
 		sys.exit(1)
@@ -197,7 +197,7 @@ def main():
 		sys.exit(1)
 	daemonize = not (len(sys.argv) >= 3 and sys.argv[2] == 'nodaemon')
 
-	# Set up database connection pool
+	# Configurar el pool de conexiones a la base de datos
 	dbcred = get_database_credentials()
 	if dbcred is None:
 		sys.stderr.write('ERR: failed to get database credentials\n')
@@ -212,7 +212,7 @@ def main():
 	print(socket_path)
 	sys.stdout.flush()
 
-	# Become a daemon here, before any thread or socket exists
+	# Convertirse en demonio aquí, antes de que exista cualquier hilo o socket
 	if daemonize:
 		import daemon
 		daemon.DaemonContext(umask=0o022).open()
@@ -254,7 +254,7 @@ def main():
 			cancelprobe.set()
 		except OSError as e:
 			log_error('WARN: failed to accept client: ' + str(e))
-	# Every scan and probe has ended: clients get "quit" and are closed
+	# Todo escaneo y sondeo ha terminado: los clientes reciben "quit" y se cierran
 	for t in clientThreads:
 		t.join(5)
 	server.close()
@@ -290,7 +290,7 @@ def get_database_credentials(path='/etc/amportal.conf'):
 
 def list_patton(dbpool):
 	'''Probe the network for Patton endpoints'''
-	# Load the manufacturer ID for Patton
+	# Cargar el ID del fabricante para Patton
 	pattonid = None 
 	dbconn = None
 	try:
@@ -314,13 +314,13 @@ def list_patton(dbpool):
 	checksum = 0
 	extradata = 0xfee40022
 	
-	# Calculate proper checksum and build packet
+	# Calcular el checksum correcto y construir el paquete
 	packet = struct.pack(pack_format, ICMP_ROUTER, ICMP_ROUTER_PATTON, checksum, extradata)
 	for x in struct.unpack('>4H', packet): checksum += x
 	checksum = (~((checksum & 0xffff) + ((checksum >> 16) & 0xffff))) & 0xffff
 	packet = struct.pack(pack_format, ICMP_ROUTER, ICMP_ROUTER_PATTON, checksum, extradata)
 	
-	# Open raw ICMP socket, requires root privileges
+	# Abrir el socket ICMP en bruto, requiere privilegios de root
 	try:
 		sock = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.getprotobyname('icmp'))
 	except OSError as e:
@@ -341,30 +341,30 @@ def list_patton(dbpool):
 				if len(rd) > 0:
 					response, routeraddr = sock.recvfrom(1024)
 									
-					# The response has an IP header that must be removed
+					# La respuesta tiene una cabecera IP que debe eliminarse
 					packet_response, = struct.unpack('>B', response[0:1])
 					ndwords = packet_response & 0x0f
 					response = response[(ndwords * 4):]
 
-					# Parse and identify ICMP header
+					# Analizar e identificar la cabecera ICMP
 					pack_format = '>2BH2BH'
 					if len(response) < struct.calcsize(pack_format): continue
 					icmptype, icmpcode, icmpchk, naddr, ndwords, lifetime \
 						= struct.unpack(pack_format, response[:(struct.calcsize(pack_format))])
-					# icmptype = 9 is Mobile IP Advertisement
-					# icmpcode = 0 is Normal router advertisement
+					# icmptype = 9 es Mobile IP Advertisement
+					# icmpcode = 0 es anuncio normal de router
 					if icmptype == 9 and icmpcode == 0:
 						response = response[(struct.calcsize(pack_format)):]
 						
 						pack_format = '>4BL'
 						pack_length = struct.calcsize(pack_format)
 						for j in range(0, naddr):
-							# These values are not currently used
+							# Estos valores no se usan actualmente
 							if len(response) < pack_length: break
 							o1, o2, o3, o4, preference = struct.unpack(pack_format, response[:pack_length])
 							response = response[(ndwords * 4):]
 						
-						# The remainder of the packet should be key=value pairs
+						# El resto del paquete deben ser pares clave=valor
 						if len(response) > 0:
 							try:
 								routeranswered = True
@@ -377,7 +377,7 @@ def list_patton(dbpool):
 
 def list_mac_ips(dbpool, netmask):
 	'''Probe the network for endpoints using nmap'''
-	# Load all of the MAC prefixes into a dictionary(MACPREFIX-->vendorid)
+	# Cargar todos los prefijos MAC en un diccionario(MACPREFIX-->vendorid)
 	macprefix = {}
 	dbconn = None
 	try:
@@ -425,7 +425,7 @@ def list_mac_ips(dbpool, netmask):
 						except MySQLdb.Error as e:
 							r.terminate()
 							r.wait()
-			# Check for program end
+			# Verificar el fin del programa
 			if cancelprobe.is_set() and running:
 				r.terminate()
 		r.stdout.close()
@@ -441,7 +441,7 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 		sth = dbconn.cursor()
 		changeset = set()
 		
-		# Query the class of the manufacturer for later probing
+		# Consultar la clase del fabricante para sondeo posterior
 		if manufacturerid not in endpointClasses:
 			sth.execute('SELECT name FROM manufacturer WHERE id = %s', (manufacturerid,))
 			row = sth.fetchone()
@@ -454,7 +454,7 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 			except ImportError as e:
 				endpointClasses[manufacturerid] = None
 		
-		# Remove any entry with IP collision and a different MAC
+		# Eliminar toda entrada con colisión de IP y una MAC diferente
 		if mac is not None:
 			sqlquery = 'SELECT id FROM endpoint '\
 				'WHERE endpoint.last_known_ipv4 = %s '\
@@ -469,13 +469,13 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 		sth.execute(sqlquery, sqlparams)
 		for row in sth.fetchall():
 			id_endpoint = row[0]
-			# Taking advantage of ON DELETE CASCADE in table definitions
+			# Aprovechando ON DELETE CASCADE en las definiciones de tablas
 			sth.execute('DELETE FROM endpoint WHERE id = %s', (id_endpoint,))
 			changeset.add(('delete', id_endpoint))
 		
 		id_endpoint = None
 		if mac is not None:
-			# If the MAC matches, assume it is the same endpoint, and update the IP		
+			# Si la MAC coincide, asumir que es el mismo endpoint y actualizar la IP		
 			sth.execute('SELECT id FROM endpoint WHERE endpoint.mac_address = %s', (mac,))
 			rows = sth.fetchall()
 			if len(rows) > 0:
@@ -488,13 +488,13 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 						(manufacturerid, ip, id_endpoint))
 					changeset.add(('update', id_endpoint))
 		
-		# Read the ID of any entry with a matching IP address. There should be
-		# only one.
+		# Leer el ID de cualquier entrada con una dirección IP coincidente. Solo
+		# debería haber una.
 		if id_endpoint is None:
 			sth.execute('SELECT id FROM endpoint WHERE endpoint.last_known_ipv4 = %s', (ip,))
 			rows = sth.fetchall()
 			if len(rows) > 0:
-				# Update scan time, manufacturer, MAC
+				# Actualizar la hora de escaneo, fabricante, MAC
 				for row in rows:
 					id_endpoint = row[0]
 					sth.execute(
@@ -504,7 +504,7 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 						(manufacturerid, mac, id_endpoint))
 					changeset.add(('update', id_endpoint))
 			else:
-				# Insert new entry with scan time
+				# Insertar nueva entrada con la hora de escaneo
 				sth.execute(
 					'INSERT INTO endpoint (id_manufacturer, mac_address, last_known_ipv4, last_scanned) '\
 					'VALUES (%s, %s, %s, NOW())',
@@ -519,7 +519,7 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 		for tuple in changeset:
 			broadcast_change(tuple)
 		
-		# Try to probe the model of the discovered phone
+		# Intentar sondear el modelo del teléfono descubierto
 		if endpointClasses[manufacturerid] is not None:
 			eclass = endpointClasses[manufacturerid]
 			endpoint = eclass(None, dbpool, None, ip, mac)
@@ -562,7 +562,7 @@ def process_client(conn, running=None):
 	if running is None:
 		running = tasks_running
 	try:
-		# Backlog and registration under the same lock: no change is lost
+		# Backlog y registro bajo el mismo bloqueo: no se pierde ningún cambio
 		with stateLock:
 			for change in endpointChangeLog:
 				conn.sendall(format_change(change))

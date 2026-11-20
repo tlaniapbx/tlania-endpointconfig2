@@ -43,7 +43,7 @@ class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'Grandstream', amipool, dbpool, sServerIP, sIP, mac)
 
-        # Calculate timezone, 'auto' or GMT offset in minutes +720
+        # Calcular la zona horaria, 'auto' o desfase GMT en minutos +720
         #self._timeZone = BaseEndpoint.getTimezoneOffset() / 60 + 720
         self._timeZone = 'auto'
         self._language = 'es'
@@ -77,10 +77,10 @@ class Endpoint(BaseEndpoint):
 
         
         sModel = None
-        # If telnet failed to connect, the model might still be exposed through HTTP
+        # Si telnet no pudo conectarse, el modelo aún podría estar expuesto mediante HTTP
         if bTelnetFailed:
             try:
-                # Try detecting GXP2200 or similar
+                # Intentar detectar GXP2200 o similar
                 conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
                 conn.request('GET', '/manager?action=product&time=0')
                 response = conn.getresponse()
@@ -106,7 +106,7 @@ class Endpoint(BaseEndpoint):
                                               (self._vendorname, self._ip, sModel))
                     conn.close()
                 except (http.client.HTTPException, ValueError):
-                    # Ignore 404 error and unparseable answers
+                    # Ignorar el error 404 y las respuestas que no se pueden analizar
                     pass
 
             except Exception as e:
@@ -116,7 +116,7 @@ class Endpoint(BaseEndpoint):
                 idx, m, text = telnet.expect([r'Password:'], 10)
                 telnet.close()
                 
-                # This is known to detect GXV3140, GXP2120
+                # Se sabe que esto detecta GXV3140, GXP2120
                 m = re.search(r'Grandstream (\S+)\s', text)
                 if m != None:
                     sModel = m.group(1)
@@ -144,13 +144,13 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         For GXP280,GXV3140,GXV3175: "sip notify cisco-check-cfg {$EXTENSION}"
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = 'cfg' + (self._mac.replace(':', '').lower())
         sConfigPath = self._tftpdir + '/' + sConfigFile
         
@@ -163,15 +163,15 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
         
-        # Attempt to send configuration via HTTP to phone. This is required for
-        # static provisioning
+        # Intentar enviar la configuración al teléfono mediante HTTP. Esto es necesario para
+        # el aprovisionamiento estático
         if not self._enableStaticProvisioning(vars):
             return False
         
-        # Check if there is at least one registered extension. This is required
-        # for sip notify to work
+        # Verificar si hay al menos una extensión registrada. Esto es necesario
+        # para que sip notify funcione
         if self._hasRegisteredExtension():
-            # GXV3175 wants check-sync, not sys-control
+            # El GXV3175 quiere check-sync, no sys-control
             #self._amireboot('grandstream-check-cfg')
             self._amireboot('cisco-check-cfg')
         elif self._telnet_password != None and not self._rebootbytelnet():
@@ -186,23 +186,23 @@ class Endpoint(BaseEndpoint):
         return True
 
     def _enableStaticProvisioning(self, vars):
-        # Detect what kind of HTTP interface is required
+        # Detectar qué tipo de interfaz HTTP se requiere
         staticProvImpls = [
-            # Interface for newer GXP140x firmware - JSON based
+            # Interfaz para firmware GXP140x más reciente: basada en JSON
             ('GXP140x JSON', '/cgi-bin/api.values.post', self._enableStaticProvisioning_GXP140x),
     
-            # Interface for old BT200 firmware or similar
+            # Interfaz para firmware BT200 antiguo o similar
             ('BT200', '/update.htm', self._enableStaticProvisioning_BT200),
     
-            # Interface for GXVxxxx firmware or similar
+            # Interfaz para firmware GXVxxxx o similar
             ('GXVxxxx', '/manager', self._enableStaticProvisioning_GXV),
     
-            # Interface for GXP1450 firmware or similar
+            # Interfaz para firmware GXP1450 o similar
             ('GXP1450', '/cgi-bin/update', self._enableStaticProvisioning_GXP1450),
         ]
 
-        # A 404 means "not this interface, try the next one"; any other error
-        # aborts the provisioning.
+        # Un 404 significa "esta no es la interfaz, probar la siguiente"; cualquier otro error
+        # aborta el aprovisionamiento.
         for impl in staticProvImpls:
             try:
                 response = _webclient.urlopen('http://' + self._ip + impl[1])
@@ -241,11 +241,11 @@ class Endpoint(BaseEndpoint):
                 return None
             jsonvars = json.loads(body)
         else:
-            # The GXP1400 has been discovered to violate the HTTP protocol.
-            # The response for /cgi-bin/api.values.post sticks a shebang
-            # header before the HTTP headers of the response. This causes
-            # the header parsing to end early and the body gets prepended
-            # with the headers. We now have to undo this mess.
+            # Se ha descubierto que el GXP1400 viola el protocolo HTTP.
+            # La respuesta de /cgi-bin/api.values.post inserta una cabecera shebang
+            # antes de las cabeceras HTTP de la respuesta. Esto hace que
+            # el análisis de cabeceras termine antes y el cuerpo quede precedido
+            # por las cabeceras. Ahora hay que deshacer ese desorden.
             expectbody = False
             for s in body.splitlines():
                 if not expectbody:
@@ -258,14 +258,14 @@ class Endpoint(BaseEndpoint):
                     if s == '':
                         expectbody = True
                 else:
-                    # This expects the body to be a single JSON string in one line
+                    # Esto espera que el cuerpo sea una única cadena JSON en una línea
                     jsonvars = json.loads(s)
                     break
         return jsonvars
 
     def _enableStaticProvisioning_BT200(self, vars):
         try:
-            # Login into interface
+            # Iniciar sesión en la interfaz
             cookiejar = http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(rfc2965=True))
             opener = _webclient.cookie_opener(cookiejar)
             response = opener.open('http://' + self._ip + '/dologin.htm',
@@ -276,7 +276,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip))
                 return False
 
-            # Force cookie version to 0
+            # Forzar la versión de cookie a 0
             for cookie in cookiejar:
                 cookie.version = 0
             
@@ -300,10 +300,10 @@ class Endpoint(BaseEndpoint):
 
     def _enableStaticProvisioning_GXP140x(self, vars):
         try:
-            # Login into interface and get SID. Check proper Content-Type
+            # Iniciar sesión en la interfaz y obtener el SID. Verificar el Content-Type correcto
             cookiejar = http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(rfc2965=True))
             opener = _webclient.cookie_opener(cookiejar)
-            # Current firmware (GXP16xx 1.0.7.x) answers 403 without a same-site Referer
+            # El firmware actual (GXP16xx 1.0.7.x) responde 403 sin un Referer del mismo sitio
             opener.addheaders = [('Referer', 'http://' + self._ip + '/')]
             response = opener.open('http://' + self._ip + '/cgi-bin/dologin',
                 urlencode({'password' : self._http_password}))
@@ -314,7 +314,7 @@ class Endpoint(BaseEndpoint):
                               (self._vendorname, self._ip, content_type))
                 return False
 
-            # Check successful login and get sid
+            # Verificar el inicio de sesión exitoso y obtener el sid
             jsonvars = json.loads(body)
             if not ('body' in jsonvars and 'sid' in jsonvars['body']):
                 logging.error('Endpoint %s@%s GXP140x - dologin failed login' %
@@ -322,7 +322,7 @@ class Endpoint(BaseEndpoint):
                 return False
             sid = jsonvars['body']['sid']
 
-            # Post vars with sid
+            # Enviar variables con el sid
             vars.update({'sid': sid})
             response = opener.open('http://' + self._ip + '/cgi-bin/api.values.post',
                 urlencode(vars))
@@ -355,7 +355,7 @@ class Endpoint(BaseEndpoint):
 
     def _enableStaticProvisioning_GXV(self, vars):
         try:
-            # Login into interface
+            # Iniciar sesión en la interfaz
             opener = _webclient.cookie_opener()
             opener.addheaders = [
                 ('User-Agent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/65.0.3325.162 Safari/537.36'),
@@ -371,10 +371,10 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip))
                 return False
 
-            # For this interface, the variables are translated as follows: The
-            # source key of the form Pxxxx produces a variable var-dddd where
-            # dddd is a counter. The corresponding value produces a variable
-            # val-dddd with the same counter
+            # Para esta interfaz, las variables se traducen así: La
+            # clave de origen de la forma Pxxxx produce una variable var-dddd donde
+            # dddd es un contador. El valor correspondiente produce una variable
+            # val-dddd con el mismo contador
             varcount = 0
             submitvars = {
                 'action'    : 'put',
@@ -393,8 +393,8 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip))
                 return False
 
-            # Phonebook programming (action=putdownphbk) is not sent: it is
-            # known to cause problems with the GXV3240.
+            # La programación de la agenda telefónica (action=putdownphbk) no se envía: se sabe
+            # que causa problemas con el GXV3240.
             return True
         except http.client.HTTPException as e:
             logging.info('Endpoint %s@%s GXV failed to send vars to interface - %s' %
@@ -411,7 +411,7 @@ class Endpoint(BaseEndpoint):
 
     def _enableStaticProvisioning_GXP1450(self, vars):
         try:
-            # Login into interface
+            # Iniciar sesión en la interfaz
             opener = _webclient.cookie_opener()
             response = opener.open('http://' + self._ip + '/cgi-bin/dologin',
                 urlencode({'Login' : 'Login', 'P2' : self._http_password, 'gnkey' : '0b82'}))
@@ -448,20 +448,20 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # The Grandstream GXV3175 needs to have a wait of at least 1 second with
-        # the stream open after the reboot command before the reboot command 
-        # will actually take effect. We let the timeout close the telnet stream.
+        # El Grandstream GXV3175 necesita una espera de al menos 1 segundo con
+        # el flujo abierto tras el comando de reinicio para que el comando de reinicio 
+        # surta efecto. Dejamos que el timeout cierre el flujo telnet.
         telnetwaitmodels = ('GXV3140', 'GXV3175', 'GXP2120', 'GXP1400', 'GXP1405', 'GXP1450')
         deliberatetimeout = False
         
-        # Attempt to login into admin telnet
+        # Intentar iniciar sesión en el telnet de administración
         try:
             #telnet.read_until('Login:')
             if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             telnet.read_until('Password:', 10)
             if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
-            # Wait for either prompt or login prompt
+            # Esperar el prompt o el prompt de inicio de sesión
             idx, m, text = telnet.expect([r'Password:', r'>\s?'], 10)
             if idx == 0:
                 telnet.close()
@@ -472,7 +472,7 @@ class Endpoint(BaseEndpoint):
                 if self._model in ('GXV3140', 'GXV3175'):
                     rebootcommand = 'reboot'
                 else:
-                    # GXP280 accepts just a 'r'
+                    # El GXP280 acepta solo una 'r'
                     rebootcommand = 'reboot'
                 telnet.write(rebootcommand + '\r\n')
                 idx, m, text = telnet.expect([r'Rebooting', r'reboot'], 10)
@@ -483,7 +483,7 @@ class Endpoint(BaseEndpoint):
                         (self._vendorname, self._ip))
                     telnet.read_all()
                 else:
-                    # For other models, reboot takes effect immediately
+                    # Para otros modelos, el reinicio surte efecto de inmediato
                     telnet.close()
         except socket.timeout as e:
             telnet.close()
@@ -501,9 +501,9 @@ class Endpoint(BaseEndpoint):
         '''Start reboot of Grandstream phone by ssh'''
         try:
             ssh = paramiko.SSHClient()
-            # Phones regenerate their host key on factory reset and there is no
-            # trusted key list to check against: accept unknown keys, logging a
-            # warning (WarningPolicy), as the endpoint configurator always did.
+            # Los teléfonos regeneran su clave de host al restablecer de fábrica y no hay
+            # lista de claves confiables contra la cual verificar: se aceptan claves desconocidas y se registra una
+            # advertencia (WarningPolicy), como siempre hizo el configurador de endpoints.
             ssh.set_missing_host_key_policy(paramiko.WarningPolicy())
             ssh.connect(self._ip, username=self._ssh_username, password=self._ssh_password, allow_agent=False,look_for_keys=False, timeout=15)
             stdin, stdout, stderr = ssh.exec_command('reboot')            
@@ -555,48 +555,48 @@ class Endpoint(BaseEndpoint):
     def _hashTableGrandstreamConfig(self):
         stdvars = self._prepareVarList()
         
-        # Remove 'http://' from begingging of string
+        # Quitar 'http://' del inicio de la cadena
         stdvars['phonesrv'] = stdvars['phonesrv'][7:]
         
         o = stdvars['server_ip'].split('.')
         vars = {
-            'P6767' :   '0', # Firmware Upgrade Via 0 - TFTP,  1 - HTTP, 2 - HTTPS
-            'P192'  :   stdvars['server_ip'], # Firmware Server Path
-            'P237'  :   stdvars['server_ip'], # Config Server Path
-            'P212'  :   '0',            # Firmware Upgrade. 0 - TFTP Upgrade,  1 - HTTP Upgrade.
-            'P290'  :   '{ x+ | *x+ | *x | *xx*x+ }', # (GXV3175 specific) Dialplan string
+            'P6767' :   '0', # Actualización de firmware vía 0 - TFTP,  1 - HTTP, 2 - HTTPS
+            'P192'  :   stdvars['server_ip'], # Ruta del servidor de firmware
+            'P237'  :   stdvars['server_ip'], # Ruta del servidor de configuración
+            'P212'  :   '0',            # Actualización de firmware. 0 - Actualización por TFTP,  1 - Actualización por HTTP.
+            'P290'  :   '{ x+ | *x+ | *x | *xx*x+ }', # (específico del GXV3175) Cadena de dialplan
 
-            'P30'   :   stdvars['server_ip'], # NTP server
+            'P30'   :   stdvars['server_ip'], # Servidor NTP
             'P64'   :   self._timeZone,
-            'P144'  :   '0',    # Allow DHCP 42 to override NTP server?
-            'P143'  :   '1',    # Allow DHCP to override timezone setting.
+            'P144'  :   '0',    # ¿Permitir que DHCP 42 reemplace el servidor NTP?
+            'P143'  :   '1',    # Permitir que DHCP reemplace el ajuste de zona horaria.
 
-            'P8'    :   '0',            # DHCP=0 o static=1
-            'P41': o[0], 'P42': o[1], 'P43': o[2], 'P44': o[3], # TFTP Server
+            'P8'    :   '0',            # DHCP=0 o estática=1
+            'P41': o[0], 'P42': o[1], 'P43': o[2], 'P44': o[3], # Servidor TFTP
             
-            'P330'  :   1,    # 0-Disable phonebook download 1-HTTP 2-TFTP 3-HTTPS
+            'P330'  :   1,    # 0-Deshabilitar la descarga de agenda 1-HTTP 2-TFTP 3-HTTPS
             'P331'  :   stdvars['phonesrv'],
-            'P332'  :   20,   # Minutes between XML phonebook fetches, or 0 to disable,
+            'P332'  :   20,   # Minutos entre descargas de la agenda XML, o 0 para deshabilitar,
             
-            'P1376' :   '1',  # Enable automatic attended transfer
+            'P1376' :   '1',  # Habilitar transferencia asistida automática
         
-            # TODO: inherit server language
-            'P1362' :   self._language, # Phone display language
+            # TODO: heredar el idioma del servidor
+            'P1362' :   self._language, # Idioma de la pantalla del teléfono
         }
         
-        # Do per-model variable adjustments
+        # Hacer ajustes de variables por modelo
         self._updateVarsByModel(stdvars, vars)
         
         if not self._dhcp:
             vars.update({
-                'P8'     :  '1',    # DHCP=0 o static=1
+                'P8'     :  '1',    # DHCP=0 o estática=1
             })
             if stdvars['static_ip'] != None:
-                # IP Address
+                # Dirección IP
                 o = stdvars['static_ip'].split('.')
                 vars.update({'P9':  o[0], 'P10': o[1], 'P11': o[2], 'P12': o[3],})
             if stdvars['static_mask'] != None:
-                # Subnet Mask
+                # Máscara de subred
                 o = stdvars['static_mask'].split('.')
                 vars.update({'P13': o[0], 'P14': o[1], 'P15': o[2], 'P16': o[3],})
             if stdvars['static_gateway'] != None:
@@ -604,17 +604,17 @@ class Endpoint(BaseEndpoint):
                 o = stdvars['static_gateway'].split('.')
                 vars.update({'P17': o[0], 'P18': o[1], 'P19': o[2], 'P20': o[3],})
             if stdvars['static_dns1'] != None:
-                # DNS Server 1
+                # Servidor DNS 1
                 o = stdvars['static_dns1'].split('.')
                 vars.update({'P21': o[0], 'P22': o[1], 'P23': o[2], 'P24': o[3],})
             if stdvars['static_dns2'] != None:
-                # IP Address
+                # Dirección IP
                 o = stdvars['static_dns2'].split('.')
                 vars.update({'P25': o[0], 'P26': o[1], 'P27': o[2], 'P28': o[3],})
         
         varmap = self._grandstreamvarmap()
 
-        # Blank out all variables prior to assignment
+        # Dejar en blanco todas las variables antes de asignarlas
         for i in range(0, min(len(varmap), stdvars['max_sip_accounts'])):
             vars[varmap[i]['enable']] = 0
             vars[varmap[i]['sipserver']] = stdvars['server_ip'] + ':' + str(stdvars['sip'][0].server_port)
@@ -627,8 +627,8 @@ class Endpoint(BaseEndpoint):
             vars[varmap[i]['authid']] = ''
             vars[varmap[i]['secret']] = ''
             vars[varmap[i]['autoanswercallinfo']] = 1
-            # A failover server left by a previous PBX was registered through
-            # the Issabel outbound proxy, failed and got the phone banned
+            # Un servidor de respaldo dejado por una PBX anterior se registró a través
+            # del proxy de salida de Issabel, falló y provocó el bloqueo del teléfono
             vars[varmap[i]['failoverserver']] = ''
         
         for i in range(0, min(len(varmap), len(stdvars['sip']))):
@@ -640,109 +640,109 @@ class Endpoint(BaseEndpoint):
             vars[varmap[i]['secret']] = stdvars['sip'][i].secret
         return vars
 
-    # Should override this method if the model for the new vendor requires
-    # additional variable modification.
+    # Se debe sobrescribir este método si el modelo del nuevo fabricante requiere
+    # modificaciones adicionales de variables.
     def _updateVarsByModel(self, stdvars, vars):
         if self._model in ('GXP280',):
-            vars.update({'P73' : '1'})  # Send DTMF. 8 - in audio, 1 - via RTP, 2 - via SIP INFO
+            vars.update({'P73' : '1'})  # Enviar DTMF. 8 - en audio, 1 - vía RTP, 2 - vía SIP INFO
 
         if self._model in ('GXP2160',):
-            # Set wallpaper
+            # Establecer el fondo de pantalla
             vars.update({'P2916' : '1'})
             vars.update({'P2917' : 'tftp://' + stdvars['server_ip'] + '/backgrounds/grandstream/gxp21xx.jpg'})
-            # Set Voicemail access number
+            # Establecer el número de acceso al buzón de voz
             vars.update({'P33' : '*97'})
 
         if self._model in ('GXP1610', 'GXP1615', 'GXP1620', 'GXP1625', 'GXP1628', 'GXP1630'):
-            # Set Voicemail access number
+            # Establecer el número de acceso al buzón de voz
             vars.update({'P33' : '*97'})
  
 
     def _grandstreamvarmap(self): 
         varmap = [
-            {'enable'               :   'P271', # Enable account
-             'accountname'          :   'P270', # Account Name
-             'sipserver'            :   'P47',  # SIP Server
-             'sipid'                :   'P35',  # SIP User ID
-             'authid'               :   'P36',  # Authenticate ID
-             'secret'               :   'P34',  # Authenticate password
-             'displayname'          :   'P3',   # Display Name (John Doe)
-             'outboundproxy'        :   'P48',  # Outbound Proxy
-             'autoanswercallinfo'   :   'P298', # Enable auto-answer by Call-Info
-             'failoverserver'       :   'P2312', # Failover SIP Server
+            {'enable'               :   'P271', # Habilitar cuenta
+             'accountname'          :   'P270', # Nombre de la cuenta
+             'sipserver'            :   'P47',  # Servidor SIP
+             'sipid'                :   'P35',  # ID de usuario SIP
+             'authid'               :   'P36',  # ID de autenticación
+             'secret'               :   'P34',  # Contraseña de autenticación
+             'displayname'          :   'P3',   # Nombre visible (John Doe)
+             'outboundproxy'        :   'P48',  # Proxy de salida
+             'autoanswercallinfo'   :   'P298', # Habilitar respuesta automática por Call-Info
+             'failoverserver'       :   'P2312', # Servidor SIP de respaldo
             },
-            {'enable'               :   'P401', # Enable account
-             'accountname'          :   'P417', # Account Name
-             'sipserver'            :   'P402', # SIP Server
-             'sipid'                :   'P404', # SIP User ID
-             'authid'               :   'P405', # Authenticate ID
-             'secret'               :   'P406', # Authenticate password
-             'displayname'          :   'P407', # Display Name (John Doe)
-             'outboundproxy'        :   'P403', # Outbound Proxy
-             'autoanswercallinfo'   :   'P438', # Enable auto-answer by Call-Info
-             'failoverserver'       :   'P2412', # Failover SIP Server
+            {'enable'               :   'P401', # Habilitar cuenta
+             'accountname'          :   'P417', # Nombre de la cuenta
+             'sipserver'            :   'P402', # Servidor SIP
+             'sipid'                :   'P404', # ID de usuario SIP
+             'authid'               :   'P405', # ID de autenticación
+             'secret'               :   'P406', # Contraseña de autenticación
+             'displayname'          :   'P407', # Nombre visible (John Doe)
+             'outboundproxy'        :   'P403', # Proxy de salida
+             'autoanswercallinfo'   :   'P438', # Habilitar respuesta automática por Call-Info
+             'failoverserver'       :   'P2412', # Servidor SIP de respaldo
             },
-            {'enable'               :   'P501', # Enable account
-             'accountname'          :   'P517', # Account Name
-             'sipserver'            :   'P502', # SIP Server
-             'sipid'                :   'P504', # SIP User ID
-             'authid'               :   'P505', # Authenticate ID
-             'secret'               :   'P506', # Authenticate password
-             'displayname'          :   'P507', # Display Name (John Doe)
-             'outboundproxy'        :   'P503',  # Outbound Proxy
-             'autoanswercallinfo'   :   'P538', # Enable auto-answer by Call-Info
-             'failoverserver'       :   'P2512', # Failover SIP Server
+            {'enable'               :   'P501', # Habilitar cuenta
+             'accountname'          :   'P517', # Nombre de la cuenta
+             'sipserver'            :   'P502', # Servidor SIP
+             'sipid'                :   'P504', # ID de usuario SIP
+             'authid'               :   'P505', # ID de autenticación
+             'secret'               :   'P506', # Contraseña de autenticación
+             'displayname'          :   'P507', # Nombre visible (John Doe)
+             'outboundproxy'        :   'P503',  # Proxy de salida
+             'autoanswercallinfo'   :   'P538', # Habilitar respuesta automática por Call-Info
+             'failoverserver'       :   'P2512', # Servidor SIP de respaldo
             },
-            {'enable'               :   'P601', # Enable account
-             'accountname'          :   'P617', # Account Name
-             'sipserver'            :   'P602', # SIP Server
-             'sipid'                :   'P604', # SIP User ID
-             'authid'               :   'P605', # Authenticate ID
-             'secret'               :   'P606', # Authenticate password
-             'displayname'          :   'P607', # Display Name (John Doe)
-             'outboundproxy'        :   'P603', # Outbound Proxy
-             'autoanswercallinfo'   :   'P638', # Enable auto-answer by Call-Info
-             'failoverserver'       :   'P2612', # Failover SIP Server
+            {'enable'               :   'P601', # Habilitar cuenta
+             'accountname'          :   'P617', # Nombre de la cuenta
+             'sipserver'            :   'P602', # Servidor SIP
+             'sipid'                :   'P604', # ID de usuario SIP
+             'authid'               :   'P605', # ID de autenticación
+             'secret'               :   'P606', # Contraseña de autenticación
+             'displayname'          :   'P607', # Nombre visible (John Doe)
+             'outboundproxy'        :   'P603', # Proxy de salida
+             'autoanswercallinfo'   :   'P638', # Habilitar respuesta automática por Call-Info
+             'failoverserver'       :   'P2612', # Servidor SIP de respaldo
             },
-            {'enable'               :   'P1701',# Enable account
-             'accountname'          :   'P1717',# Account Name
-             'sipserver'            :   'P1702',# SIP Server
-             'sipid'                :   'P1704',# SIP User ID
-             'authid'               :   'P1705',# Authenticate ID
-             'secret'               :   'P1706',# Authenticate password
-             'displayname'          :   'P1707',# Display Name (John Doe)
-             'outboundproxy'        :   'P1703',# Outbound Proxy
-             'autoanswercallinfo'   :   'P1738',# Enable auto-answer by Call-Info
-             'failoverserver'       :   'P2712', # Failover SIP Server
+            {'enable'               :   'P1701',# Habilitar cuenta
+             'accountname'          :   'P1717',# Nombre de la cuenta
+             'sipserver'            :   'P1702',# Servidor SIP
+             'sipid'                :   'P1704',# ID de usuario SIP
+             'authid'               :   'P1705',# ID de autenticación
+             'secret'               :   'P1706',# Contraseña de autenticación
+             'displayname'          :   'P1707',# Nombre visible (John Doe)
+             'outboundproxy'        :   'P1703',# Proxy de salida
+             'autoanswercallinfo'   :   'P1738',# Habilitar respuesta automática por Call-Info
+             'failoverserver'       :   'P2712', # Servidor SIP de respaldo
             },
-            {'enable'               :   'P1801',# Enable account
-             'accountname'          :   'P1817',# Account Name
-             'sipserver'            :   'P1802',# SIP Server
-             'sipid'                :   'P1804',# SIP User ID
-             'authid'               :   'P1805',# Authenticate ID
-             'secret'               :   'P1806',# Authenticate password
-             'displayname'          :   'P1807',# Display Name (John Doe)
-             'outboundproxy'        :   'P1803',# Outbound Proxy
-             'autoanswercallinfo'   :   'P1838',# Enable auto-answer by Call-Info
-             'failoverserver'       :   'P2812', # Failover SIP Server
+            {'enable'               :   'P1801',# Habilitar cuenta
+             'accountname'          :   'P1817',# Nombre de la cuenta
+             'sipserver'            :   'P1802',# Servidor SIP
+             'sipid'                :   'P1804',# ID de usuario SIP
+             'authid'               :   'P1805',# ID de autenticación
+             'secret'               :   'P1806',# Contraseña de autenticación
+             'displayname'          :   'P1807',# Nombre visible (John Doe)
+             'outboundproxy'        :   'P1803',# Proxy de salida
+             'autoanswercallinfo'   :   'P1838',# Habilitar respuesta automática por Call-Info
+             'failoverserver'       :   'P2812', # Servidor SIP de respaldo
             },
         ]
         
         return varmap
 
     def _encodeGrandstreamConfig(self, vars):
-        # Encode configuration variables. The gnkey must be the last item in
-        # order to prevent other variables from being followed by a null byte.
+        # Codificar las variables de configuración. La gnkey debe ser el último elemento
+        # para evitar que otras variables vayan seguidas de un byte nulo.
         payload = (urlencode(vars) + '&gnkey=0b82').encode('utf-8')
         if (len(payload) & 1) != 0:
             payload += b'\x00'
 
-        # Calculate block length in words, plus checksum
+        # Calcular la longitud del bloque en palabras, más la suma de verificación
         length = 8 + len(payload) // 2
         binmac = bytes.fromhex(self._mac.replace(':', '').lower())
 
-        # The checksum makes the sum of all 16-bit words of the block, the
-        # CRLFCRLF separator included, equal to 0 modulo 0x10000.
+        # La suma de verificación hace que la suma de todas las palabras de 16 bits del bloque, incluido el
+        # separador CRLFCRLF, sea igual a 0 módulo 0x10000.
         bindata = struct.pack('>LH6s', length, 0, binmac) + b'\x0d\x0a\x0d\x0a' + payload
         wordsize = len(bindata) // 2
         checksum = (0x10000 - (sum(struct.unpack('>' + str(wordsize) + 'H', bindata)) & 0xFFFF)) & 0xFFFF

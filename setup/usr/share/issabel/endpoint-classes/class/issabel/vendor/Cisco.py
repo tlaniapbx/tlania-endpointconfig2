@@ -35,8 +35,8 @@ from issabel.BaseEndpoint import BaseEndpoint
 from issabel.telnetclient import TelnetClient
 from issabel.vendor import _webclient
 
-# Factory default telnet password of Cisco 79xx SIP firmware. Used only when
-# the endpoint has no telnet_password configured.
+# Contraseña telnet de fábrica del firmware SIP de Cisco 79xx. Se usa solo cuando
+# el endpoint no tiene telnet_password configurada.
 CISCO_DEFAULT_TELNET_PASSWORD = 'cisco'
 
 
@@ -55,7 +55,7 @@ class Endpoint(BaseEndpoint):
                 'server IP %s - this endpoint might not work correctly.') %
                 (Endpoint._global_serverip, sIP, sServerIP))
 
-    # TODO: might be possible to derive model from MAC range, requires database change
+    # TODO: podría ser posible derivar el modelo del rango de MAC, requiere un cambio en la base de datos
 
 
     def setExtraParameters(self, param):
@@ -88,7 +88,7 @@ class Endpoint(BaseEndpoint):
         try:
             telnet.open(self._ip, timeout=10)
 
-            # Attempt login with the configured password, or the factory default
+            # Intentar el inicio de sesión con la contraseña configurada, o la de fábrica
             password = self._telnet_password
             if password is None:
                 password = CISCO_DEFAULT_TELNET_PASSWORD
@@ -123,7 +123,7 @@ class Endpoint(BaseEndpoint):
             response = _webclient.urlopen('http://' + self._ip + '/')
             htmlbody = _webclient.read_text(response)
 
-            # Search for the text that contains the Cisco phone model
+            # Buscar el texto que contiene el modelo del teléfono Cisco
             model_match = re.search(r'IP Phone CP-(\w+)', htmlbody, re.IGNORECASE)
 
             if model_match:
@@ -181,12 +181,12 @@ class Endpoint(BaseEndpoint):
         sip notify cisco-check-cfg {$EXTENSION}. Verified with Cisco 7960.
         '''
         try:
-            # Check that there is at least one account to configure
+            # Verificar que haya al menos una cuenta para configurar
             if not self._accounts:
                 raise ValueError('Endpoint %s@%s has no accounts to configure' %
                     (self._vendorname, self._ip))
 
-            # Need to calculate UPPERCASE version of MAC address without colons
+            # Es necesario calcular la versión en MAYÚSCULAS de la dirección MAC sin dos puntos
             uppercase_mac = self._mac.replace(':', '').upper()
             config_file_name ='SEP' + uppercase_mac + '.cnf.xml'
             config_file_template = 'Cisco_local_SEP.tpl'
@@ -198,9 +198,9 @@ class Endpoint(BaseEndpoint):
             config_file_path = self._tftpdir + '/' + config_file_name
 
             vars = self._prepareVarList()
-            # The SEP template reads time_zone; timeZone is kept for custom
-            # templates written against the old name. The SIP port is the
-            # PJSIP bind port read for the account (5060 when unknown).
+            # La plantilla SEP lee time_zone; timeZone se conserva para plantillas
+            # personalizadas escritas con el nombre antiguo. El puerto SIP es el
+            # puerto de enlace PJSIP leído para la cuenta (5060 cuando se desconoce).
             vars.update({
                 'timeZone'      :   self._timeZone,
                 'time_zone'     :   self._timeZone,
@@ -210,7 +210,7 @@ class Endpoint(BaseEndpoint):
 
             self._writeTemplate(config_file_template, vars, config_file_path)
 
-            # Must execute cisco-check-cfg with extension, not IP
+            # Se debe ejecutar cisco-check-cfg con la extensión, no con la IP
             if self._hasRegisteredExtension():
                 self._amireboot('cisco-check-cfg')
             elif self._telnet_password != None and not self._rebootbytelnet():
@@ -229,10 +229,10 @@ class Endpoint(BaseEndpoint):
         return False
 
     def _is_xml_incompatible(self):
-        # Implement logic to determine if the model is XML incompatible
-        # For example, check the model name or model number
-        # Return True for Cisco models that are XML incompatible, False otherwise
-        # For demonstration purposes, assuming models 7960 and 7940 are XML incompatible
+        # Implementar la lógica para determinar si el modelo es incompatible con XML
+        # Por ejemplo, verificar el nombre o el número del modelo
+        # Devolver True para los modelos Cisco incompatibles con XML, False en caso contrario
+        # Con fines de demostración, se asume que los modelos 7960 y 7940 son incompatibles con XML
         # return self._model in ['7960', '7940']
         return False 
 
@@ -251,13 +251,13 @@ class Endpoint(BaseEndpoint):
             return False
 
         try:
-            # Attempt login with default credentials
+            # Intentar el inicio de sesión con las credenciales por defecto
             telnet.read_until('Password :', 10)
             if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
             
             idx, m, text = telnet.expect([r'Password :', r'> '], 10)
             if idx == 0:
-                # Login failed
+                # Falló el inicio de sesión
                 telnet.close()
                 logging.error('Endpoint %s@%s detected ACCESS DENIED on telnet connect' %
                               (self._vendorname, self._ip))

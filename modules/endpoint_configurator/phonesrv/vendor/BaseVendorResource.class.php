@@ -35,8 +35,8 @@ class BaseVendorResource
     protected $_db;
     protected $_baseurl;
 
-    /* TRUE when the request used the shared GLOBAL token: no endpoint and no
-     * user identity, only the internal extension directory. */
+    /* TRUE cuando la petición usó el token GLOBAL compartido: sin identidad de endpoint ni
+     * de usuario, solo el directorio de extensiones internas. */
     protected $_globalScope = FALSE;
 
     function __construct($db, $baseurl)
@@ -55,7 +55,7 @@ class BaseVendorResource
         return $this->_globalScope;
     }
 
-    /* Address books available to this request. */
+    /* Libretas de direcciones disponibles para esta petición. */
     protected function addressBookAllowed($addressBookType)
     {
         if ($this->_globalScope) return ($addressBookType === 'internal');
@@ -76,10 +76,10 @@ class BaseVendorResource
      */
     protected function obtenerUsuarioIssabel($id_endpoint)
     {
-        // The GLOBAL token never maps to a user (and its private contacts)
+        // El token GLOBAL nunca se asigna a un usuario (ni a sus contactos privados)
         if ($this->_globalScope || is_null($id_endpoint)) return NULL;
         if (substr((string)$id_endpoint, 0, 5) == 'exten') {
-             // for passing exten/pass credentials outside provisioned phones
+             // para pasar credenciales exten/pass fuera de los teléfonos aprovisionados
              $accounts=array(substr($id_endpoint,5));
         } else {
             // Lista de cuentas del endpoint, por orden de prioridad
@@ -170,7 +170,7 @@ class BaseVendorResource
             $result['fc'] = 'DBERROR';
             $result['fm'] = 'Database operation failed';
             $result['fd'] = 'Unable to read data from '.$addressBookType.' phonebook';
-            // The DB error goes to the server log, never to the phone
+            // El error de DB va al log del servidor, nunca al teléfono
             error_log('endpointconfig phonesrv: unable to read '.$addressBookType.' phonebook: '.
                 (isset($addressBook->_DB->errMsg) ? $addressBook->_DB->errMsg : ''));
             $result['contacts'] = NULL;
@@ -251,7 +251,7 @@ class BaseVendorResource
     {
         $sMensaje = '';
         if (!$this->cargarSimplePie()) {
-            // php-simplepie is optional (not packaged for EL10): degrade with a notice
+            // php-simplepie es opcional (no empaquetado para EL10): degradar con un aviso
             $sMensaje = _tr('RSS feeds are not available: SimplePie is not installed');
             return FALSE;
         }
@@ -289,7 +289,7 @@ class BaseVendorResource
         return $infoRSS;
     }
 
-    /* Loads SimplePie (php-simplepie) when installed; FALSE when missing. */
+    /* Carga SimplePie (php-simplepie) cuando está instalado; FALSE cuando falta. */
     protected function cargarSimplePie()
     {
         if (class_exists('SimplePie', FALSE)) return TRUE;
@@ -302,7 +302,7 @@ class BaseVendorResource
         return class_exists('SimplePie', FALSE);
     }
 
-    /* Private RSS cache directory of the web server user, or NULL. */
+    /* Directorio privado de caché RSS del usuario del servidor web, o NULL. */
     protected function directorioCacheRSS()
     {
         $dir = rtrim(sys_get_temp_dir(), '/').'/issabel-endpointconfig-rss';

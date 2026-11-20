@@ -45,8 +45,8 @@ ENDPOINT_DIR = '/usr/share/issabel/endpoint-classes'
 ENDPOINT_CUSTOM_DIR = '/usr/local/share/issabel/endpoint-classes'
 TFTP_DIR = '/tftpboot'
 
-# chan_sip sip_notify.conf event names used by the vendor classes, mapped to
-# the Event header sent through AMI PJSIPNotify. Same map as issabelPBX
+# nombres de evento de sip_notify.conf de chan_sip usados por las clases de fabricante, asignados a
+# la cabecera Event enviada mediante AMI PJSIPNotify. El mismo mapa que issabelPBX
 # (restart/functions.inc.php sip_notify()).
 PJSIP_NOTIFY_EVENTS = {
     'aastra-check-cfg'      : 'check-sync',
@@ -57,8 +57,8 @@ PJSIP_NOTIFY_EVENTS = {
     'reboot-yealink'        : 'check-sync;reboot=true',
 }
 
-# Account techs reached through PJSIP. Asterisk 22/24 has no chan_sip, so
-# legacy 'sip' rows are handled as PJSIP endpoints of the same name.
+# Tecnologías de cuenta alcanzadas mediante PJSIP. Asterisk 22/24 no tiene chan_sip, por lo que
+# las filas 'sip' heredadas se manejan como endpoints PJSIP del mismo nombre.
 SIP_TECHS = ('sip', 'pjsip')
 
 def generateAuthToken():
@@ -316,7 +316,7 @@ class BaseEndpoint(object):
             dbconn = self._dbpool.get()
             sth = dbconn.cursor()
     
-            # Query the model ID for the identified model
+            # Consultar el ID de modelo del modelo identificado
             sth.execute('SELECT id FROM manufacturer WHERE name = %s', (sVendor,))
             row = sth.fetchone()
             if row != None:
@@ -340,7 +340,7 @@ class BaseEndpoint(object):
             dbconn = self._dbpool.get()
             sth = dbconn.cursor()
     
-            # Query the model ID for the identified model
+            # Consultar el ID de modelo del modelo identificado
             sth.execute(
                 'SELECT model.id FROM model, manufacturer '\
                 'WHERE model.id_manufacturer = manufacturer.id '\
@@ -408,7 +408,7 @@ class BaseEndpoint(object):
             if account.tech == 'sip' or account.tech == 'pjsip':
                 vars['sip'].append(account)
         
-        # Save the auth hash NOW in order to have it available for HTTP requests
+        # Guardar el hash de autenticación AHORA para tenerlo disponible en las peticiones HTTP
         dbconn = None
         try:
             dbconn = self._dbpool.get()
@@ -481,7 +481,7 @@ class BaseEndpoint(object):
     @staticmethod
     def _fetchTemplate(sTemplate, vars):
         tmpl = tempita.Template.from_filename(ENDPOINT_DIR + '/tpl/' + sTemplate, encoding='utf-8')
-        # Check for custom DIR
+        # Verificar si hay un directorio DIR personalizado
         if isfile (ENDPOINT_CUSTOM_DIR + '/tpl/' + sTemplate):
             tmpl = tempita.Template.from_filename(ENDPOINT_CUSTOM_DIR + '/tpl/' + sTemplate, encoding='utf-8')
         return tmpl.substitute(vars)
@@ -495,24 +495,24 @@ class BaseEndpoint(object):
         '''Write content (str, encoded as UTF-8, or bytes) to filepath'''
         if isinstance(content, str):
             content = content.encode('utf-8')
-        # Unlink before overwrite to cope with Backup/Restore restoring as root
+        # Eliminar antes de sobrescribir para manejar la restauración de Backup/Restore como root
         try:
             os.unlink(filepath)
         except OSError as e:
-            # swallow "no such file", re-raise anything else
+            # ignorar "no such file", volver a lanzar cualquier otro error
             if e.errno != errno.ENOENT: raise e
         with open(filepath, 'wb') as f:
             f.write(content)
 
     @staticmethod
     def deleteGlobalContent(serveriplist, amipool, endpoints):
-        # The default implementation does nothing
+        # La implementación por defecto no hace nada
         return True
 
     def deleteContent(self):
-        # The default implementation deletes all files under the TFTP directory
-        # with a name containing a lowercase or uppercase MAC address that 
-        # matches the one assigned for the endpoint
+        # La implementación por defecto elimina todos los archivos del directorio TFTP
+        # con un nombre que contenga una dirección MAC en minúsculas o mayúsculas que 
+        # coincida con la asignada al endpoint
         if self._mac is None:
             self._unregister()
             return
@@ -522,7 +522,7 @@ class BaseEndpoint(object):
             if (lcasemac in filename) or (ucasemac in filename):
                 os.unlink(TFTP_DIR + '/' + filename)
         
-        # Unregister accounts
+        # Anular el registro de las cuentas
         self._unregister()
  
     @staticmethod

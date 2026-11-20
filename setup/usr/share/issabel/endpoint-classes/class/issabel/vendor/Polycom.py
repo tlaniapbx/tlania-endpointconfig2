@@ -43,7 +43,7 @@ class Endpoint(BaseEndpoint):
                 'server IP %s - this endpoint might not work correctly.') %
                 (Endpoint._global_serverip, sIP, sServerIP))
 
-    # FIXME: currently no known way to probe phone model remotely
+    # FIXME: actualmente no se conoce una forma de sondear el modelo del teléfono de forma remota
 
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
@@ -55,11 +55,11 @@ class Endpoint(BaseEndpoint):
         '''
         for sDir in ('/polycom/logs', '/polycom/overrides', '/polycom/contacts'):
             try:
-                # Not world-writable (S6): the phone writes only into the log and
-                # override files pre-created below with mode 0o666.
+                # Sin permiso de escritura para todos (S6): el teléfono escribe solo en los archivos de registro y
+                # de override creados previamente más abajo con modo 0o666.
                 os.makedirs(issabel.BaseEndpoint.TFTP_DIR + sDir, 0o775)
             except OSError as e:
-                # swallow "already exists", re-raise anything else
+                # ignorar "already exists", volver a lanzar cualquier otro error
                 if e.errno != errno.EEXIST: 
                     logging.error('Failed to create directory for Polycom - %s' % (str(e),))
                     return False
@@ -92,16 +92,16 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify polycom-check-cfg {$IP}. Verified with IP 330.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         mac = self._mac.replace(':', '').lower()
         
-        # Write out configuration files
+        # Escribir los archivos de configuración
         sConfigFile = mac + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = {
@@ -137,7 +137,7 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Create useful logfiles in standard directories
+        # Crear archivos de registro útiles en los directorios estándar
         for logpath in (
             '/polycom/overrides/' + mac + '-phone.cfg',
             '/polycom/logs/' + mac + '-boot.log',

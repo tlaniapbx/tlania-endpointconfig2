@@ -7,7 +7,7 @@ phone HTTP interfaces are replaced by in-process fakes. Missing EL10 packages
 on a development host.
 '''
 import sys
-sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
 
 import glob
 import importlib
@@ -173,7 +173,7 @@ class VendorImportTest(unittest.TestCase):
                     self.assertNotRegex(source, r'\b%s\.[A-Za-z_]' % mod)
 
     def test_vendor_loader_resolves_dashed_manufacturer(self):
-        # issabel-endpointconfig strips '-' from the manufacturer name
+        # issabel-endpointconfig quita '-' del nombre del fabricante
         module = load_vendor('LG-ERICSSON'.replace('-', ''))
         self.assertTrue(hasattr(module, 'Endpoint'))
 
@@ -195,8 +195,8 @@ class DigiumUnsupportedTest(unittest.TestCase):
     def test_digium_class_no_longer_touches_chan_sip_or_dpma(self):
         with open(os.path.join(VENDOR_DIR, 'Digium.py'), encoding='utf-8') as f:
             source = f.read()
-        # No file writes and no AMI commands (module reload chan_sip.so,
-        # digium_phones reconfigure) are left in the class
+        # Sin escrituras de archivos ni comandos AMI (module reload chan_sip.so,
+        # digium_phones reconfigure) en la clase
         for needle in ('open(', '.command(', '.action(', 'amipool.get'):
             self.assertNotIn(needle, source)
 
@@ -208,8 +208,8 @@ def grandstream_words_sum(blob):
 class GrandstreamEncodingTest(unittest.TestCase):
     def test_binary_config_checksum_and_layout(self):
         ep = make_endpoint('Grandstream', model='GXP2160', accounts=[make_account(101)])
-        for vars in ({'P47': '192.0.2.1', 'P35': '101'},            # odd payload length
-                     {'P47': '192.0.2.1', 'P35': '1010'}):          # even payload length
+        for vars in ({'P47': '192.0.2.1', 'P35': '101'},            # longitud de carga impar
+                     {'P47': '192.0.2.1', 'P35': '1010'}):          # longitud de carga par
             blob = ep._encodeGrandstreamConfig(dict(vars))
             self.assertIsInstance(blob, bytes)
             self.assertEqual(len(blob) % 2, 0)

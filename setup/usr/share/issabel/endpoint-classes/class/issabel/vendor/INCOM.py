@@ -100,24 +100,24 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to POST to /s_reboot.htm while
         authenticated.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
         try:
-            # Login into interface
+            # Iniciar sesión en la interfaz
             response = _webclient.urlopen('http://' + self._ip + ':8080/s_login.htm',
                 urlencode({'id' : self._http_username, 'password' : self._http_password}))
             body = response.read()
 
-            # The body is JSON but Content-Type is set to text/plain
+            # El cuerpo es JSON pero el Content-Type es text/plain
             response = _webclient.urlopen('http://' + self._ip + ':8080/xpdb.uds?mode=list&db=config')
             body = _webclient.read_text(response)
             jsonvars = json.loads(body)
 
-            # Use the JSON map to find out values for sid and eid
+            # Usar el mapa JSON para averiguar los valores de sid y eid
             varmap = {
                 'USER ACCOUNT': {
                     'Displayname'   : None,
@@ -132,9 +132,9 @@ class Endpoint(BaseEndpoint):
                 },
             }
 
-            # The ICW-1000 has up to 12 network configurations, labeled NETWORK1 to
-            # NETWORK12. The one that should be configured is the one that contains
-            # the current IP being used to access the device.
+            # El ICW-1000 tiene hasta 12 configuraciones de red, etiquetadas de NETWORK1 a
+            # NETWORK12. La que debe configurarse es la que contiene
+            # la IP actual usada para acceder al dispositivo.
             for i in range(1,13):
                 k_sid = 'NETWORK' + str(i)
                 varmap[k_sid] = {
@@ -183,13 +183,13 @@ class Endpoint(BaseEndpoint):
             postvar_count = 7
             postvars.update({'cnt': postvar_count})
 
-            # Send updated variables
+            # Enviar las variables actualizadas
             response = _webclient.urlopen('http://' + self._ip + ':8080/xpdb.uds',
                 urlencode(postvars))
             body = response.read()
 
-            # Apparently the ICW-1000 does not support setting the phone account
-            # and the network settings in a single request
+            # Al parecer el ICW-1000 no admite establecer la cuenta del teléfono
+            # y los ajustes de red en una sola petición
             if current_network != None:
                 postvars = {'mode': 'change', 'db': 'config'}
                 postvars.update(self._createPOSTVar(varmap, 0, current_network, 'Enable DHCP', vars['enable_dhcp']))
@@ -202,7 +202,7 @@ class Endpoint(BaseEndpoint):
                     postvars.update(self._createPOSTVar(varmap, 5, current_network, 'DNS1', vars['static_dns2']))
                     postvar_count += 5
                 postvars.update({'cnt': postvar_count})
-                # Send updated variables
+                # Enviar las variables actualizadas
                 response = _webclient.urlopen('http://' + self._ip + ':8080/xpdb.uds',
                     urlencode(postvars))
                 body = response.read()

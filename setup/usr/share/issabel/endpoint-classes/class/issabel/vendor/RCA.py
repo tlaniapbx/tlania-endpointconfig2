@@ -53,7 +53,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
             response = _webclient.urlopen('http://' + self._ip + '/console/start')
             htmlbody = _webclient.read_text(response)
             if response.code == 200:
-                # RCA IP150 (Glass.GB.2.0/4085) Settings
+                # Ajustes del RCA IP150 (Glass.GB.2.0/4085)
                 m = re.search(r'RCA (\w+)', htmlbody)
                 if m != None: sModel = m.group(1)
         except _webclient.HTTPError as e:
@@ -87,17 +87,17 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
         configuration restore through another post. This applies the changes
         immediately.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = 'voip-' + (self._mac.replace(':', '').lower()) + '.xml'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         
-        # Save the XML content for POST, write to TFTP directory
+        # Guardar el contenido XML para el POST, escribir en el directorio TFTP
         xmlcontent = self._buildXMLConfig()
         try:
             self._writeContent(sConfigPath, xmlcontent)
@@ -106,7 +106,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
         
-        # Send XML configuration to phone by HTTP
+        # Enviar la configuración XML al teléfono por HTTP
         if not self._sendPhoneConfiguration(xmlcontent):
             return False
         
@@ -117,16 +117,16 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
     def _buildXMLConfig(self):
         stdvars = self._prepareVarList()
         
-        # Build the DOM from scratch.
+        # Construir el DOM desde cero.
         dom = xml.dom.minidom.parseString('<configuration/>')
         xml_system = dom.createElement('system')
         
-        # The following values are left empty
+        # Los siguientes valores se dejan vacíos
         for s in ('address1', 'address2', 'address3', 'city', 'state', 'zip',\
                   'country', 'company', 'appStoreUserName'):
             self._addSetting(dom, xml_system, s, '')
         
-        # Set endpoint-wide settings
+        # Establecer los ajustes de todo el endpoint
         self._addSetting(dom, xml_system, 'dhcp_option_protocol', 'TFTP')
         if self._dhcp:
             self._addSetting(dom, xml_system, 'dhcp', 'T')
@@ -144,7 +144,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
         dom.documentElement.appendChild(xml_system)
 
         
-        # Set endpoint settings
+        # Establecer los ajustes del endpoint
         xml_voip = dom.createElement('voip')
         for account in stdvars['sip']:
             xml_line = dom.createElement('line')
@@ -171,7 +171,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
 
     def _sendPhoneConfiguration(self, xmlcontent):
         try:
-            # Login into interface
+            # Iniciar sesión en la interfaz
             opener = _webclient.cookie_opener()
             response = opener.open('http://' + self._ip + '/console/j_security_check',
                 urlencode({
@@ -185,7 +185,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                     (self._vendorname, self._ip))
                 return False
             
-            # Build a custom request with form data
+            # Construir una petición personalizada con datos de formulario
             boundary = '------------------ENDPOINTCONFIG'
             postdata = _webclient.multipart_body(boundary, [
                 (['Content-Disposition: form-data; name="COMMAND"'], 'RX'),
@@ -196,7 +196,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
             filerequest = _webclient.Request(
                 'http://' + self._ip + '/console/configuration',
                 postdata, {'Content-Type': 'multipart/form-data; boundary=' + boundary})
-            # The phone configuration restore is known to hang for 25-30 seconds
+            # Se sabe que la restauración de la configuración del teléfono se cuelga durante 25-30 segundos
             response = opener.open(filerequest, timeout=40)
             body = _webclient.read_text(response)
                 
@@ -205,7 +205,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                     (self._vendorname, self._ip))
                 return False
             
-            # Attempt to set just the provisioning server
+            # Intentar establecer solo el servidor de aprovisionamiento
             response = opener.open('http://' + self._ip + '/console/general',
                 urlencode({
                     'COMMAND' : 'AP',
@@ -214,11 +214,11 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                 }))
             body = _webclient.read_text(response)
             
-            # Since the web interface will NOT immediately apply the network
-            # changes, we need to go raw and ssh into the phone. Additionally,
-            # if we are changing the network setting from DHCP to static or 
-            # viceversa, we expect the SSH connection to be disconnected in the
-            # middle of the update. A timeout of 5 seconds should do it.
+            # Dado que la interfaz web NO aplica de inmediato los cambios
+            # de red, necesitamos ir en bruto y entrar por ssh al teléfono. Además,
+            # si estamos cambiando el ajuste de red de DHCP a estática o 
+            # viceversa, esperamos que la conexión SSH se desconecte a
+            # mitad de la actualización. Un timeout de 5 segundos debería bastar.
             if self._dhcp:
                 command = '/root/dhcp-configure.sh'
             else:
@@ -228,9 +228,9 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
                 command = '/root/staticip-configure.sh %s %s %s %s %s' %\
                     (self._static_ip, self._static_mask, self._static_gw, self._static_dns1, dns2)
             ssh = paramiko.SSHClient()
-            # Phones regenerate their host key on factory reset and there is no
-            # trusted key list to check against: accept unknown keys, logging a
-            # warning (WarningPolicy), as the endpoint configurator always did.
+            # Los teléfonos regeneran su clave de host al restablecer de fábrica y no hay
+            # lista de claves confiables contra la cual verificar: se aceptan claves desconocidas y se registra una
+            # advertencia (WarningPolicy), como siempre hizo el configurador de endpoints.
             ssh.set_missing_host_key_policy(paramiko.WarningPolicy())
             ssh.connect(self._ip, username=self._ssh_username, password=self._ssh_password, timeout=5)
             stdin, stdout, stderr = ssh.exec_command(command)
@@ -261,20 +261,20 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
             return False
 
     def _updateLocalConfig_IP160s(self):
-        # This phone configuration is verbose on the network. 
+        # La configuración de este teléfono es verbosa en la red. 
         
-        # Not because it requires Digest authentication...
-        # ...but because nowhere in sight is a way to send the entire 
-        # configuration at once, such as a configuration file. Therefore
-        # the following code needs to send each bit of configuration, on a
-        # separate request:
+        # No porque requiera autenticación Digest...
+        # ...sino porque no hay manera de enviar toda la 
+        # configuración de una vez, como un archivo de configuración. Por lo tanto
+        # el siguiente código necesita enviar cada parte de la configuración en una
+        # petición separada:
         
-        # Delete each of the existing account configurations, one by one:
+        # Eliminar cada una de las configuraciones de cuenta existentes, una por una:
         for idx in range(self._max_sip_accounts, -1, -1):
             if not self._doAuthGet('/cgi-bin/cgiwebgen.cgi?PageId=5&account_id=%d' % (idx,)):
                 return False
         
-        # Now, send the new account configurations again, one by one:
+        # Ahora, enviar de nuevo las nuevas configuraciones de cuenta, una por una:
         stdvars = self._prepareVarList()
         postvars = [
             ('PageId', '55'),
@@ -351,7 +351,7 @@ class Endpoint(issabel.vendor.Escene.Endpoint):
             if not self._doAuthPostIP160s('/cgi-bin/cgiwebgen.cgi', postvars):
                 return False
         
-        # Send the network configuration LAST
+        # Enviar la configuración de red AL FINAL
         if self._dhcp:
             postvars = [
                 ('PageId', '54'),

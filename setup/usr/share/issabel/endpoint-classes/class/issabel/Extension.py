@@ -27,7 +27,7 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
 
-# Asterisk 22/24 has no chan_sip: 'sip' and 'pjsip' accounts are both PJSIP.
+# Asterisk 22/24 no tiene chan_sip: las cuentas 'sip' y 'pjsip' son ambas PJSIP.
 SIP_TECHS = ('sip', 'pjsip')
 
 class Extension:
@@ -43,7 +43,7 @@ class Extension:
         self.secret = None
         self.description = None
         
-        # This will be overwritten with value from database
+        # Esto se sobrescribirá con el valor de la base de datos
         self.account = exten
 
         sth = dbconn.cursor()
@@ -58,8 +58,8 @@ class Extension:
         elif self.tech != row[0] and not (self.tech in SIP_TECHS and row[0] in SIP_TECHS):
             logging.warning('Extension %s requested as %s but shows up in freepbx as %s' % (exten, tech, row[0]))
         else:
-            # Legacy 'sip' rows of a PJSIP device take the device tech, so
-            # registration matching (PJSIP contacts) finds them.
+            # Las filas 'sip' heredadas de un dispositivo PJSIP toman la tecnología del dispositivo, de modo que
+            # la coincidencia de registro (contactos PJSIP) las encuentre.
             self.tech = tech = row[0]
             techmap = {'sip' : 'sip', 'iax2' : 'iax', 'pjsip' : 'sip'}
             self.description = row[1]
@@ -69,8 +69,8 @@ class Extension:
             for row in sth.fetchall():
                 setattr(self, row[0], row[1])
 
-        # Set port from {tech}settings table. Asterisk 22/24 has no chan_sip:
-        # 'sip' rows are PJSIP endpoints and use the PJSIP bind port.
+        # Establecer el puerto desde la tabla {tech}settings. Asterisk 22/24 no tiene chan_sip:
+        # las filas 'sip' son endpoints PJSIP y usan el puerto de enlace de PJSIP.
         if tech in ('sip', 'pjsip'):
             self.server_port = self._readSetting(sth, 'pjsipsettings', '5060')
         elif tech == 'iax2':
@@ -92,7 +92,7 @@ class Extension:
                         " WHERE keyword = 'bindport' LIMIT 1")
             row = sth.fetchone()
         except Exception as e:
-            # table missing (settings module not installed): channel default
+            # tabla ausente (módulo settings no instalado): canal por defecto
             logging.warning('Cannot read asterisk.%s bindport (%s), using %s' % (table, e, default))
             return default
         if row is None or row[0] is None or str(row[0]).strip() == '':

@@ -4,7 +4,7 @@ Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 MySQLdb, tempita and AMI are replaced by in-process fakes.
 '''
 import sys
-sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
 
 import http.server
 import logging

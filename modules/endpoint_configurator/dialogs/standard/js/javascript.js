@@ -2,7 +2,7 @@ endpointConfigDlgInit['standard'] = function() {
 	App.EndpointconfigStandardView = JQ.Tabs.extend({
 	});
 	App.EndpointconfigStandardController = Ember.ObjectController.extend({
-		// Network configuration
+		// Configuración de red
 		isDHCP: function() {
 			var dhcp = this.get('details.dhcp');
 			return (dhcp != null) ? dhcp : false;
@@ -22,12 +22,12 @@ endpointConfigDlgInit['standard'] = function() {
 	App.NetworkTypeView = JQ.ButtonSet.extend({
 		init: function() {
 			this._super();
-			/* Force dhcp to be requested as null so change to defined value is
-			 * noted in observer. */
+			/* Forzar que dhcp se solicite como null para que el cambio a un valor definido sea
+			 * notado en el observer. */
 			this.get('controller.model.details.dhcp');
 		},
 		reapply: function() {
-			// Required to apply the changes after property is updated
+			// Necesario para aplicar los cambios después de que se actualiza la propiedad
 			Ember.run.scheduleOnce('afterRender', this, function() {
 				this.refreshButtons();
 			});
@@ -398,14 +398,14 @@ endpointConfigDlgInit['standard'] = function() {
 		getjson: function () {
 			var j = {};
 			
-			// Copy standard scalar properties
+			// Copiar las propiedades escalares estándar
 			for (var i = 0; i < this.stdprops.length; i++) {
 				var k = this.stdprops[i];
 				j[k] = this.get(k);
 			}
 			j['endpoint_properties'] = this.get('endpoint_properties');
 			
-			// Copy account properties information
+			// Copiar la información de las propiedades de las cuentas
 			j['endpoint_account'] = [];
 			for (var i = 0; i < this.endpoint_account.length; i++) {
 				j['endpoint_account'].addObject({

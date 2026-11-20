@@ -67,7 +67,7 @@ class Endpoint(BaseEndpoint):
         sModel = None
 
         try:
-            # Attempt login with default credentials
+            # Intentar el inicio de sesión con las credenciales por defecto
             telnet.read_until('login: ', 10)
             telnet.write('root\r\n') # Username
             telnet.read_until('Password: ', 10)
@@ -75,7 +75,7 @@ class Endpoint(BaseEndpoint):
             
             idx, m, text = telnet.expect([r'login: ', r'\# '], 10)
             if idx == 0:
-                # Login failed
+                # Falló el inicio de sesión
                 telnet.close()
                 return
             telnet.write('cat /mnt/system/PhoneType\r\n')
@@ -90,8 +90,8 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
         
-        # If the model was not identified, this might be a RCA phone with the
-        # Escene MAC prefix
+        # Si no se identificó el modelo, podría ser un teléfono RCA con el
+        # prefijo MAC de Escene
         if sModel == None:
             http_username = 'root'
             http_password = 'root'
@@ -131,14 +131,14 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify reboot-yealink {$IP}. Verified with Escene ES620.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
-        # Generate main configuration file
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
+        # Generar el archivo de configuración principal
         sConfigFile = (self._mac.replace(':', '').lower()) + '.xml'
         if not self._replaceXMLConfigVariables(templatepath, sConfigFile):
             return False
@@ -158,14 +158,14 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Attempt to login into admin telnet
+        # Intentar iniciar sesión en el telnet de administración
         try:
             telnet.read_until('login:', 10)
             if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             telnet.read_until('Password:', 10)
             if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
-            # Wait for either prompt or login prompt
+            # Esperar el prompt o el prompt de inicio de sesión
             idx, m, text = telnet.expect([r'login:', r'# '], 10)
             if idx == 0:
                 telnet.close()
@@ -173,7 +173,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip))
                 return False
             else:
-                # Write all of the commands
+                # Escribir todos los comandos
                 telnetQueue = [
                     'cd /mnt/sip',
                     'tftp -g ' + self._serverip + ' -r ' + sConfigFile,
@@ -191,7 +191,7 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('reboot-yealink')
         self._unregister()
         self._setConfigured()
@@ -200,7 +200,7 @@ class Endpoint(BaseEndpoint):
     def _replaceXMLConfigVariables(self, templatepath, sConfigFile):
         sConfigPath = self._tftpdir + '/' + sConfigFile
         
-        # Load DOM and substitute the relevant variables
+        # Cargar el DOM y sustituir las variables pertinentes
         dom = parse(templatepath)
         for network in dom.getElementsByTagName('network'):
             network.setAttribute('NetConfigType', '2')
@@ -222,7 +222,7 @@ class Endpoint(BaseEndpoint):
             nat.setAttribute('PCPortMode', str(1 - int(self._bridge)))
         for privision in dom.getElementsByTagName('privision'): # (sic)
             privision.setAttribute('Firmware', 'TFTP://' + self._serverip)
-        # This assumes all of the accounts to configure are SIP
+        # Esto asume que todas las cuentas a configurar son SIP
         for sipUser in dom.getElementsByTagName('sipUser'):
             idx = int(sipUser.getAttribute('id'))
             sipUser.setAttribute('EnableAccount', '0')
@@ -255,7 +255,7 @@ class Endpoint(BaseEndpoint):
     def _replaceXMLExternVariables(self, templatepath, sConfigFile):
         sConfigPath = self._tftpdir + '/' + sConfigFile
         
-        # Load DOM and substitute the relevant variables
+        # Cargar el DOM y sustituir las variables pertinentes
         dom = parse(templatepath)
         for programbutton in dom.getElementsByTagName('Programbutton'):
             idx = int(programbutton.getAttribute('id'))

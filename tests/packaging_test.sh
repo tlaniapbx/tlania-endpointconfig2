@@ -1,8 +1,8 @@
 #!/bin/bash
-# Static packaging checks for issabel-endpointconfig2 on EL10 (AlmaLinux 10,
+# Comprobaciones estáticas de empaquetado de issabel-endpointconfig2 en EL10 (AlmaLinux 10,
 # EPEL 10, PHP 8.5, Asterisk 24 / PJSIP).
-# Usage: bash tests/packaging_test.sh   (from anywhere; exits 1 on any FAIL)
-#        ENDPOINTCONFIG_REPO=<other checkout> bash tests/packaging_test.sh
+# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
+#        ENDPOINTCONFIG_REPO=<otra copia> bash tests/packaging_test.sh
 set -u
 
 REPO=${ENDPOINTCONFIG_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
@@ -15,22 +15,22 @@ CLASSES=$REPO/setup/usr/share/issabel/endpoint-classes
 fails=0
 pass() { echo "PASS: $*"; }
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS when the command succeeds
+# check "description" command...: PASS cuando el comando tiene éxito
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS when the command fails (pattern absent)
+# refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
 
-# Spec without %changelog (history may mention removed things).
+# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
 BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Scriptlets only (%pre, %post, %preun, %postun), up to %files.
+# Solo scriptlets (%pre, %post, %preun, %postun), hasta %files.
 SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# %post only.
+# Solo %post.
 POST=$(sed -n '/^%post$/,/^%\(clean\|preun\|postun\|files\)\b/p' "$SPEC")
-# %files section only.
+# Solo la sección %files.
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 REQ='^Requires(\([a-z,]+\))?:[[:space:]]*'
 
-# --- spec: dependencies (S2) ---
+# --- spec: dependencias (S2) ---
 for pkg in python-cjson py-Asterisk python3-eventlet python3-pyOpenSSL pyOpenSSL xinetd pyst2-Asterisk MySQL-python python-eventlet; do
     refute "spec: no Requires on $pkg (not in EL10/EPEL 10 or unused)" grep -Eq "$REQ$pkg([[:space:]]|$)" <<<"$BODY"
 done
@@ -120,18 +120,18 @@ check "db: GRANT to the existing 'asteriskuser'@'localhost'" \
     grep -Fq "GRANT SELECT, UPDATE, INSERT, DELETE ON \`endpointconfig\`.* TO 'asteriskuser'@'localhost';" "$DB/1_schema.sql"
 check "db: mac_prefix table kept (system dhcpconfig reads it)" grep -q 'CREATE TABLE IF NOT EXISTS `mac_prefix`' "$DB/1_schema.sql"
 
-# --- build trees, CI, menu (S2, D9) ---
+# --- árboles de build, CI, menú (S2, D9) ---
 refute "build: no shebang patches" bash -c 'ls "$1"/build/*/patches/*.diff' _ "$REPO"
 refute "ci: no CentOS 8 rpmbuild workflow" grep -rqs 'rpmbuild@centos8' "$REPO/.github"
 check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
 check "menu.xml: declares endpoint_configurator" grep -q 'menuid="endpoint_configurator"' "$REPO/menu.xml"
 
-# --- sources the spec installs (other tasks; D4, D9) ---
+# --- fuentes que instala el spec (otras tareas; D4, D9) ---
 refute "classes: Digium vendor no longer writes chan_sip/DPMA config" grep -Eq 'module reload|open\(|_writeContent|amipool\.get' "$CLASSES/class/issabel/vendor/Digium.py"
 refute "python: no unversioned python shebangs" \
     grep -rlE '^#!(/usr/bin/python|/usr/bin/env python)[[:space:]]*$' "$REPO/setup/usr"
 
-# Live run 2026-11-16: brp-mangle-shebangs stopped on a 0755 Yealink template
+# Ejecución real 2026-11-16: brp-mangle-shebangs se detuvo con una plantilla Yealink 0755
 check "spec: data files and Python modules installed 0644" \
     grep -Fq -- '-type f -exec chmod 0644 {} +' "$SPEC"
 check "spec: %post creates pjsip_notify.conf for res_pjsip_notify" grep -q 'pjsip_notify.conf' "$SPEC"
@@ -140,13 +140,13 @@ if [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ]; then
         | grep -vxE 'setup/usr/bin/issabel-endpointconfig|setup/usr/share/issabel/privileged/detect_endpoints')
     check "git: no executable data files (only the two scripts)" test -z "$execs"
 fi
-# python-daemon defaults to umask 0: generated configs would be world-writable
+# python-daemon usa por defecto umask 0: las configuraciones generadas serían escribibles por todos
 check "engine daemonizes with umask 022" grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/bin/issabel-endpointconfig"
 check "detect_endpoints daemonizes with umask 022" \
     grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/share/issabel/privileged/detect_endpoints"
 
-# Real GXP1610 (2026-11-19): MAC C0:74:AD was discarded by the scan (only the
-# old 00:0B:82 prefix was known) and the GXP1610 model did not exist.
+# GXP1610 real (2026-11-19): el escaneo descartó la MAC C0:74:AD (solo se conocía el
+# prefijo antiguo 00:0B:82) y el modelo GXP1610 no existía.
 UPD="$REPO/setup/db/update/endpointconfig/version_sql/11_5.0.0-7_5.0.0-8.sql"
 check "db update: Grandstream prefix C0:74:AD" grep -q "'C0:74:AD', 'Grandstream'" "$UPD"
 if command -v sqlite3 >/dev/null; then
@@ -166,16 +166,16 @@ fi
 check "classes: GXP1610 gets the GXP16xx variables" \
     grep -q "'GXP1610', 'GXP1615', 'GXP1620', 'GXP1625'" "$CLASSES/class/issabel/vendor/Grandstream.py"
 
-# %pre stores the previous version without a newline (rpm --queryformat);
-# "read -r preversion < file || preversion=''" then lost it and every database
-# update was silently skipped on RPM upgrades (found on a real server).
+# %pre guarda la versión anterior sin salto de línea (rpm --queryformat);
+# "read -r preversion < file || preversion=''" la perdía y cada actualización de base de
+# datos se omitía silenciosamente en las actualizaciones RPM (encontrado en un servidor real).
 pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | head -1)
 pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
 pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"
 check "spec %post: reads the previous version written without newline (got '$pv')" test "$pv" = "5.0.0-7"
 
-# Code appended after a closing ?> is sent as output before every JSON answer
-# of the module (it broke the endpoint configurator on a real server)
+# El código agregado después de un ?> de cierre se envía como salida antes de cada respuesta JSON
+# del módulo (rompía el configurador de endpoints en un servidor real)
 inline=$(php -r 'foreach (array_slice($argv, 1) as $f) foreach (token_get_all(file_get_contents($f)) as $t)
     if (is_array($t) && $t[0] == T_INLINE_HTML && trim($t[1]) !== "") { echo "$f\n"; break; }' \
     $(find "$REPO/modules" -path '*/themes' -prune -o -name '*.php' -print))

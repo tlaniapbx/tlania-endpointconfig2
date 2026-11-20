@@ -1,11 +1,11 @@
 <?php
 /*
- * The event streams of the endpoint configurator (scanStatus, configStatus)
- * waited for events with the PHP session open, i.e. locked: every other
- * request of the same user to Issabel blocked for up to two minutes. The lock
- * is now released while waiting and the session reopened (without sending
- * headers again) to read the current state and store the new hash.
- * Run: php tests/web_sse_lock_test.php   (exit 1 on any failure)
+ * Los flujos de eventos del configurador de endpoints (scanStatus, configStatus)
+ * esperaban eventos con la sesión PHP abierta, es decir, bloqueada: toda otra
+ * petición del mismo usuario a Issabel se bloqueaba hasta por dos minutos. El bloqueo
+ * ahora se libera durante la espera y la sesión se reabre (sin enviar
+ * cabeceras de nuevo) para leer el estado actual y almacenar el nuevo hash.
+ * Ejecutar: php tests/web_sse_lock_test.php   (salida 1 ante cualquier fallo)
  */
 $fails = 0;
 function check($name, $ok, $detail = '')
@@ -19,7 +19,7 @@ $scratch = sys_get_temp_dir().'/epc-sse-lock-'.bin2hex(random_bytes(6));
 mkdir($scratch, 0700);
 register_shutdown_function(function () use ($scratch) { exec('rm -rf '.escapeshellarg($scratch)); });
 
-// Framework stand-ins, found through include_path as libs/*.php
+// Sustitutos del framework, encontrados mediante include_path como libs/*.php
 mkdir("$scratch/fake/libs", 0700, TRUE);
 file_put_contents("$scratch/fake/libs/misc.lib.php", '<?php
 if (!function_exists("getParameter")) { function getParameter($k) { return isset($_POST[$k]) ? $_POST[$k] : (isset($_GET[$k]) ? $_GET[$k] : NULL); } }
@@ -40,7 +40,7 @@ class LockProbeSSE extends paloInterfaceSSE
     function waitForEvents()
     {
         self::$statusDuringWait[] = session_status();
-        // another request of the same user changes the state meanwhile
+        // otra petición del mismo usuario cambia el estado entretanto
         $other = session_status() !== PHP_SESSION_ACTIVE;
         if ($other) {
             session_start();
@@ -65,7 +65,7 @@ session_start();
 $state = array('endpoints' => array(), 'configLog' => NULL, 'logOffset' => 0, 'scanSocket' => NULL);
 $_POST = array('clientstatehash' => paloServerSentEvents::generarEstadoHash('endpoint_configurator', $state));
 
-ob_start(); ob_start();   // handle() flushes one level: keep the output in the outer one
+ob_start(); ob_start();   // handle() vacía un nivel: mantener la salida en el externo
 $sse = new paloServerSentEvents('endpoint_configurator', 'LockProbeSSE');
 $sse->handle();
 $inner = ob_get_clean();

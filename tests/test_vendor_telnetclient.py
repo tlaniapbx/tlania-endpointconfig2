@@ -5,7 +5,7 @@ Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
 A fake telnet server on 127.0.0.1 plays the phone side; no network is used.
 '''
 import sys
-sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
 
 import os
 import socket
@@ -47,7 +47,7 @@ class FakeTelnetServer(object):
                 self.script(conn, self)
             finally:
                 conn.close()
-        except Exception as e:  # reported by the test through self.error
+        except Exception as e:  # informado por la prueba mediante self.error
             self.error = e
         finally:
             self.listener.close()
@@ -70,7 +70,7 @@ class TelnetClientTest(unittest.TestCase):
             conn.sendall(bytes((IAC, DO, 1, IAC, WILL, 3)) + b'Welc' +
                          bytes((IAC, SB, 24, 1, IAC, SE)) + b'ome\r\nPass' +
                          bytes((IAC,)))
-            time.sleep(0.05)  # split an IAC IAC escape across two segments
+            time.sleep(0.05)  # dividir un escape IAC IAC en dos segmentos
             conn.sendall(bytes((IAC,)) + b'word :')
             server.recv_until(conn, b'secret\r\n')
 
@@ -131,7 +131,7 @@ class TelnetClientTest(unittest.TestCase):
 
     def test_eof_raises_connection_error(self):
         def script(conn, server):
-            pass  # close immediately
+            pass  # cerrar de inmediato
 
         server = FakeTelnetServer(script)
         t = TelnetClient('127.0.0.1', server.port, timeout=5)

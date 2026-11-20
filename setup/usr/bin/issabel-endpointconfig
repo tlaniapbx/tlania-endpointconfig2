@@ -123,7 +123,7 @@ sys.path.append('/usr/share/issabel/endpoint-classes/class')
 import issabel
 from issabel import ami as issabel_ami
 
-# Upper bound of endpoints configured at the same time
+# Límite superior de endpoints configurados al mismo tiempo
 MAX_WORKERS = 32
 
 def main():
@@ -134,7 +134,7 @@ def main():
     exitstatus = 0
     socket.setdefaulttimeout(10)
 
-    # Parse and validate commandline options
+    # Analizar y validar las opciones de la línea de comandos
     parser = OptionParser()
     parser.add_option('--progressfile', dest='progressfile', action='store',
                       help='(optional) Progress logfile for endpoint configuration')
@@ -148,7 +148,7 @@ def main():
         sys.stderr.write('FATAL: must specify one of --applyconfig, --clearconfig\n')
         return 1
 
-    # Set up logging, and daemonize if logfile is specified
+    # Configurar el registro de logs y demonizar si se especifica un archivo de log
     logconfig = {
         'filemode'  : 'w',
         'level'     : logging.INFO,
@@ -158,7 +158,7 @@ def main():
     if options.progressfile != None:
         import daemon
         logconfig['filename'] = options.progressfile
-        # Daemonize before any thread or socket is created
+        # Demonizar antes de que se cree cualquier hilo o socket
         daemon.DaemonContext(umask=0o022).open()
     logging.basicConfig(**logconfig)
 
@@ -169,7 +169,7 @@ def main():
     dbpool = None
     amipool = None
     try:
-        # One endpointconfig database connection per thread
+        # Una conexión a la base de datos endpointconfig por hilo
         dbcred = getDatabaseCredentials()
         dbpool = issabel.ThreadConnectionPool(lambda: MySQLdb.connect(
                     host = 'localhost',
@@ -179,21 +179,21 @@ def main():
                     charset = 'utf8',
                     use_unicode = True))
 
-        # Load dictionary of IPs for endpoints, along with vendor and model
+        # Cargar el diccionario de IPs de los endpoints, junto con su fabricante y modelo
         # identification
         endpointList = loadEndpointIP(dbpool)
 
-        # Connect to Asterisk (AMI user admin, see issabel.ami.get_admin_credentials)
+        # Conectar a Asterisk (usuario AMI admin, véase issabel.ami.get_admin_credentials)
         amipool = issabel_ami.AMIPool()
 
-        # Read registered peers for supported techs
+        # Leer los peers registrados de las tecnologías soportadas
         queryRegisteredAccounts(amipool, endpointList)
 
-        # List all of the IPs assigned to this server. If there are several IPs,
-        # each endpoint will be given the one that shares the most specific netmask
+        # Listar todas las IPs asignadas a este servidor. Si hay varias IPs,
+        # a cada endpoint se le dará la que comparta la máscara de red más específica
         serveriplist = listIpAddresses()
 
-        # Dynamically load all of the endpoint classes
+        # Cargar dinámicamente todas las clases de endpoint
         endpointClasses = {}
         endpointByClass = {}
         for ip in endpointList:
@@ -205,7 +205,7 @@ def main():
                 endpointByClass[endpointList[ip]['manufacturer']] = []
             eclass = endpointClasses[endpointList[ip]['manufacturer']]
 
-            # Create the manufacturer-specific Endpoint object
+            # Crear el objeto Endpoint específico del fabricante
             endpoint = eclass(amipool, dbpool, chooseServerIP(serveriplist, ip),
                 ip, endpointList[ip]['mac'])
             if endpointList[ip]['model'] != None:
@@ -224,7 +224,7 @@ def main():
             endpointByClass[endpointList[ip]['manufacturer']].append(endpoint)
 
         if options.applyconfig:
-            # Update global configuration for all the endpoint vendors
+            # Actualizar la configuración global de todos los fabricantes de endpoints
             iTotalSteps = len(endpointClasses) + 2 * len(endpointList)
             iCurrentStep = 1
             for endpointVendor in endpointClasses:
@@ -235,19 +235,19 @@ def main():
                     raise issabel.ConfigException('global configuration update failed for %s' % (endpointVendor,))
                 iCurrentStep += 1
 
-            # Update local configuration for all the endpoints, in parallel.
-            # Each worker thread opens its own database connection.
+            # Actualizar la configuración local de todos los endpoints, en paralelo.
+            # Cada hilo trabajador abre su propia conexión a la base de datos.
             workers = max(1, min(MAX_WORKERS, len(endpointList)))
             with ThreadPoolExecutor(max_workers=workers) as executor:
                 list(executor.map(spawnEndpoint, list(endpointList.values())))
         elif options.clearconfig:
-            # Clear global configuration for all endpoints per vendor
+            # Borrar la configuración global de todos los endpoints por fabricante
             for endpointVendor in endpointClasses:
                 eclass = endpointClasses[endpointVendor]
                 if not eclass.deleteGlobalContent(serveriplist, amipool, endpointByClass[endpointVendor]):
                     raise issabel.ConfigException('global configuration clear failed for %s' % (endpointVendor,))
 
-            # Execute the deleteContent method on all of the endpoints
+            # Ejecutar el método deleteContent en todos los endpoints
             for ip in endpointList:
                 endpointList[ip]['endpoint'].deleteContent()
     except issabel.ConfigException as e:
@@ -358,9 +358,9 @@ def loadEndpointIP(dbpool):
             'endpoint'              :   None,
         }
     for ip in endpointList.keys():
-        # Load account information from database. No verification is done on 
-        # whether there is at least one account, because an endpoint type might
-        # exist that can do something interesting without an associated account.
+        # Cargar la información de cuentas desde la base de datos. No se verifica 
+        # si hay al menos una cuenta, porque podría existir un tipo de endpoint
+        # que pueda hacer algo interesante sin una cuenta asociada.
         totalAccounts = 0
         sth.execute(
             'SELECT tech, account FROM endpoint_account WHERE id_endpoint = %s '\
@@ -376,8 +376,8 @@ def loadEndpointIP(dbpool):
             raise issabel.ConfigException('Endpoint %s@%s cannot configure more than %d accounts, got %d' %
                 (endpointList[ip]['manufacturer'], ip, endpointList[ip]['max_accounts'], totalAccounts))
          
-        # Load endpoint properties from database. Endpoint properties may and 
-        # should override model properties, if they collide
+        # Cargar las propiedades del endpoint desde la base de datos. Las propiedades del endpoint pueden y 
+        # deben anular las propiedades del modelo si coinciden
         sth.execute(
             'SELECT property_key, property_value FROM model_properties '\
             'WHERE id_model = %s',
@@ -413,11 +413,11 @@ def listIpAddresses():
 		else:
 			regs = re.search(r'\s*inet (\d+\.\d+\.\d+.\d+)/(\d+) brd (\d+\.\d+\.\d+.\d+).+\s((\w+)(:(\d+))?(\.\d+)?)\s*$', s)
 			if regs != None:
-				# Calculate netmask from number of bits
+				# Calcular la máscara de red a partir del número de bits
 				iMaskBits = int(regs.group(2))
 				iMask = (0xFFFFFFFF << (32 - iMaskBits)) & 0xFFFFFFFF
 				
-				# Calculate network as binary value
+				# Calcular la red como valor binario
 				sIpAddr = regs.group(1)
 				ip = sIpAddr.split('.')
 				ipval = (int(ip[0]) << 24) | (int(ip[1]) << 16) | (int(ip[2]) << 8) | int(ip[3])

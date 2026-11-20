@@ -1,29 +1,29 @@
 <?php
 /*
- * Regression test for the PJSIP registered-account detection of the
- * endpoint_configurator module (Asterisk 21+ without chan_sip).
+ * Prueba de regresión de la detección de cuentas registradas PJSIP del
+ * módulo endpoint_configurator (Asterisk 21+ sin chan_sip).
  *
  * Covered:
- *  - ContactList events of PJSIPShowContacts: endpoint name (or AOR from
- *    ObjectName), IPv4 host of the contact URI (ViaAddr fallback), unreachable
- *    contacts skipped, hostile values refused.
- *  - PJSIPShowEndpoints fallback (Contacts field), iax2 show peers parsing,
- *    events of other ActionIDs ignored.
- *  - paloEndpointScanStatus assigns the accounts registered from an
- *    endpoint's IP to that endpoint (the old code indexed the result by tech
- *    instead of IP and never matched); pjsip counts against max_sip_accounts.
- *  - paloSantoEndpoints::leerCuentasNoAsignadas() reports the register IP of
- *    a pjsip account.
- *  - No PHP warnings, notices or deprecations (E_ALL).
+ *  - Eventos ContactList de PJSIPShowContacts: nombre del endpoint (o AOR de
+ *    ObjectName), host IPv4 de la URI del contacto (alternativa ViaAddr), contactos
+ *    inalcanzables omitidos, valores hostiles rechazados.
+ *  - Alternativa PJSIPShowEndpoints (campo Contacts), análisis de iax2 show peers,
+ *    eventos de otros ActionID ignorados.
+ *  - paloEndpointScanStatus asigna las cuentas registradas desde la IP de un
+ *    endpoint a ese endpoint (el código antiguo indexaba el resultado por tecnología
+ *    en lugar de IP y nunca coincidía); pjsip cuenta contra max_sip_accounts.
+ *  - paloSantoEndpoints::leerCuentasNoAsignadas() informa la IP de registro de
+ *    una cuenta pjsip.
+ *  - Sin advertencias, avisos ni deprecaciones de PHP (E_ALL).
  *
- * AGI_AsteriskManager and paloDB are replaced by fakes; no Asterisk or
- * database installation is needed.
+ * AGI_AsteriskManager y paloDB se reemplazan por simulaciones; no se necesita instalación de
+ * Asterisk ni de base de datos.
  *
- * Usage: php tests/web_pjsip_test.php
- *        EPC_REPO=<other checkout> php tests/web_pjsip_test.php   (test another tree)
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Uso: php tests/web_pjsip_test.php
+ *        EPC_REPO=<otra copia> php tests/web_pjsip_test.php   (probar otro árbol)
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -74,7 +74,7 @@ $ami_actions = array();
 $ami_events = array();
 $ami_contacts_ok = TRUE;
 
-// Stands in for issabelPBX's /var/lib/asterisk/agi-bin/phpagi-asmanager.php
+// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de issabelPBX
 class AGI_AsteriskManager
 {
     function connect($server = NULL, $username = NULL, $secret = NULL, $events = 'on')

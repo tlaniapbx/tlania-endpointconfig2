@@ -42,7 +42,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de la carpeta de plantillas personalizadas
     $base_dir = dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir = (isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir = "$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -75,7 +75,7 @@ function _moduleContent(&$smarty, $module_name)
 
     $action = isset($_REQUEST['action']) ? $_REQUEST['action'] : NULL;
 
-    // Every state-changing action must be a POST carrying the session token
+    // Toda acción que cambia el estado debe ser un POST que lleve el token de sesión
     $csrfError = endpointconfigCsrfGuard($action);
     if (!is_null($csrfError)) {
         if (isset($_REQUEST['legacyupload'])) {
@@ -594,14 +594,14 @@ function handleJSON_upload($smarty, $module_name, $local_templates_dir, $dlglist
     }
 }
 
-/* JSON literal safe to embed inside a <script> element. */
+/* Literal JSON seguro para incrustar dentro de un elemento <script>. */
 function endpointconfigJsonForScript($v)
 {
     $r = json_encode($v, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
     return ($r === FALSE) ? 'null' : $r;
 }
 
-/* First file of the upload field $name (single or array form), or NULL. */
+/* Primer archivo del campo de subida  (forma simple o de arreglo), o NULL. */
 function endpointconfigUploadedFile($name)
 {
     if (!isset($_FILES[$name]) || !is_array($_FILES[$name])) return NULL;
@@ -693,7 +693,7 @@ function modificarReferenciasLibreriasJS($smarty, $module_name, $dlglist)
     $smarty->assign('HEADER_MODULES', implode("\n", $listaLibsJS_modulo));
 }
 
-/* Called when a configuration found finished outside the progress stream */
+/* Se invoca cuando una configuración encontrada terminó fuera del flujo de progreso */
 function endpointconfigSaveFinishedLog($s)
 {
     $oEndpoints = new paloSantoEndpoints();

@@ -48,10 +48,10 @@ class paloServerSentEvents
         ignore_user_abort(true);
         set_time_limit(0);
 
-        /* The client state (log file, scan socket, endpoint list) lives only
-         * in the session, where the module stored it. The request carries
-         * just the hash of that state; a state sent by the client is never
-         * used, so no path or socket can come from the browser. */
+        /* El estado del cliente (archivo de registro, socket de escaneo, lista de endpoints) vive solo
+         * en la sesión, donde lo almacenó el módulo. La petición lleva
+         * solo el hash de ese estado; un estado enviado por el cliente nunca se
+         * usa, por lo que ninguna ruta ni socket puede venir del navegador. */
         $estadoHash = getParameter('clientstatehash');
         $sesion = (isset($_SESSION[$this->_module_name]) && is_array($_SESSION[$this->_module_name]))
             ? $_SESSION[$this->_module_name] : array();
@@ -97,8 +97,8 @@ class paloServerSentEvents
                     && $this->_implementation->isEmptyResponse($jsonResponse)
                     && time() - $iTimestampInicio <  $iTimeoutPoll) {
 
-                    // The session stays unlocked while waiting: other requests
-                    // of the same user are not blocked for up to two minutes
+                    // La sesión permanece desbloqueada durante la espera: otras peticiones
+                    // del mismo usuario no se bloquean hasta por dos minutos
                     $this->_sessionRelease();
                     $bWaited = $this->_implementation->waitForEvents();
                     $this->_sessionReopen();
@@ -130,14 +130,14 @@ class paloServerSentEvents
         $this->_implementation->shutdown();
     }
 
-    /* Unlock the session (its data stays in $_SESSION meanwhile). */
+    /* Desbloquear la sesión (sus datos permanecen en  entretanto). */
     private function _sessionRelease()
     {
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     }
 
-    /* Lock and reload the session again. The stream has already sent its
-     * headers: no cookie nor cache headers may be sent now. */
+    /* Bloquear y recargar la sesión de nuevo. El flujo ya envió sus
+     * cabeceras: ahora no se pueden enviar cookies ni cabeceras de caché. */
     private function _sessionReopen()
     {
         if (session_status() !== PHP_SESSION_NONE || session_id() === '') return;

@@ -35,7 +35,7 @@ class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'AudioCodes', amipool, dbpool, sServerIP, sIP, mac)
 
-        # Calculate timezone, GMT offset in minutes
+        # Calcular la zona horaria, desfase GMT en minutos
         tzoffset = BaseEndpoint.getTimezoneOffset() // 60
         self._timeZone = ''
         if tzoffset < 0: self._timeZone = '-'
@@ -70,7 +70,7 @@ class Endpoint(BaseEndpoint):
         sModel = None
 
         try:
-            # Attempt login with default credentials
+            # Intentar el inicio de sesión con las credenciales por defecto
             telnet.read_until('login: ', 10)
             telnet.write('admin\r\n') # Username
             telnet.read_until('Password: ', 10)
@@ -78,7 +78,7 @@ class Endpoint(BaseEndpoint):
             
             idx, m, text = telnet.expect([r'login: ', r'\$ '], 10)
             if idx == 0:
-                # Login failed
+                # Falló el inicio de sesión
                 telnet.close()
                 return
             telnet.write('grep system/type /phone/etc/main.cfg\r\n')
@@ -105,13 +105,13 @@ class Endpoint(BaseEndpoint):
         sip notify polycom-check-cfg {$IP}. Yes, this can also reboot an 
         AudioCodes phone. Tested with a 310HD.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -127,28 +127,28 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # The AudioCodes firmware is stateful, in an annoying way. Just submitting
-        # a POST to the autoprovisioning URL from the factory-default setting will
-        # only get a 301 Found response, and the settings will NOT be applied.
-        # To actually apply the settings, it is required to perform a dummy GET
-        # to /mainform.cgi/info.htm, discard anything returned, and only then
-        # perform the POST.
+        # El firmware de AudioCodes tiene estado, de una forma molesta. Enviar simplemente
+        # un POST a la URL de autoaprovisionamiento desde la configuración de fábrica solo
+        # devolverá una respuesta 301 Found, y los ajustes NO se aplicarán.
+        # Para aplicar realmente los ajustes, se requiere hacer un GET ficticio
+        # a /mainform.cgi/info.htm, descartar lo que devuelva, y solo entonces
+        # realizar el POST.
         if not self._doAuthGet('/mainform.cgi/info.htm'):
             return False
 
-        # Attempt to force provisioning to STATIC into this server. This allows
-        # the system to point the phone at us even if we are not a master DHCP.
-        # Otherwise the DHCP server might need to publish option 160.
+        # Intentar forzar el aprovisionamiento ESTÁTICO hacia este servidor. Esto permite que
+        # el sistema apunte el teléfono hacia nosotros aunque no seamos el DHCP maestro.
+        # De lo contrario, el servidor DHCP podría tener que publicar la opción 160.
         postvars = {
-            'ASU_METHOD'    :   2,  # 0 is disabled, 1 is DHCP, 2 is static
+            'ASU_METHOD'    :   2,  # 0 es deshabilitado, 1 es DHCP, 2 es estática
             'FW_URL'        :   'tftp://' + self._serverip + '/' + sConfigFile,
             'NOW_FW'        :   0,
             'CFG_URL'       :   'tftp://' + self._serverip + '/' + sConfigFile,
             'NOW_CFG'       :   0,
             'FW_DYN'        :   0,
             'CFG_DYN'       :   0,
-            'OPTVAL'        :   160,    # dhcp option for dynamic case
-            'ASU_PERIOD'    :   3,      # power-up only
+            'OPTVAL'        :   160,    # opción dhcp para el caso dinámico
+            'ASU_PERIOD'    :   3,      # solo al encender
             'ASU_HOURS'     :   24,
             'ASU_EDTIME'    :   0,
             'ASU_EDWDAY'    :   0,
@@ -158,7 +158,7 @@ class Endpoint(BaseEndpoint):
         if not self._doAuthPost('/mainform.cgi/Auto_Provision.htm', postvars):
             return False
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('polycom-check-cfg')
         self._unregister()
         self._setConfigured()

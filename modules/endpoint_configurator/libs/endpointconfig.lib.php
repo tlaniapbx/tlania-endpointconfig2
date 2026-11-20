@@ -13,10 +13,10 @@
 */
 
 /*
- * Helpers shared by the endpoint_configurator module: CSRF token, anchored
- * MAC/IPv4 validation, the private locations of the configuration progress
- * log and of the network scan socket, and the collection of the accounts
- * registered in Asterisk (PJSIP contacts and IAX2 peers) through AMI.
+ * Funciones auxiliares compartidas por el módulo endpoint_configurator: token CSRF, validación anclada
+ * de MAC/IPv4, las ubicaciones privadas del registro de progreso de la configuración
+ * y del socket de escaneo de red, y la recopilación de las cuentas
+ * registradas en Asterisk (contactos PJSIP y peers IAX2) mediante AMI.
  */
 
 if (!defined('ENDPOINTCONFIG_CSRF_KEY')) define('ENDPOINTCONFIG_CSRF_KEY', 'endpointconfig_csrf');
@@ -24,7 +24,7 @@ if (!defined('ENDPOINTCONFIG_AGI_MANAGER')) define('ENDPOINTCONFIG_AGI_MANAGER',
 
 /* ------------------------------------------------------------------ CSRF */
 
-/* Per-session token that every state-changing request must send back. */
+/* Token por sesión que toda petición que cambia el estado debe devolver. */
 function endpointconfigCsrfToken()
 {
     if (!isset($_SESSION[ENDPOINTCONFIG_CSRF_KEY]) || !is_string($_SESSION[ENDPOINTCONFIG_CSRF_KEY])
@@ -42,8 +42,8 @@ function endpointconfigCsrfValid($token)
         && hash_equals($_SESSION[ENDPOINTCONFIG_CSRF_KEY], $token);
 }
 
-/* Token sent by the request: header X-CSRF-Token or POST field (never the
- * query string, which reaches logs and Referer headers). */
+/* Token enviado por la petición: cabecera X-CSRF-Token o campo POST (nunca la
+ * query string, que llega a los logs y a las cabeceras Referer). */
 function endpointconfigCsrfFromRequest()
 {
     if (isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN']))
@@ -53,32 +53,32 @@ function endpointconfigCsrfFromRequest()
     return NULL;
 }
 
-/* Token of the event streams. EventSource can only send it in the URL, so it
- * is derived from the session token (HMAC: it cannot be turned back into the
- * write token) and only opens the read-only progress streams. */
+/* Token de los flujos de eventos. EventSource solo puede enviarlo en la URL, por lo que
+ * se deriva del token de sesión (HMAC: no puede convertirse de vuelta en el
+ * token de escritura) y solo abre los flujos de progreso de solo lectura. */
 function endpointconfigStreamToken()
 {
     return hash_hmac('sha256', 'endpointconfig-event-stream', endpointconfigCsrfToken());
 }
 
-/* Actions that only read data: allowed with GET and without token. */
+/* Acciones que solo leen datos: permitidas con GET y sin token. */
 function endpointconfigReadOnlyActions()
 {
     return array('loadModels', 'loadStatus', 'loadEndpoints', 'loadUnassignedAccounts',
         'getConfigLog', 'download');
 }
 
-/* Event streams: token required (query string allowed), any method. */
+/* Flujos de eventos: token requerido (se permite query string), cualquier método. */
 function endpointconfigStreamActions()
 {
     return array('scanStatus', 'configStatus');
 }
 
 /*
- * Checks the request for $action. NULL means the main report page. Read-only
- * actions (and the loadDetails of each dialog) pass; every other action must
- * be a POST carrying the session token. Returns NULL when allowed, or the
- * error message.
+ * Verifica la petición para . NULL significa la página principal del reporte. Las acciones
+ * de solo lectura (y el loadDetails de cada diálogo) pasan; toda otra acción debe
+ * ser un POST que lleve el token de sesión. Devuelve NULL cuando se permite, o el
+ * mensaje de error.
  */
 function endpointconfigCsrfGuard($action, $method = NULL)
 {
@@ -105,7 +105,7 @@ function endpointconfigCsrfGuard($action, $method = NULL)
     return NULL;
 }
 
-/* Hidden form field carrying the token. */
+/* Campo oculto del formulario que lleva el token. */
 function endpointconfigCsrfInput()
 {
     return "<input type='hidden' name='".ENDPOINTCONFIG_CSRF_KEY."' value='".
@@ -114,13 +114,13 @@ function endpointconfigCsrfInput()
 
 /* ------------------------------------------------------------ validation */
 
-/* MAC address as stored by the module: six hex pairs separated by colons. */
+/* Dirección MAC tal como la almacena el módulo: seis pares hexadecimales separados por dos puntos. */
 function endpointconfigValidMac($s)
 {
     return is_string($s) && preg_match('/^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$/D', $s) === 1;
 }
 
-/* Dotted-quad IPv4 address, every octet 0-255, nothing else. */
+/* Dirección IPv4 con puntos, cada octeto 0-255, nada más. */
 function endpointconfigValidIPv4($s)
 {
     if (!is_string($s) || preg_match('/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/D', $s, $regs) !== 1)
@@ -129,7 +129,7 @@ function endpointconfigValidIPv4($s)
     return TRUE;
 }
 
-/* Network to scan: IPv4/prefix, first octet not 0, prefix 0-32. */
+/* Red a escanear: IPv4/prefijo, primer octeto distinto de 0, prefijo 0-32. */
 function endpointconfigValidScanMask($s)
 {
     if (!is_string($s) || preg_match('/^([0-9.]+)\/(\d{1,2})$/D', $s, $regs) !== 1) return FALSE;
@@ -137,9 +137,9 @@ function endpointconfigValidScanMask($s)
     return ((int)$regs[2] <= 32);
 }
 
-/* ------------------------------------------------- session client state */
+/* ------------------------------------------------- estado del cliente de la sesión */
 
-/* Value of $key in the server-side client state of $module_name, or NULL. */
+/* Valor de  en el estado del cliente del lado del servidor de , o NULL. */
 function endpointconfigSessionState($module_name, $key)
 {
     if (!isset($_SESSION[$module_name]) || !is_array($_SESSION[$module_name])) return NULL;
@@ -149,10 +149,10 @@ function endpointconfigSessionState($module_name, $key)
         ? $_SESSION[$module_name]['estadoCliente'][$key] : NULL;
 }
 
-/* Socket of the network scan still running for this session, or NULL. The
- * scan daemon removes its private directory when it ends; a session whose
- * scan ended without the browser following its progress is cleared here, so
- * it does not block later scans or configurations until logout. */
+/* Socket del escaneo de red aún en ejecución para esta sesión, o NULL. El
+ * demonio de escaneo elimina su directorio privado cuando termina; una sesión cuyo
+ * escaneo terminó sin que el navegador siguiera su progreso se limpia aquí, de modo que
+ * no bloquee escaneos ni configuraciones posteriores hasta cerrar sesión. */
 function endpointconfigActiveScanSocket($module_name)
 {
     $sock = endpointconfigSessionState($module_name, 'scanSocket');
@@ -162,11 +162,11 @@ function endpointconfigActiveScanSocket($module_name)
     return NULL;
 }
 
-/* Progress log of the endpoint configuration still running for this session,
- * or NULL. A configuration that ended without the browser following its
- * progress is finished here like the progress stream does: $onFinished gets
- * the whole log (stored as the last log), the file is removed and the state
- * cleared, so it does not block later scans or configurations until logout. */
+/* Registro de progreso de la configuración de endpoints aún en ejecución para esta sesión,
+ * o NULL. Una configuración que terminó sin que el navegador siguiera su
+ * progreso se finaliza aquí igual que lo hace el flujo de progreso:  recibe
+ * el registro completo (almacenado como último registro), se elimina el archivo y se
+ * limpia el estado, de modo que no bloquee escaneos ni configuraciones posteriores hasta cerrar sesión. */
 function endpointconfigActiveConfigLog($module_name, $onFinished = NULL)
 {
     $log = endpointconfigSessionState($module_name, 'configLog');
@@ -188,9 +188,9 @@ function endpointconfigClearScanSocket($module_name)
         $_SESSION[$module_name]['estadoCliente']['scanSocket'] = NULL;
 }
 
-/* ----------------------------------------- configuration progress log */
+/* ----------------------------------------- registro de progreso de la configuración */
 
-/* Private directory (0700, owned by the web server user) for progress logs. */
+/* Directorio privado (0700, propiedad del usuario del servidor web) para los registros de progreso. */
 function endpointconfigPrivateDir()
 {
     return rtrim(sys_get_temp_dir(), '/').'/issabel-endpointconfig';
@@ -201,7 +201,7 @@ function endpointconfigProcessUid()
     return function_exists('posix_geteuid') ? posix_geteuid() : NULL;
 }
 
-/* Creates or checks the private directory; returns its path or NULL. */
+/* Crea o verifica el directorio privado; devuelve su ruta o NULL. */
 function endpointconfigEnsurePrivateDir()
 {
     $dir = endpointconfigPrivateDir();
@@ -218,7 +218,7 @@ function endpointconfigEnsurePrivateDir()
     return $dir;
 }
 
-/* TRUE when $path names a progress log this module creates (tempnam). */
+/* TRUE cuando  nombra un registro de progreso que crea este módulo (tempnam). */
 function endpointconfigIsConfigLogPath($path)
 {
     if (!is_string($path)) return FALSE;
@@ -228,7 +228,7 @@ function endpointconfigIsConfigLogPath($path)
     return !is_link($path) && (!file_exists($path) || is_file($path));
 }
 
-/* New empty progress log in the private directory, or NULL. */
+/* Nuevo registro de progreso vacío en el directorio privado, o NULL. */
 function endpointconfigNewConfigLog()
 {
     $dir = endpointconfigEnsurePrivateDir();
@@ -236,21 +236,21 @@ function endpointconfigNewConfigLog()
     $path = @tempnam($dir, 'endpointconfig-');
     if ($path === FALSE) return NULL;
     if (!endpointconfigIsConfigLogPath($path)) {
-        // tempnam() fell back to another directory: never use that file
+        // tempnam() recurrió a otro directorio: nunca usar ese archivo
         if (dirname($path) === $dir) @unlink($path);
         return NULL;
     }
     return $path;
 }
 
-/* ---------------------------------------------------- scan control socket */
+/* ---------------------------------------------------- socket de control del escaneo */
 
 /*
- * TRUE when $path is a detect_endpoints control socket. detect_endpoints (run
- * as root through issabel-helper) prints the socket path on the first line of
- * its output; the socket lives in a private mkdtemp directory:
+ * TRUE cuando  es un socket de control de detect_endpoints. detect_endpoints (ejecutado
+ * como root mediante issabel-helper) imprime la ruta del socket en la primera línea de
+ * su salida; el socket vive en un directorio privado de mkdtemp:
  * /run/detect_endpoints-XXXXXXXX/scan.sock (dir 0710 root:asterisk, socket
- * 0660). Any other location, a symlink or a non-socket file is refused.
+ * 0660). Cualquier otra ubicación, un symlink o un archivo que no sea socket se rechaza.
  */
 function endpointconfigIsScanSocketPath($path)
 {
@@ -260,15 +260,15 @@ function endpointconfigIsScanSocketPath($path)
     return (!file_exists($path) || filetype($path) === 'socket');
 }
 
-/* ------------------------------------------------ registered accounts */
+/* ------------------------------------------------ cuentas registradas */
 
-/* Bucket used for the per-tech account limits: pjsip shares the SIP limit. */
+/* Grupo usado para los límites de cuentas por tecnología: pjsip comparte el límite de SIP. */
 function endpointconfigTechBucket($tech)
 {
     return ($tech == 'pjsip') ? 'sip' : $tech;
 }
 
-/* Host part (IPv4 only) of a SIP URI such as sip:101@192.168.1.50:5060;ob */
+/* Parte de host (solo IPv4) de una URI SIP como sip:101@192.168.1.50:5060;ob */
 function endpointconfigUriHost($uri)
 {
     if (!is_string($uri)) return NULL;
@@ -277,22 +277,22 @@ function endpointconfigUriHost($uri)
     return endpointconfigValidIPv4($regs[1]) ? $regs[1] : NULL;
 }
 
-/* Host part of a ViaAddr value such as 192.168.1.50:5060 */
+/* Parte de host de un valor ViaAddr como 192.168.1.50:5060 */
 function endpointconfigViaHost($via)
 {
     if (!is_string($via) || preg_match('/^([0-9.]+)(?::\d+)?$/D', trim($via), $regs) !== 1) return NULL;
     return endpointconfigValidIPv4($regs[1]) ? $regs[1] : NULL;
 }
 
-/* Account names as used by issabelPBX devices (no separators, no spaces). */
+/* Nombres de cuenta como los usan los dispositivos de issabelPBX (sin separadores ni espacios). */
 function endpointconfigValidAccountName($s)
 {
     return is_string($s) && preg_match('/^[A-Za-z0-9_.+*#-]{1,80}$/D', $s) === 1;
 }
 
 /*
- * Rows array(tech, account, ip) from the ContactList events of
- * PJSIPShowContacts. Unreachable or removed contacts are skipped.
+ * Filas array(tech, account, ip) de los eventos ContactList de
+ * PJSIPShowContacts. Los contactos inalcanzables o eliminados se omiten.
  */
 function endpointconfigParsePJSIPContacts(array $events)
 {
@@ -319,8 +319,8 @@ function endpointconfigParsePJSIPContacts(array $events)
 }
 
 /*
- * Fallback: rows from the EndpointList events of PJSIPShowEndpoints, whose
- * Contacts field lists "aor/uri," pairs of the registered contacts.
+ * Alternativa: filas de los eventos EndpointList de PJSIPShowEndpoints, cuyo
+ * campo Contacts lista pares "aor/uri," de los contactos registrados.
  */
 function endpointconfigParsePJSIPEndpoints(array $events)
 {
@@ -341,7 +341,7 @@ function endpointconfigParsePJSIPEndpoints(array $events)
     return $rows;
 }
 
-/* Rows from the text of "iax2 show peers" (peers with status OK). */
+/* Filas del texto de "iax2 show peers" (peers con estado OK). */
 function endpointconfigParseIAX2Peers($text)
 {
     $rows = array();
@@ -359,8 +359,8 @@ function endpointconfigParseIAX2Peers($text)
 }
 
 /*
- * Runs an AMI list action and returns its item events, or NULL when the
- * action is refused. Events are read until the completion event.
+ * Ejecuta una acción de lista AMI y devuelve sus eventos de elementos, o NULL cuando
+ * la acción es rechazada. Los eventos se leen hasta el evento de finalización.
  */
 function endpointconfigAmiList($astman, $action, $itemEvent, $completeEvent, $maxEvents = 20000)
 {
@@ -373,7 +373,7 @@ function endpointconfigAmiList($astman, $action, $itemEvent, $completeEvent, $ma
     for ($i = 0; $i < $maxEvents; $i++) {
         $ev = $astman->wait_response(TRUE, TRUE);
         if (!is_array($ev) || count($ev) <= 0) {
-            if (++$empty >= 3) break;   // timeout or closed connection
+            if (++$empty >= 3) break;   // tiempo de espera agotado o conexión cerrada
             continue;
         }
         if (!isset($ev['Event'])) continue;
@@ -385,9 +385,9 @@ function endpointconfigAmiList($astman, $action, $itemEvent, $completeEvent, $ma
 }
 
 /*
- * Accounts registered in Asterisk as rows array(tech, account, ip): PJSIP
- * contacts (PJSIPShowContacts, falling back to PJSIPShowEndpoints) and IAX2
- * peers. chan_sip is not used (Asterisk 21+ has no chan_sip).
+ * Cuentas registradas en Asterisk como filas array(tech, account, ip): contactos
+ * PJSIP (PJSIPShowContacts, con alternativa a PJSIPShowEndpoints) y peers
+ * IAX2. No se usa chan_sip (Asterisk 21+ no tiene chan_sip).
  */
 function endpointconfigCollectRegistered($astman)
 {
@@ -406,7 +406,7 @@ function endpointconfigCollectRegistered($astman)
     return $rows;
 }
 
-/* array(ip => array(tech => list of accounts)) */
+/* array(ip => array(tech => lista de cuentas)) */
 function endpointconfigRegisteredByIP(array $rows)
 {
     $r = array();
@@ -427,7 +427,7 @@ function endpointconfigRegisteredByAccount(array $rows)
     return $r;
 }
 
-/* Logged-in AMI connection to the local Asterisk (events off), or NULL. */
+/* Conexión AMI autenticada al Asterisk local (eventos desactivados), o NULL. */
 function endpointconfigAmiConnect()
 {
     if (!class_exists('AGI_AsteriskManager') && is_file(ENDPOINTCONFIG_AGI_MANAGER))
@@ -438,7 +438,7 @@ function endpointconfigAmiConnect()
     return $astman;
 }
 
-/* Registered accounts from the local Asterisk, or NULL when AMI is unavailable. */
+/* Cuentas registradas en el Asterisk local, o NULL cuando AMI no está disponible. */
 function endpointconfigRegisteredAccounts()
 {
     $astman = endpointconfigAmiConnect();

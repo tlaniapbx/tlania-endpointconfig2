@@ -59,7 +59,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             pass
 
         if  sModel == None and 'fcgi/do?id=1' in htmlbody:
-            # This condition means we got an LXP150 or LXP250
+            # Esta condición significa que tenemos un LXP150 o LXP250
             try:
                 opener, body = self._getAuthOpener_LXP150('admin', 'admin')
                 if not opener is None:
@@ -82,24 +82,24 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         elif self._model in ('LXP150', 'LXP250'):
             return self._updateLocalConfig_LXPx50()
         else:
-            # Delegate to old (Grandstream) configuration
+            # Delegar en la configuración antigua (Grandstream)
             return super(Endpoint, self).updateLocalConfig()
     
     # TODO: consolidar con método parecido de RCA
     def _updateLocalConfig_LXP180(self):
-        # This phone configuration is verbose on the network. 
+        # La configuración de este teléfono es verbosa en la red. 
         
-        # Not because it requires Digest authentication...
-        # ...but because nowhere in sight is a way to send the entire 
-        # configuration at once, such as a configuration file. Therefore
-        # the following code needs to send each bit of configuration, on a
-        # separate request:
+        # No porque requiera autenticación Digest...
+        # ...sino porque no hay manera de enviar toda la 
+        # configuración de una vez, como un archivo de configuración. Por lo tanto
+        # el siguiente código necesita enviar cada parte de la configuración en una
+        # petición separada:
         
-        # Delete each of the existing account configurations, one by one:
+        # Eliminar cada una de las configuraciones de cuenta existentes, una por una:
         postvars = [
             ('ConfPage', 'sipsetting'),
-            ('D7', 1),  # account number, 0-based
-            ('D28', 0), # 0 to disable, 1 to enable
+            ('D7', 1),  # número de cuenta, base 0
+            ('D28', 0), # 0 para deshabilitar, 1 para habilitar
             ('T23', ''),
             ('T24', ''),
             ('T20', ''),
@@ -146,7 +146,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             if not self._doAuthPostIP160s('/cgi-bin/config.cgi', postvars):
                 return False
         
-        # Now, send the new account configurations again, one by one:
+        # Ahora, enviar de nuevo las nuevas configuraciones de cuenta, una por una:
         stdvars = self._prepareVarList()
         for idx in range(len(stdvars['sip'])):
             self._updateList(postvars, {
@@ -163,7 +163,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             if not self._doAuthPostIP160s('/cgi-bin/config.cgi', postvars):
                 return False
 
-        # Send the network configuration LAST
+        # Enviar la configuración de red AL FINAL
         if self._dhcp:
             postvars = [
                 ('netsetting', 'networkset'),
@@ -260,7 +260,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         response = opener.open('http://' + self._ip + '/fcgi/do?id=1', 
             'SubmitData=begin%26Operation%3DCreateSession%26DestURL%3Did%6021%26SubmitData%3Dend')
         
-        # Find new SessionId value. What, no Set-Cookie header?
+        # Buscar el nuevo valor de SessionId. ¿Cómo, no hay cabecera Set-Cookie?
         body = _webclient.read_text(response)
         m = re.search(r"id=hcSessionIdNow type=hidden value='(.+?)'", body)
         if m != None:
@@ -274,27 +274,27 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
                 (self._vendorname, self._ip))
             return (None, None)
         
-        # Subsequent requests must NOT have the UserName/Password cookies
+        # Las peticiones posteriores NO deben llevar las cookies UserName/Password
         cookiejar.clear(self._ip, '/', 'UserName')
         cookiejar.clear(self._ip, '/', 'Password')
         return (opener, body)
     
     def _updateLocalConfig_LXPx50(self):
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         
         vars = self._prepareVarList()
         
-        # _writeTemplate is used instead of _fetchTemplate because file is
-        # requested by TFTP on reboot
+        # se usa _writeTemplate en lugar de _fetchTemplate porque el archivo
+        # lo solicita TFTP al reiniciar
         self._writeTemplate('Elastix_LXPx50_cfg.tpl', vars, sConfigPath)
         
-        # Prepare an opener with authentication cookies
+        # Preparar un opener con las cookies de autenticación
         try:
             opener, body = self._getAuthOpener_LXP150(self._http_username, self._http_password)
             if opener is None:
-                # Failed to authenticate
+                # Falló la autenticación
                 os.remove(sConfigPath)
                 return False
         except Exception as e:
@@ -303,7 +303,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
             os.remove(sConfigPath)
             return False
 
-        # Send the configuration file through it
+        # Enviar el archivo de configuración a través de él
         try:
             with open(sConfigPath, 'rb') as f:
                 cfgcontent = f.read()
@@ -322,7 +322,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
                 postdata,
                 {'Content-Type': ' multipart/form-data; boundary=' + boundary})
 
-            # The phone configuration restore is known to hang for 25-30 seconds
+            # Se sabe que la restauración de la configuración del teléfono se cuelga durante 25-30 segundos
             response = opener.open(request, timeout=40)
 
             body = _webclient.read_text(response)
@@ -340,7 +340,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('aastra-check-cfg')
         self._unregister()
         self._setConfigured()

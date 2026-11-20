@@ -28,7 +28,7 @@
 import logging
 from issabel.BaseEndpoint import BaseEndpoint
 
-# WARNING: this manufacturer has not been tested due to lack of samples!
+# ADVERTENCIA: este fabricante no se ha probado por falta de muestras.
 class Endpoint(BaseEndpoint):
     def __init__(self, amipool, dbpool, sServerIP, sIP, mac):
         BaseEndpoint.__init__(self, 'Xorcom', amipool, dbpool, sServerIP, sIP, mac)
@@ -42,13 +42,13 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify reboot-yealink {$IP}
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()

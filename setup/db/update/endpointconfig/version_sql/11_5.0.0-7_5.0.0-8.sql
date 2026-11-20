@@ -1,10 +1,10 @@
-/* Current Grandstream MAC prefixes: GXP16xx phones use C0:74:AD; without it the
+/* Prefijos MAC actuales de Grandstream: los teléfonos GXP16xx usan C0:74:AD; sin él el
    network scan saw them but discarded them (found with a real GXP1610). */
 INSERT INTO `mac_prefix` (`mac_prefix`, `description`, `id_manufacturer`) VALUES
 ('C0:74:AD', 'Grandstream', (SELECT `id` FROM manufacturer WHERE `name` = 'Grandstream')),
 ('EC:74:D7', 'Grandstream', (SELECT `id` FROM manufacturer WHERE `name` = 'Grandstream'));
 
-/* GXP16xx models (GXP1625 was already known) */
+/* modelos GXP16xx (el GXP1625 ya era conocido) */
 INSERT INTO `model` (`id_manufacturer`, `name`, `description`, `max_accounts`, `static_ip_supported`, `dynamic_ip_supported`, `static_prov_supported`) VALUES
 ((SELECT `id` FROM manufacturer WHERE `name` = 'Grandstream'), 'GXP1610', 'GXP1610', '2', '1', '1', '1');
 INSERT INTO `model` (`id_manufacturer`, `name`, `description`, `max_accounts`, `static_ip_supported`, `dynamic_ip_supported`, `static_prov_supported`) VALUES

@@ -1,28 +1,28 @@
 <?php
 /*
- * Regression test for the endpoint_configurator event streams (scanStatus,
- * configStatus) on PHP 8.5.
+ * Prueba de regresión de los flujos de eventos de endpoint_configurator (scanStatus,
+ * configStatus) en PHP 8.5.
  *
  * Covered:
- *  - paloServerSentEvents::handle() takes the client state (progress log,
- *    scan socket, endpoint list) only from the session: a "clientstate" sent
- *    by the request is never used, a missing or wrong hash is a mismatch.
- *  - paloEndpointConfigStatus opens and removes only a progress log created
- *    by the module in its private directory; any other path is neither read
- *    nor unlinked.
- *  - paloEndpointScanStatus connects only to a detect_endpoints socket at
+ *  - paloServerSentEvents::handle() toma el estado del cliente (registro de progreso,
+ *    socket de escaneo, lista de endpoints) solo de la sesión: un "clientstate" enviado
+ *    por la petición nunca se usa, un hash ausente o incorrecto es una discrepancia.
+ *  - paloEndpointConfigStatus abre y elimina solo un registro de progreso creado
+ *    por el módulo en su directorio privado; ninguna otra ruta se lee
+ *    ni se elimina.
+ *  - paloEndpointScanStatus se conecta solo a un socket de detect_endpoints en
  *    /run/detect_endpoints-XXXXXXXX/scan.sock.
- *  - No PHP warnings, notices or deprecations (E_ALL).
+ *  - Sin advertencias, avisos ni deprecaciones de PHP (E_ALL).
  *
- * paloDB, the framework helpers and Services_JSON are replaced by small fakes
- * (Services_JSON comes from the framework checkout next to this repository
- * when present). No Issabel, Asterisk or database installation is needed.
+ * paloDB, las funciones auxiliares del framework y Services_JSON se reemplazan por pequeñas simulaciones
+ * (Services_JSON proviene de la copia del framework junto a este repositorio
+ * cuando está presente). No se necesita instalación de Issabel, Asterisk ni de base de datos.
  *
- * Usage: php tests/web_sse_test.php
- *        EPC_REPO=<other checkout> php tests/web_sse_test.php   (test another tree)
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * The test re-runs itself with sys_temp_dir pointing to a fresh scratch
- * directory under the system temp dir, removed at exit.
+ * Uso: php tests/web_sse_test.php
+ *        EPC_REPO=<otra copia> php tests/web_sse_test.php   (probar otro árbol)
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * El test se vuelve a ejecutar con sys_temp_dir apuntando a un directorio temporal
+ * nuevo bajo el directorio temporal del sistema, eliminado al salir.
  */
 
 if (getenv('EPC_SSE_CHILD') === FALSE) {
@@ -39,7 +39,7 @@ error_reporting(E_ALL);
 $php_messages = array();
 set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     if (!(error_reporting() & $errno)) return true;
-    // header() after the test output started: CLI artifact, not a module defect
+    // header() tras iniciada la salida de la prueba: artefacto de la CLI, no un defecto del módulo
     if (strpos($errstr, 'Cannot modify header information') === 0) return true;
     $GLOBALS['php_messages'][] = "$errstr at ".basename($errfile).":$errline";
     return true;
@@ -73,7 +73,7 @@ function section($name, callable $fn)
 
 /* ----------------------------------------------------------------- fakes */
 
-// Framework stand-ins, found through include_path as libs/*.php
+// Sustitutos del framework, encontrados mediante include_path como libs/*.php
 $fakelibs = "$scratch/fakelibs";
 @mkdir("$fakelibs/libs", 0700, TRUE);
 file_put_contents("$fakelibs/libs/misc.lib.php", '<?php
@@ -116,7 +116,7 @@ require_once "$module/libs/paloEndpointConfigStatus.class.php";
 require_once "$module/libs/paloEndpointScanStatus.class.php";
 if (is_file("$module/libs/endpointconfig.lib.php")) require_once "$module/libs/endpointconfig.lib.php";
 
-// Implementation that records the state handle() gives it
+// Implementación que registra el estado que handle() le da
 class RecordingSSE extends paloInterfaceSSE
 {
     public static $seen = array();
@@ -151,7 +151,7 @@ section('clientstate from the request', function () use ($scratch) {
         'monitor received: '.json_encode(RecordingSSE::$seen));
     check('request without hash answers mismatch', strpos($out, 'mismatch') !== FALSE, $out);
 
-    // Even with a valid hash, a clientstate parameter is ignored
+    // Incluso con un hash válido, un parámetro clientstate se ignora
     $state = array('endpoints' => array(), 'configLog' => NULL, 'logOffset' => 0, 'scanSocket' => NULL);
     $hash = paloServerSentEvents::generarEstadoHash('endpoint_configurator', $state);
     $_POST = array('clientstatehash' => $hash,
@@ -171,7 +171,7 @@ section('clientstate from the request', function () use ($scratch) {
 });
 
 section('config log confinement', function () use ($scratch) {
-    // A file outside the module private directory must be neither read nor removed
+    // Un archivo fuera del directorio privado del módulo no debe leerse ni eliminarse
     $victim = "$scratch/victim.log";
     file_put_contents($victim, "2024-01-01 00:00:00 : INFO: END ENDPOINT CONFIGURATION\n");
     $state = array('endpoints' => array(), 'configLog' => $victim, 'logOffset' => 0);
@@ -189,7 +189,7 @@ section('config log confinement', function () use ($scratch) {
     $mon->shutdown();
     check('/etc/passwd is not opened', $keep === FALSE && is_null($state['configLog']), json_encode($resp));
 
-    // The module's own log is read and removed at the end
+    // El propio registro del módulo se lee y se elimina al final
     $own = endpointconfigNewConfigLog();
     check('own progress log created in the private directory',
         is_string($own) && strpos($own, "$scratch/issabel-endpointconfig/endpointconfig-") === 0, (string)$own);
@@ -209,10 +209,10 @@ section('config log confinement', function () use ($scratch) {
 });
 
 section('finished configuration without a progress stream', function () use ($scratch) {
-    /* The "configuration in progress" state was cleared only by the browser's
-     * progress stream: with the page closed, every later scan or configuration
-     * failed with "There is an endpoint configuration in progress" until
-     * logout (found on a real server). */
+    /* El estado "configuration in progress" solo lo limpiaba el flujo de progreso
+     * del navegador: con la página cerrada, todo escaneo o configuración posterior
+     * fallaba con "There is an endpoint configuration in progress" hasta
+     * cerrar sesión (encontrado en un servidor real). */
     check('endpointconfigActiveConfigLog exists', function_exists('endpointconfigActiveConfigLog'));
     if (!function_exists('endpointconfigActiveConfigLog')) return;
     $m = 'endpoint_configurator';

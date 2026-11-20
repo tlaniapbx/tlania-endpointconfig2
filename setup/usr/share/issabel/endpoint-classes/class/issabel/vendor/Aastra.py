@@ -62,7 +62,7 @@ class Endpoint(BaseEndpoint):
         '''
         sModel = None
         try:
-            # Do not expect this to succeed. Only interested in exception.
+            # No se espera que esto tenga éxito. Solo interesa la excepción.
             _webclient.urlopen('http://' + self._ip + '/')
         except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
@@ -119,13 +119,13 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify aastra-check-cfg {$IP}. Verified with Aastra 57i and 6757i.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate UPPERCASE version of MAC address without colons
+        # Es necesario calcular la versión en MAYÚSCULAS de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').upper()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -139,27 +139,27 @@ class Endpoint(BaseEndpoint):
         if not self._enableStaticProvisioning():
             return False
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('aastra-check-cfg')
         self._unregister()
         self._setConfigured()
         return True
 
     def _enableStaticProvisioning(self):
-        # The Aastra firmware is stateful, in an annoying way. Just submitting
-        # a POST to the autoprovisioning URL from the factory-default setting will
-        # only get a 200 OK with a message to visit sysinfo.html, and the settings
-        # will NOT be applied.
-        # To actually apply the settings, it is required to perform a dummy GET
-        # to /sysinfo.html, discard anything returned, and only then
-        # perform the POST.
-        # Additionally, the TCP/IP and HTTP stack of the Aastra 6739i is buggy.
-        # When performing a POST, the firmware wants the end of the headers and
-        # the start of the body in the same TCP/IP packet. If they are on 
-        # different packets, the request hangs. Due to the way urllib works, 
-        # it introduces a flush between the two, which triggers said hang. 
-        # Therefore, the full POST request must be assembled and sent manually
-        # as a single write.
+        # El firmware de Aastra tiene estado, de una forma molesta. Enviar simplemente
+        # un POST a la URL de autoaprovisionamiento desde la configuración de fábrica solo
+        # devolverá un 200 OK con un mensaje para visitar sysinfo.html, y los ajustes
+        # NO se aplicarán.
+        # Para aplicar realmente los ajustes, se requiere hacer un GET ficticio
+        # a /sysinfo.html, descartar lo que devuelva, y solo entonces
+        # realizar el POST.
+        # Además, la pila TCP/IP y HTTP del Aastra 6739i tiene errores.
+        # Al hacer un POST, el firmware quiere el final de las cabeceras y
+        # el inicio del cuerpo en el mismo paquete TCP/IP. Si están en 
+        # paquetes distintos, la petición se cuelga. Por la forma en que funciona urllib, 
+        # introduce un vaciado entre ambos, lo que provoca ese cuelgue. 
+        # Por lo tanto, la petición POST completa debe armarse y enviarse manualmente
+        # como una sola escritura.
         if not self._doAuthGet('/sysinfo.html'):
             return False
 
@@ -203,9 +203,9 @@ class Endpoint(BaseEndpoint):
             try:
                 sock.sendall(postrequest.encode('utf-8'))
 
-                # Rather than parse the response myself, I create an instance of
-                # HTTPResponse. However, begin() is an internal method, and not
-                # guaranteed to exist in future versions of the library.
+                # En lugar de analizar la respuesta yo mismo, creo una instancia de
+                # HTTPResponse. Sin embargo, begin() es un método interno y no
+                # se garantiza que exista en versiones futuras de la biblioteca.
                 resp = http.client.HTTPResponse(sock, method='POST')
                 resp.begin()
                 htmlbody = _webclient.read_text(resp)

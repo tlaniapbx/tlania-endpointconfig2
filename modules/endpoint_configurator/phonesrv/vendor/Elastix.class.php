@@ -36,7 +36,7 @@ class Elastix extends Grandstream
             return;
         }
         
-        // Handle LXPx50 as special cases, delegate anything else
+        // Manejar LXPx50 como casos especiales, delegar cualquier otro
         $tupla = $this->leerInfoEndpoint($id_endpoint);
         if ($tupla['manufacturer_name'] == 'Elastix'&&
             in_array($tupla['model_name'], array('LXP150', 'LXP250'))) {

@@ -37,7 +37,7 @@ class Endpoint(BaseEndpoint):
         BaseEndpoint.__init__(self, 'Yealink', amipool, dbpool, sServerIP, sIP, mac)
         self._bridge = True
         
-        # Time Zone, hour offset from GMT
+        # Zona horaria, desfase horario respecto a GMT
         self._timeZone = '%g' % (BaseEndpoint.getTimezoneOffset() / 3600.0)
 
     def setExtraParameters(self, param):
@@ -70,7 +70,7 @@ class Endpoint(BaseEndpoint):
         sModel = None
         realm = None
         try:
-            # Attempt to tickle a 401 Unauthorized from the server.
+            # Intentar provocar un 401 Unauthorized del servidor
             response = _webclient.urlopen('http://' + self._ip + '/cgi-bin/')
             htmlbody = _webclient.read_text(response)
             urlmatch = re.findall(r'<a href="(.+?)">', htmlbody, re.IGNORECASE)
@@ -100,7 +100,7 @@ class Endpoint(BaseEndpoint):
         
         if sModel == None:
             if realm != None:
-                # The 401 Unauthorized provided unhelpful realm. Try fetching the phone config
+                # El 401 Unauthorized dio un realm poco útil. Intentar obtener la configuración del teléfono
                 configSources = (
                     (
                         '/cgi-bin/ConfigManApp.com?Id=26',
@@ -122,8 +122,8 @@ class Endpoint(BaseEndpoint):
                     try:
                         for sourceUrl in sourceList:
                             response = opener.open('http://' + self._ip + sourceUrl)
-                            # config.bin is binary: decoding replaces the
-                            # non-text bytes, the ASCII UserAgent line survives
+                            # config.bin es binario: la decodificación reemplaza los
+                            # bytes que no son texto, la línea ASCII UserAgent sobrevive
                             htmlbody = _webclient.read_text(response)
                             m = re.search(r'UserAgent\s*=\s*(Yealink)?\s*(\S+)', htmlbody)
                             if (m != None): sModel = m.group(2)
@@ -137,7 +137,7 @@ class Endpoint(BaseEndpoint):
                         break
                     if sModel != None: break
             else:
-                # Failed to tickle 401 unauthorized. Newer firmware with form login
+                # No se pudo provocar el 401 unauthorized. Firmware más reciente con inicio de sesión por formulario
                 try:
                     response = _webclient.urlopen('http://' + self._ip + '/servlet?p=login&q=loginForm&jumpto=status')
                     htmlbody = _webclient.read_text(response)
@@ -151,7 +151,7 @@ class Endpoint(BaseEndpoint):
                     pass
         
         if sModel != None:
-            # Remove trailing 'P' from SIP-T28P and VP530P
+            # Quitar la 'P' final de SIP-T28P y VP530P
             if re.search(r'^SIP-T(\d+)P$', sModel):
                 sModel = sModel[0:-1]
             if re.search(r'^VP(\d+)P$', sModel):
@@ -176,19 +176,19 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify reboot-yealink {$IP}
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Select template based on phone model
+        # Seleccionar la plantilla según el modelo del teléfono
         if self._model in ('VP530', 'SIP-T38G'):
             sTemplate = 'Yealink_local_VP530.tpl'
         else:
             sTemplate = 'Yealink_local_SIP-T2x.tpl'
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -203,16 +203,16 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Attempt to force provisioning to STATIC into this server. This allows
-        # the system to point the phone at us even if we are not a master DHCP.
-        # Otherwise the DHCP server might need to publish option 160.
+        # Intentar forzar el aprovisionamiento ESTÁTICO hacia este servidor. Esto permite que
+        # el sistema apunte el teléfono hacia nosotros aunque no seamos el DHCP maestro.
+        # De lo contrario, el servidor DHCP podría tener que publicar la opción 160.
         if self._model in ('VP530', 'SIP-T38G'):
             success = self._setProvisioningServer_VP530()
         else:
             success = self._setProvisioningServer_SIPT2x()
         if not success: return False
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('reboot-yealink')
         self._unregister()
         self._setConfigured()
@@ -223,17 +223,17 @@ class Endpoint(BaseEndpoint):
         provvars = ('1','tftp://'+ self._serverip,'','********','','********',
                     '1','','00:00','00:00','','********','1','1','5','3', '', '1')
 
-        # The Yealink firmware is very picky about the order of the POST 
-        # variables. The PAGEID variable must appear *before* CONFIG_DATA.
-        # Therefore, urllib.urlencode() cannot be used as-is, because it 
-        # places variables in alphabetical sort.
+        # El firmware de Yealink es muy estricto con el orden de las variables 
+        # del POST. La variable PAGEID debe aparecer *antes* de CONFIG_DATA.
+        # Por lo tanto, urllib.urlencode() no puede usarse tal cual, porque 
+        # coloca las variables en orden alfabético.
         postvars =  'PAGEID=16&CONFIG_DATA=' + _webclient.quote_plus(separator + separator.join(provvars))         
 
         try:
             if not self._doAuthPost('/cgi-bin/ConfigManApp.com', postvars):
                 return False
         except http.client.BadStatusLine as e:
-            # Apparently a successful POST will start provisioning immediately
+            # Al parecer un POST exitoso inicia el aprovisionamiento de inmediato
             logging.error('Endpoint %s@%s failed to set provisioning server - %s' %
                 (self._vendorname, self._ip, str(e)))
             return False

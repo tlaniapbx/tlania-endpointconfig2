@@ -31,7 +31,7 @@ from issabel.BaseEndpoint import BaseEndpoint
 import os
 import errno
 
-# WARNING: this manufacturer has not been tested due to lack of samples!
+# ADVERTENCIA: este fabricante no se ha probado por falta de muestras.
 class Endpoint(BaseEndpoint):
     _global_serverip = None
     
@@ -68,7 +68,7 @@ class Endpoint(BaseEndpoint):
             try:
                 os.makedirs(issabel.BaseEndpoint.TFTP_DIR + '/' + sModel, 0o775)
             except OSError as e:
-                # swallow "already exists", re-raise anything else
+                # ignorar "already exists", volver a lanzar cualquier otro error
                 if e.errno != errno.EEXIST: 
                     logging.error('Failed to create directory for Zultys - %s' % (str(e),))
                     return False
@@ -83,13 +83,13 @@ class Endpoint(BaseEndpoint):
         
         Phone auto-reboot is not supported for this vendor.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         mac = self._mac.replace(':', '').upper()
         
         vars = self._prepareVarList()

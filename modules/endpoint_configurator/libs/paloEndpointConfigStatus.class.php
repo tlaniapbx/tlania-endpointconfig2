@@ -72,8 +72,8 @@ class paloEndpointConfigStatus extends paloInterfaceSSE
 
     function findInitialStateDifferences(&$currentClientState, &$jsonResponse)
     {
-        /* Only a progress log created by this module in its private
-         * directory is ever opened (and later removed). */
+        /* Solo se abre (y posteriormente se elimina) un registro de progreso creado por este módulo en su
+         * directorio privado. */
         $this->_logfd = NULL;
         if (!isset($currentClientState['logOffset']) || !is_int($currentClientState['logOffset']))
             $currentClientState['logOffset'] = 0;

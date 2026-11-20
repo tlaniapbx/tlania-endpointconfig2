@@ -4,7 +4,7 @@ Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 A fake AMI server on 127.0.0.1 answers the actions; no Asterisk is needed.
 '''
 import sys
-sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
 
 import os
 import re
@@ -142,7 +142,7 @@ class AMIClientTest(unittest.TestCase):
             c.connect()
 
     def test_command_output_headers(self):
-        # Asterisk >= 14 (22/24) form: one Output header per line
+        # Forma de Asterisk >= 14 (22/24): una cabecera Output por línea
         def extra(a, aid):
             return ('Response: Success\r\nActionID: %s\r\nMessage: Command output follows\r\n'
                     'Output: Name/ID  Host\r\nOutput: 2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)\r\n\r\n' % aid)
@@ -150,7 +150,7 @@ class AMIClientTest(unittest.TestCase):
         lines = c.command('iax2 show peers')
         self.assertEqual(lines[1], '2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)')
         self.assertEqual(srv.received[-1]['Command'], 'iax2 show peers')
-        # py-Asterisk spelling kept for vendor classes
+        # ortografía de py-Asterisk conservada para las clases de fabricante
         self.assertEqual(c.Command('iax2 show peers'), lines)
         c.close()
 
@@ -249,10 +249,10 @@ class PJSIPParsingTest(unittest.TestCase):
         events = [
             self.ev(ObjectName='1001/sip:1001@192.168.1.5:5060', Endpoint='1001',
                     ViaAddr='192.168.1.5', Uri='sip:1001@192.168.1.5:5060', Status='Avail'),
-            # No Endpoint/ViaAddr: AOR from ObjectName, IP from the Uri
+            # Sin Endpoint/ViaAddr: AOR de ObjectName, IP de la Uri
             self.ev(ObjectName='1002/sip:1002@192.168.1.6:5062;ob',
                     Uri='sip:1002@192.168.1.6:5062;ob', Status='NonQual'),
-            # Unreachable contacts are not registered phones
+            # Los contactos inalcanzables no son teléfonos registrados
             self.ev(ObjectName='1003/sip:1003@192.168.1.7', Endpoint='1003',
                     Uri='sip:1003@192.168.1.7', Status='Unavail'),
         ]

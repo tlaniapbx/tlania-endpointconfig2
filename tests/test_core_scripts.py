@@ -4,7 +4,7 @@ setup/usr/share/issabel/privileged/detect_endpoints (loaded as modules).
 Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 '''
 import sys
-sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
 
 import importlib.machinery
 import importlib.util
@@ -110,7 +110,7 @@ class QueryRegisteredAccountsTest(unittest.TestCase):
         self.assertEqual(a.calls, ['PJSIPShowContacts', 'iax2 show peers'])
         self.assertTrue(el['10.0.0.5']['accounts'][0].registered)
         self.assertFalse(el['10.0.0.5']['accounts'][1].registered)
-        # legacy 'sip' row matched against the PJSIP endpoint of the same name
+        # fila 'sip' heredada comparada con el endpoint PJSIP del mismo nombre
         self.assertTrue(el['10.0.0.6']['accounts'][0].registered)
         self.assertTrue(el['10.0.0.7']['accounts'][0].registered)
 
@@ -218,7 +218,7 @@ class DetectEndpointsTest(unittest.TestCase):
 
     def test_client_gets_backlog_changes_and_quit_at_end(self):
         detect.broadcast_change(('insert', 1))
-        detect.broadcast_change(('insert', 1))      # duplicates are not repeated
+        detect.broadcast_change(('insert', 1))      # los duplicados no se repiten
         running = {'n': 1}
         server_side, client_side = socket.socketpair()
         t = threading.Thread(target=detect.process_client,
@@ -226,7 +226,7 @@ class DetectEndpointsTest(unittest.TestCase):
         t.start()
         client_side.settimeout(5)
         self.assertEqual(client_side.recv(1024), b'insert 1\n')
-        # wait until registered, then broadcast a live change
+        # esperar hasta que esté registrado, luego difundir un cambio en vivo
         for _ in range(100):
             if detect.clients:
                 break

@@ -157,7 +157,7 @@ class EndpointFile_Nested
                     $this->errMsg = _tr('Line')." $line : "._tr('account property without account');
                     $valid = FALSE;
                 } elseif (!is_null($t[4])) {
-                    // Same layout as the download: '', '', '', key, value
+                    // Mismo formato que la descarga: '', '', '', clave, valor
                     $endpoints[$idxEndpoint]['accounts'][$idxAccount]['properties'][trim($t[3])] = trim($t[4]);
                 }
             } else {

@@ -65,7 +65,7 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
         different configuration directives. Apart from the template, the 
         network-level interaction is identical to the AT530.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
@@ -78,11 +78,11 @@ class Endpoint(issabel.vendor.Atcom.Endpoint):
         logging.info('Endpoint %s@%s new config version is %s' %
             (self._vendorname, self._ip, configVersion))
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         self._writeAtcom530Template(configVersion, sConfigFile, 'VOPTech_local.tpl')
         
-        # Force download of new configuration followed by reboot
+        # Forzar la descarga de la nueva configuración seguida de un reinicio
         if self._transferConfig2Phone(sConfigFile):
             self._unregister()
             self._setConfigured()

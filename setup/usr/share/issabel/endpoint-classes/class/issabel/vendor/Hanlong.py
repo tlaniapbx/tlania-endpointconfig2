@@ -44,7 +44,7 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
         authentication, the status page reveals the phone model.
         '''
         sModel = None
-        # Try detecting Hanlong with updated firmware
+        # Intentar detectar Hanlong con firmware actualizado
         try:
             opener = _webclient.auth_opener('http://' + self._ip + '/', 'admin', 'admin')
             response = opener.open('http://' + self._ip + '/')
@@ -70,81 +70,81 @@ class Endpoint(issabel.vendor.Grandstream.Endpoint):
     def _updateVarsByModel(self, stdvars, vars):
         if self._model in ('UC862',):
             vars.update({
-                # Blank out the standard Grandstream phonesrv because the firmware
-                # space for it is too short for the full hash. Use P4401 instead.
+                # Dejar en blanco el phonesrv estándar de Grandstream porque el espacio del
+                # firmware para él es demasiado corto para el hash completo. Usar P4401 en su lugar.
                 'P331'  :   '',
                 'P4401' :   stdvars['phonesrv'] + '/internal.xml',
                 'P3316' :   'Issabel - Internal',
                 'P4402' :   stdvars['phonesrv'] + '/external.xml',
                 'P3312' :   'Issabel - External',
                 
-                # Allow DHCP to override config server (0/1)
+                # Permitir que DHCP reemplace el servidor de configuración (0/1)
                 'P145'  :   '0',
             })
 
     def _grandstreamvarmap(self):                           
-        # The P-value for accountname is not used in Hanlong, but must exist
-        # since it is referenced in the parent class
+        # El valor P de accountname no se usa en Hanlong, pero debe existir
+        # porque se referencia en la clase padre
         varmap = [
-            {'enable'               :   'P271', # Enable account
+            {'enable'               :   'P271', # Habilitar cuenta
              'accountname'          :   'P270',
-             'sipserver'            :   'P47',  # SIP Server
-             'sipid'                :   'P35',  # SIP User ID
-             'authid'               :   'P36',  # Authenticate ID
-             'secret'               :   'P34',  # Authenticate password
-             'displayname'          :   'P3',   # Display Name (John Doe)
-             'outboundproxy'        :   'P48',  # Outbound Proxy
-             'autoanswercallinfo'   :   'P298', # Enable auto-answer by Call-Info
+             'sipserver'            :   'P47',  # Servidor SIP
+             'sipid'                :   'P35',  # ID de usuario SIP
+             'authid'               :   'P36',  # ID de autenticación
+             'secret'               :   'P34',  # Contraseña de autenticación
+             'displayname'          :   'P3',   # Nombre visible (John Doe)
+             'outboundproxy'        :   'P48',  # Proxy de salida
+             'autoanswercallinfo'   :   'P298', # Habilitar respuesta automática por Call-Info
             },
-            {'enable'               :   'P401', # Enable account
+            {'enable'               :   'P401', # Habilitar cuenta
              'accountname'          :   'P270',
-             'sipserver'            :   'P747', # SIP Server
-             'sipid'                :   'P735', # SIP User ID
-             'authid'               :   'P736', # Authenticate ID
-             'secret'               :   'P734', # Authenticate password
-             'displayname'          :   'P703', # Display Name (John Doe)
-             'outboundproxy'        :   'P748', # Outbound Proxy
-             'autoanswercallinfo'   :   'P438', # Enable auto-answer by Call-Info
+             'sipserver'            :   'P747', # Servidor SIP
+             'sipid'                :   'P735', # ID de usuario SIP
+             'authid'               :   'P736', # ID de autenticación
+             'secret'               :   'P734', # Contraseña de autenticación
+             'displayname'          :   'P703', # Nombre visible (John Doe)
+             'outboundproxy'        :   'P748', # Proxy de salida
+             'autoanswercallinfo'   :   'P438', # Habilitar respuesta automática por Call-Info
             },
-            {'enable'               :   'P501', # Enable account
+            {'enable'               :   'P501', # Habilitar cuenta
              'accountname'          :   'P270',
-             'sipserver'            :   'P502', # SIP Server
-             'sipid'                :   'P504', # SIP User ID
-             'authid'               :   'P505', # Authenticate ID
-             'secret'               :   'P506', # Authenticate password
-             'displayname'          :   'P507', # Display Name (John Doe)
-             'outboundproxy'        :   'P503',  # Outbound Proxy
-             'autoanswercallinfo'   :   'P538', # Enable auto-answer by Call-Info
+             'sipserver'            :   'P502', # Servidor SIP
+             'sipid'                :   'P504', # ID de usuario SIP
+             'authid'               :   'P505', # ID de autenticación
+             'secret'               :   'P506', # Contraseña de autenticación
+             'displayname'          :   'P507', # Nombre visible (John Doe)
+             'outboundproxy'        :   'P503',  # Proxy de salida
+             'autoanswercallinfo'   :   'P538', # Habilitar respuesta automática por Call-Info
             },
-            {'enable'               :   'P601', # Enable account
+            {'enable'               :   'P601', # Habilitar cuenta
              'accountname'          :   'P270',
-             'sipserver'            :   'P602', # SIP Server
-             'sipid'                :   'P604', # SIP User ID
-             'authid'               :   'P605', # Authenticate ID
-             'secret'               :   'P606', # Authenticate password
-             'displayname'          :   'P607', # Display Name (John Doe)
-             'outboundproxy'        :   'P603', # Outbound Proxy
-             'autoanswercallinfo'   :   'P638', # Enable auto-answer by Call-Info
+             'sipserver'            :   'P602', # Servidor SIP
+             'sipid'                :   'P604', # ID de usuario SIP
+             'authid'               :   'P605', # ID de autenticación
+             'secret'               :   'P606', # Contraseña de autenticación
+             'displayname'          :   'P607', # Nombre visible (John Doe)
+             'outboundproxy'        :   'P603', # Proxy de salida
+             'autoanswercallinfo'   :   'P638', # Habilitar respuesta automática por Call-Info
             },
-            {'enable'               :   'P1701',# Enable account
+            {'enable'               :   'P1701',# Habilitar cuenta
              'accountname'          :   'P270',
-             'sipserver'            :   'P1702',# SIP Server
-             'sipid'                :   'P1704',# SIP User ID
-             'authid'               :   'P1705',# Authenticate ID
-             'secret'               :   'P1706',# Authenticate password
-             'displayname'          :   'P1707',# Display Name (John Doe)
-             'outboundproxy'        :   'P1703',# Outbound Proxy
-             'autoanswercallinfo'   :   'P1738',# Enable auto-answer by Call-Info
+             'sipserver'            :   'P1702',# Servidor SIP
+             'sipid'                :   'P1704',# ID de usuario SIP
+             'authid'               :   'P1705',# ID de autenticación
+             'secret'               :   'P1706',# Contraseña de autenticación
+             'displayname'          :   'P1707',# Nombre visible (John Doe)
+             'outboundproxy'        :   'P1703',# Proxy de salida
+             'autoanswercallinfo'   :   'P1738',# Habilitar respuesta automática por Call-Info
             },
-            {'enable'               :   'P1801',# Enable account
+            {'enable'               :   'P1801',# Habilitar cuenta
              'accountname'          :   'P270',
-             'sipserver'            :   'P1802',# SIP Server
-             'sipid'                :   'P1804',# SIP User ID
-             'authid'               :   'P1805',# Authenticate ID
-             'secret'               :   'P1806',# Authenticate password
-             'displayname'          :   'P1807',# Display Name (John Doe)
-             'outboundproxy'        :   'P1803',# Outbound Proxy
-             'autoanswercallinfo'   :   'P1838',# Enable auto-answer by Call-Info
+             'sipserver'            :   'P1802',# Servidor SIP
+             'sipid'                :   'P1804',# ID de usuario SIP
+             'authid'               :   'P1805',# ID de autenticación
+             'secret'               :   'P1806',# Contraseña de autenticación
+             'displayname'          :   'P1807',# Nombre visible (John Doe)
+             'outboundproxy'        :   'P1803',# Proxy de salida
+             'autoanswercallinfo'   :   'P1838',# Habilitar respuesta automática por Call-Info
             },
         ]
         return varmap   

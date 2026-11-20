@@ -1,17 +1,17 @@
 <?php
 /*
- * "Forget selected" in the endpoint_configurator module. Found by the
- * functional GUI run: an endpoint loaded from a CSV file and never detected
- * on the network (no last_known_ipv4) could not be forgotten, because
- * --clearconfig was always run and fails when no selected endpoint has an IP.
+ * "Forget selected" en el módulo endpoint_configurator. Encontrado por la
+ * ejecución funcional de la GUI: un endpoint cargado desde un archivo CSV y nunca detectado
+ * en la red (sin last_known_ipv4) no podía olvidarse, porque
+ * --clearconfig se ejecutaba siempre y falla cuando ningún endpoint seleccionado tiene IP.
  *
  * Covered:
- *  - selection with no detected endpoint: no --clearconfig, rows deleted;
- *  - selection with a detected endpoint: --clearconfig still runs first and a
- *    failure keeps the rows (here the program is not installed, so it fails).
+ *  - selección sin endpoint detectado: sin --clearconfig, filas eliminadas;
+ *  - selección con un endpoint detectado: --clearconfig sigue ejecutándose primero y un
+ *    fallo conserva las filas (aquí el programa no está instalado, así que falla).
  *
- * Usage: php tests/web_forget_test.php   (EPC_REPO=<checkout> to test another tree)
- * Exits 1 when any check fails. Scratch lives under the system temp dir.
+ * Uso: php tests/web_forget_test.php   (EPC_REPO=<copia> para probar otro árbol)
+ * Termina con 1 cuando alguna verificación falla. Los temporales viven bajo el directorio temporal del sistema.
  */
 error_reporting(E_ALL);
 $php_messages = array();
@@ -37,7 +37,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* endpoint table in memory: id => last_known_ipv4 */
+/* tabla endpoint en memoria: id => last_known_ipv4 */
 class paloDB
 {
     public $errMsg = '';

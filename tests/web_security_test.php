@@ -1,30 +1,30 @@
 <?php
 /*
- * Regression test for the endpoint_configurator web security fixes.
+ * Prueba de regresión de las correcciones de seguridad web de endpoint_configurator.
  *
  * Covered:
- *  - CSRF: every state-changing action (scanStart, scanCancel, configStart,
- *    forgetSelected, setEndpointModel, upload, standard_saveDetails, unknown
- *    actions) needs POST and the session token; read-only actions pass; the
- *    event streams accept a derived read-only token in the URL; index.php runs the
- *    guard before dispatching and the page/JS send the token.
- *  - Anchored validation: MAC with a trailing newline or extra text is
- *    refused by ingresarEndpoints() before any database write; IPv4 and scan
- *    mask validators are anchored.
- *  - phonesrv: the GLOBAL token serves only the internal extension directory
- *    (no external/public contacts, no user mapped from a Cisco SEP name); a
- *    per-endpoint token keeps both directories; DB errors are not printed;
- *    BaseVendorResource runs its constructor on PHP 8.
- *  - No PHP warnings, notices or deprecations (E_ALL).
+ *  - CSRF: toda acción que cambia el estado (scanStart, scanCancel, configStart,
+ *    forgetSelected, setEndpointModel, upload, standard_saveDetails, acciones
+ *    desconocidas) necesita POST y el token de sesión; las acciones de solo lectura pasan; los
+ *    flujos de eventos aceptan un token de solo lectura derivado en la URL; index.php ejecuta la
+ *    protección antes de despachar y la página/JS envían el token.
+ *  - Validación anclada: una MAC con salto de línea final o texto adicional es
+ *    rechazada por ingresarEndpoints() antes de cualquier escritura en la base de datos; los validadores de IPv4 y
+ *    máscara de escaneo están anclados.
+ *  - phonesrv: el token GLOBAL sirve solo el directorio de extensiones internas
+ *    (sin contactos externos/públicos, sin usuario asignado a partir de un nombre Cisco SEP); un
+ *    token por endpoint conserva ambos directorios; los errores de DB no se imprimen;
+ *    BaseVendorResource ejecuta su constructor en PHP 8.
+ *  - Sin advertencias, avisos ni deprecaciones de PHP (E_ALL).
  *
- * The framework, paloDB and the address book are replaced by fakes written to
- * a scratch directory; no Issabel, Asterisk or database installation is needed.
+ * El framework, paloDB y la libreta de direcciones se reemplazan por simulaciones escritas en
+ * un directorio temporal; no se necesita instalación de Issabel, Asterisk ni de base de datos.
  *
- * Usage: php tests/web_security_test.php
- *        EPC_REPO=<other checkout> php tests/web_security_test.php   (test another tree)
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Uso: php tests/web_security_test.php
+ *        EPC_REPO=<otra copia> php tests/web_security_test.php   (probar otro árbol)
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -65,7 +65,7 @@ function section($name, callable $fn)
 
 /* ----------------------------------------------------------------- fakes */
 
-// Fake Issabel docroot: framework libs and the address book module
+// Docroot de Issabel simulado: bibliotecas del framework y el módulo de libreta de direcciones
 $docroot = "$scratch/html/";
 foreach (array('libs', 'configs', 'modules/address_book/libs', 'modules/address_book/configs') as $d)
     mkdir($docroot.$d, 0700, TRUE);
@@ -109,7 +109,7 @@ class paloDB
     public $errMsg = '';
     public $connStatus = FALSE;
     public $writes = array();
-    public $rows = array();     // regex => row for getFirstRowQuery
+    public $rows = array();     // regex => fila para getFirstRowQuery
     function __construct($dsn = NULL) {}
     function genQuery($sql, $params = array()) {
         if (preg_match('/^\s*(INSERT|UPDATE|DELETE)/i', $sql)) $this->writes[] = $sql;
@@ -131,7 +131,7 @@ require_once 'libs/paloSantoValidar.class.php';
 $session_lib = "$module/libs/endpointconfig.lib.php";
 if (is_file($session_lib)) require_once $session_lib;
 
-// phonesrv.php loads the vendor classes at top level from its own directory
+// phonesrv.php carga las clases de fabricante en el nivel superior desde su propio directorio
 ini_set('error_log', "$scratch/php-error.log");
 $cwd = getcwd();
 chdir("$module/phonesrv");
@@ -173,9 +173,9 @@ section('csrf', function () use ($module) {
         'getConfigLog', 'download', 'standard_loadDetails', NULL) as $a) {
         check('read-only '.var_export($a, TRUE).' allowed with GET', is_null(endpointconfigCsrfGuard($a, 'GET')));
     }
-    /* EventSource can only send the token in the URL, where it reaches logs
-     * and Referer headers: the streams take a separate token derived from the
-     * session token (it cannot be turned back into it), never the write token. */
+    /* EventSource solo puede enviar el token en la URL, donde llega a los logs
+     * y a las cabeceras Referer: los flujos toman un token separado derivado del
+     * token de sesión (no puede convertirse de vuelta en él), nunca el token de escritura. */
     check('stream token helper exists', function_exists('endpointconfigStreamToken'));
     $stream = function_exists('endpointconfigStreamToken') ? endpointconfigStreamToken() : '';
     check('stream token is 64 hex chars and differs from the write token',
@@ -210,7 +210,7 @@ section('csrf', function () use ($module) {
     check('JS sends X-CSRF-Token on AJAX', strpos($js, "setRequestHeader('X-CSRF-Token'") !== FALSE);
     check('JS sends the stream token (not the write token) to both event streams',
         substr_count($js, 'endpointconfig_stream: endpointconfig_stream') >= 2
-        && substr_count($js, 'endpointconfig_csrf: endpointconfig_csrf') == 1);  // only uploads
+        && substr_count($js, 'endpointconfig_csrf: endpointconfig_csrf') == 1);  // solo subidas
     check('page publishes the stream token', strpos(file_get_contents("$module/themes/default/reporte_endpoints.tpl"), 'var endpointconfig_stream = {$STREAM_TOKEN_JSON};') !== FALSE);
     check('JS sends the token with uploads', strpos($js, 'customParams: { endpointconfig_csrf') !== FALSE);
     $tpl = file_get_contents("$module/themes/default/reporte_endpoints.tpl");
@@ -231,7 +231,7 @@ section('anchored validation', function () use ($module, $repo) {
             check('scan mask refused '.json_encode($bad), !endpointconfigValidScanMask($bad));
     }
 
-    // ingresarEndpoints() must refuse the MAC before writing anything
+    // ingresarEndpoints() debe rechazar la MAC antes de escribir nada
     require_once "$module/libs/paloSantoEndpoints.class.php";
     $cwd = getcwd();
     chdir("$repo/modules");
@@ -264,9 +264,9 @@ section('anchored validation', function () use ($module, $repo) {
 });
 
 section('configuration needs a known IP', function () use ($module, $repo) {
-    /* configStart reported success while doing nothing when no selected
-     * endpoint had an address from a network scan (e.g. loaded by CSV),
-     * found on a real server: the selection now fails with a clear message. */
+    /* configStart informaba éxito sin hacer nada cuando ningún endpoint seleccionado
+     * tenía una dirección obtenida de un escaneo de red (p. ej. cargado por CSV),
+     * encontrado en un servidor real: la selección ahora falla con un mensaje claro. */
     require_once "$module/libs/paloSantoEndpoints.class.php";
     $o = new paloSantoEndpoints();
     $db = new paloDB();
@@ -279,10 +279,10 @@ section('configuration needs a known IP', function () use ($module, $repo) {
 });
 
 section('stale scan state', function () use ($module) {
-    /* The "scan in progress" state was cleared only by the browser's progress
-     * stream: with the page closed during a scan, every later scan or
-     * configuration failed with "There is a network scan in progress" until
-     * logout, and cancelling did not clear it (found on a real server). */
+    /* El estado "scan in progress" solo lo limpiaba el flujo de progreso del
+     * navegador: con la página cerrada durante un escaneo, todo escaneo o
+     * configuración posterior fallaba con "There is a network scan in progress" hasta
+     * cerrar sesión, y cancelar no lo limpiaba (encontrado en un servidor real). */
     check('endpointconfigActiveScanSocket exists', function_exists('endpointconfigActiveScanSocket'));
     if (!function_exists('endpointconfigActiveScanSocket')) return;
     $_SESSION['endpoint_configurator'] = array('estadoCliente' => array(
@@ -303,7 +303,7 @@ section('stale scan state', function () use ($module) {
 });
 
 section('model change keeps pjsip accounts', function () use ($repo) {
-    // Models declare max_sip_accounts only; pjsip accounts count against it.
+    // Los modelos declaran solo max_sip_accounts; las cuentas pjsip cuentan contra él.
     eval('class ModelDB extends paloDB {
         public $accounts = array();
         function getFirstRowQuery($sql, $assoc = FALSE, $params = array()) {
@@ -376,7 +376,7 @@ section('phonesrv global token', function () use ($module) {
     check('DB error not exposed to the phone', strpos($r['fm'].$r['fd'], 'SECRET-DB-ERROR') === FALSE, $r['fd']);
     $GLOBALS['ab_fail'] = FALSE;
 
-    // Cisco with GLOBAL and the SEP name of a known endpoint: internal only
+    // Cisco con GLOBAL y el nombre SEP de un endpoint conocido: solo interno
     $db = new paloDB();
     $db->rows = array('/FROM endpoint WHERE mac_address/' => array('id' => 5));
     $c = new Cisco($db, 'http://pbx/phonesrv.php/Cisco/GLOBAL');

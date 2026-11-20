@@ -60,7 +60,7 @@ class Endpoint(BaseEndpoint):
         '''
         sModel = None
         try:
-            # Do not expect this to succeed. Only interested in exception.
+            # No se espera que esto tenga éxito. Solo interesa la excepción.
             _webclient.urlopen('http://' + self._ip + '/')
         except _webclient.HTTPError as e:
             if e.code == 401 and 'WWW-Authenticate' in e.headers:
@@ -80,13 +80,13 @@ class Endpoint(BaseEndpoint):
         To reboot the phone, it is necessary to issue the AMI command:
         sip notify reboot-yealink {$IP}. Verified with Damall D-3310.
         '''
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
             return False
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
         sConfigPath = self._tftpdir + '/' + sConfigFile
         vars = self._prepareVarList()
@@ -102,9 +102,9 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Attempt to force provisioning to STATIC into this server. This allows
-        # the system to point the phone at us even if we are not a master DHCP.
-        # Otherwise the DHCP server might need to publish option 160.
+        # Intentar forzar el aprovisionamiento ESTÁTICO hacia este servidor. Esto permite que
+        # el sistema apunte el teléfono hacia nosotros aunque no seamos el DHCP maestro.
+        # De lo contrario, el servidor DHCP podría tener que publicar la opción 160.
         postvars = {
             'ServerType1'   :   1,
             'ServerAddress1':   self._serverip,
@@ -118,7 +118,7 @@ class Endpoint(BaseEndpoint):
         #    # Apparently a successful POST will start provisioning immediately
         #    pass
         
-        # Reboot the phone.
+        # Reiniciar el teléfono.
         self._amireboot('reboot-yealink')
         self._unregister()
         self._setConfigured()

@@ -6,7 +6,7 @@ temporary TFTP directory and checks the bytes written. Requires the real
 tempita (python3-tempita); skipped when only the test stub is available.
 '''
 import sys
-sys.dont_write_bytecode = True  # keep the source tree free of __pycache__
+sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
 
 import os
 import tempfile
@@ -61,7 +61,7 @@ class TemplateRenderTest(unittest.TestCase):
         self.assertIn(b'secret302', data)
         self.assertIn(b'192.0.2.1', data)
         ep._amireboot.assert_called_once_with('reboot-yealink')
-        # Provisioning server POST keeps PAGEID first and the UTF-8 separator
+        # El POST al servidor de aprovisionamiento mantiene PAGEID primero y el separador UTF-8
         postvars = ep._doAuthPost.call_args[0][1]
         self.assertTrue(postvars.startswith('PAGEID=16&CONFIG_DATA=%C3%BE1%C3%BEtftp%3A%2F%2F192.0.2.1'))
 

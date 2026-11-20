@@ -238,7 +238,7 @@ SQL_LEER_ACC_PROP;
             $this->_errMsg = '(internal) invalid scan socket';
             return FALSE;
         }
-        if (!file_exists($socket)) return TRUE;   // scan already finished
+        if (!file_exists($socket)) return TRUE;   // escaneo ya terminado
         $h = @fsockopen('unix://'.$socket, -1, $errno, $errstr);
         if ($h === FALSE) {
             if ($errno == 2) return TRUE;   // ENOENT
@@ -307,8 +307,8 @@ SQL_FILTRO_ENDPOINT;
             
             // Si el nuevo modelo permite menos cuentas que el anterior, se 
             // quitan según la tecnología
-            // pjsip accounts count against max_sip_accounts (models declare no
-            // max_pjsip_accounts), as in paloEndpointScanStatus and BaseEndpoint
+            // las cuentas pjsip cuentan contra max_sip_accounts (los modelos no declaran
+            // max_pjsip_accounts), como en paloEndpointScanStatus y BaseEndpoint
             foreach (array('sip' => array('sip', 'pjsip'), 'iax2' => array('iax2')) as $sLimitTech => $techs) {
             	$sModelProperty = 'max_'.$sLimitTech.'_accounts';
                 $tupla = $db->getFirstRowQuery(
@@ -435,8 +435,8 @@ SQL_CUENTAS_NO_ASIGNADAS;
         return TRUE;
     }
 
-    /* array(tech => array(account => ip)) of the accounts registered in
-     * Asterisk (PJSIP contacts and IAX2 peers), or NULL without AMI. */
+    /* array(tech => array(account => ip)) de las cuentas registradas en
+     * Asterisk (contactos PJSIP y peers IAX2), o NULL sin AMI. */
     private function _recogerCuentasRegistradas()
     {
         $rows = endpointconfigRegisteredAccounts();
@@ -449,10 +449,10 @@ SQL_CUENTAS_NO_ASIGNADAS;
         if (is_null($db = $this->_getDB())) return FALSE;
         
         /* Invocar el programa python para borrar los archivos de configuración.
-         * Only endpoints with a known IP are selected (_marcarSeleccion) and
-         * only those can have been configured: an endpoint loaded from a file
-         * and never detected has no files, and --clearconfig refuses to run
-         * without endpoints, which made such endpoints impossible to forget. */
+         * Solo se seleccionan los endpoints con una IP conocida (_marcarSeleccion) y
+         * solo esos pueden haber sido configurados: un endpoint cargado desde un archivo
+         * y nunca detectado no tiene archivos, y --clearconfig se niega a ejecutarse
+         * sin endpoints, lo que hacía imposible olvidar esos endpoints. */
         $tupla = $db->getFirstRowQuery('SELECT COUNT(*) FROM endpoint WHERE selected = 1');
         if (!is_array($tupla)) {
             $this->_errMsg = '(internal) Failed to read selection: '.$db->errMsg;
@@ -483,9 +483,9 @@ SQL_CUENTAS_NO_ASIGNADAS;
     {
         if (!$this->_marcarSeleccion($selection)) return NULL;
 
-        // only endpoints with an address from a network scan can be configured
-        // (the selection skips the others): without any, the configuration used
-        // to "succeed" doing nothing. Forgetting an endpoint needs no address.
+        // solo los endpoints con una dirección obtenida de un escaneo de red pueden configurarse
+        // (la selección omite los demás): sin ninguno, la configuración solía
+        // "tener éxito" sin hacer nada. Olvidar un endpoint no necesita dirección.
         $db = $this->_getDB();
         $n = is_null($db) ? NULL : $db->getFirstRowQuery('SELECT COUNT(*) AS n FROM endpoint WHERE selected = 1', TRUE);
         if (!is_array($n) || (int)($n['n'] ?? 0) <= 0) {
@@ -494,7 +494,7 @@ SQL_CUENTAS_NO_ASIGNADAS;
         }
         
         // Invocar el programa python para ejecutar la configuración de endpoints
-        // Progress log in the module's private directory (never a shared /tmp name)
+        // Registro de progreso en el directorio privado del módulo (nunca un nombre compartido en /tmp)
         $logfile = endpointconfigNewConfigLog();
         if (is_null($logfile)) {
             $this->_errMsg = '(internal) failed to create configuration progress log';
@@ -511,7 +511,7 @@ SQL_CUENTAS_NO_ASIGNADAS;
         return $logfile;
     }
     
-    /* Stores the log of the last configuration (shown by "View log") */
+    /* Guarda el registro de la última configuración (mostrado por "View log") */
     function guardarLogConfiguracion($s)
     {
         if (is_null($db = $this->_getDB())) return FALSE;

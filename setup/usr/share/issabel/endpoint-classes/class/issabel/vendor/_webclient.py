@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-# Seconds to wait for a phone to answer an HTTP request
+# Segundos de espera para que un teléfono responda a una petición HTTP
 DEFAULT_TIMEOUT = 30
 
 HTTPError = urllib.error.HTTPError

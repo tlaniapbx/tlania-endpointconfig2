@@ -1,17 +1,17 @@
 <?php
 /*
- * phonesrv/contacts.php: the AUTHTOKEN is EXTENSION:PASSWORD of the Issabel
- * user that owns the extension. The user named EXTENSION must authenticate
- * AND have that extension assigned (acl_user.extension) before the
- * directory of "extenEXTENSION" is served.
+ * phonesrv/contacts.php: el AUTHTOKEN es EXTENSION:PASSWORD del usuario de Issabel
+ * que posee la extensión. El usuario llamado EXTENSION debe autenticarse
+ * Y tener esa extensión asignada (acl_user.extension) antes de que se
+ * sirva el directorio de "extenEXTENSION".
  *
- * contacts.php runs in a child PHP process with ISSABEL_BASE pointed at a
- * scratch directory holding fake framework libraries (paloACL answers from a
- * fixture) and a fake vendor class that prints what it was asked to serve.
+ * contacts.php se ejecuta en un proceso PHP hijo con ISSABEL_BASE apuntando a un
+ * directorio temporal con bibliotecas simuladas del framework (paloACL responde desde un
+ * fixture) y una clase de fabricante simulada que imprime lo que se le pidió servir.
  *
- * Usage: php tests/web_contacts_test.php
- *        EPC_REPO=<other checkout> php tests/web_contacts_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ * Uso: php tests/web_contacts_test.php
+ *        EPC_REPO=<otra copia> php tests/web_contacts_test.php
+ * Imprime una línea PASS/FAIL por aserción; termina con 1 cuando alguna aserción falla.
  */
 error_reporting(E_ALL);
 
@@ -35,10 +35,10 @@ function check($name, $ok, $detail = '')
     }
 }
 
-// Fake framework: users "100" (extension 100), "200" (extension 300) and
-// "400" (no extension), all with password "secret". checkPassword() takes
-// the plaintext; the removed authenticateUser() (MD5 credential) marks its
-// use in the output.
+// Framework simulado: usuarios "100" (extensión 100), "200" (extensión 300) y
+// "400" (sin extensión), todos con contraseña "secret". checkPassword() recibe
+// el texto plano; el authenticateUser() eliminado (credencial MD5) marca su
+// uso en la salida.
 file_put_contents("$scratch/html/libs/misc.lib.php", '<?php
 function load_default_timezone() {}
 function generarDSNSistema($u, $d, $b = "") { return "fake://$d"; }
@@ -62,12 +62,12 @@ class Fake {
 }
 ');
 
-// contacts.php with ISSABEL_BASE in the scratch tree, run from phonesrv/
+// contacts.php con ISSABEL_BASE en el árbol temporal, ejecutado desde phonesrv/
 $code = (string)@file_get_contents($contacts);
 $patched = str_replace("define('ISSABEL_BASE', '/var/www/html/');", "define('ISSABEL_BASE', ".var_export("$scratch/html/", TRUE).");", $code);
 check('contacts.php found and ISSABEL_BASE patched', $code !== '' && $patched !== $code);
 file_put_contents("$scratch/phonesrv/contacts.php", $patched);
-// Run contacts.php as the web server would (PATH_INFO).
+// Ejecuta contacts.php como lo haría el servidor web (PATH_INFO).
 file_put_contents("$scratch/phonesrv/wrap.php", '<?php
 $_SERVER["PATH_INFO"] = getenv("PATH_INFO_TEST");
 $_SERVER["SERVER_ADDR"] = "127.0.0.1";

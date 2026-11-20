@@ -43,7 +43,7 @@ class Endpoint(BaseEndpoint):
         BaseEndpoint.__init__(self, 'Atcom', amipool, dbpool, sServerIP, sIP, mac)
         self._bridge = False
         self._timeZone = 12
-        self._firmware = 2  # Assume new firmware
+        self._firmware = 2  # Asumir firmware nuevo
 
     def setExtraParameters(self, param):
         if not BaseEndpoint.setExtraParameters(self, param): return False
@@ -77,25 +77,25 @@ class Endpoint(BaseEndpoint):
             try:
                 idx, m, text = telnet.expect([r'Password:', r'Login:'], 10)
                 if idx == 0:
-                    # This is an AT320 - no need to go further
+                    # Este es un AT320: no hace falta ir más lejos
                     sModel = 'AT320'
                     telnet.close()
                 else:
-                    # Attempt login with default credentials
+                    # Intentar el inicio de sesión con las credenciales por defecto
                     telnet.write('admin\r\n') # Username
                     telnet.write('admin\r\n') # Password
                     idx, m, text = telnet.expect([r'Login:', r'# '], 10)
                     telnet.close()
                     if idx == 0:
-                        # Failed to login - credentials changed from default
+                        # Falló el inicio de sesión: las credenciales cambiaron respecto a las de fábrica
                         return False
                     else:
                         m = re.search(r'(AT\d+)# ', text)
                         if m == None:
-                            # Failed to identify default prompt
+                            # No se pudo identificar el prompt por defecto
                             return False
                         elif not m.group(1) in ('AT530', 'AT610', 'AT620', 'AT640'):
-                            # Unsupported phone model
+                            # Modelo de teléfono no soportado
                             return False
                         else:
                             sModel = m.group(1)
@@ -104,7 +104,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip, str(e)))
                 return False
         else:
-            # If telnet failed, this might be an AT800 phone
+            # Si telnet falló, podría ser un teléfono AT800
             try:
                 conn = http.client.HTTPConnection(self._ip, timeout=_webclient.DEFAULT_TIMEOUT)
                 conn.request('GET', '/index.asp')
@@ -134,7 +134,7 @@ class Endpoint(BaseEndpoint):
         in the phone. To fetch the current version string, it is necessary to
         issue a series of HTTP requests to the phone.'''
 
-        # Check that there is at least one account to configure
+        # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
             logging.error('Endpoint %s@%s has no accounts to configure' %
                 (self._vendorname, self._ip))
@@ -165,12 +165,12 @@ class Endpoint(BaseEndpoint):
             return False
 
         try:
-            # Attempt to login into admin telnet
+            # Intentar iniciar sesión en el telnet de administración
             telnet.read_until('Password:', 10)
             if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
-            # Wait for either prompt or password prompt
+            # Esperar el prompt o el prompt de contraseña
             idx, m, text = telnet.expect([r'Password:', r'P:\\>'], 10)
             if idx == 0:
                 telnet.close()
@@ -178,22 +178,22 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip))
                 return False
             else:
-                # Unfortunately, the brain-damaged telnet implementation of the
-                # AT320 is unable to cope with receiving all of the required
-                # commands at once in a single network packet. If this is
-                # attempted, the AT320 will only answer to the first command and
-                # discard all the others. To work around this, a queue of
-                # commands is created, so that they can be spoon-fed to the
-                # phone one by one, checking between them whether the phone is
-                # ready for the next command.
+                # Lamentablemente, la implementación de telnet del AT320, defectuosa,
+                # no puede manejar la recepción de todos los comandos requeridos
+                # de una vez en un solo paquete de red. Si se
+                # intenta, el AT320 solo responderá al primer comando y
+                # descartará todos los demás. Para sortearlo, se crea una cola de
+                # comandos, de modo que se le entreguen al
+                # teléfono uno por uno, verificando entre ellos si el teléfono está
+                # listo para el siguiente comando.
 
-                # This phone model supports a single account
+                # Este modelo de teléfono admite una sola cuenta
                 extension = self._accounts[0]
 
-                # Program phone parameters
+                # Programar los parámetros del teléfono
                 telnetQueue = [
                     'set codec1 2',                     # g711u
-                    'set ringtype 2',                   # user define
+                    'set ringtype 2',                   # definido por el usuario
                     'set service 1',                    # enable
                     'set phonenumber ' + extension.account,
                     'set account ' + extension.account,
@@ -213,7 +213,7 @@ class Endpoint(BaseEndpoint):
                         'set localport 4569'
                         ]
 
-                # Program network parameters
+                # Programar los parámetros de red
                 if self._dhcp:
                     telnetQueue += ['set iptype 1']
                 else:
@@ -237,13 +237,13 @@ class Endpoint(BaseEndpoint):
 
                 telnetQueue += ['set sntpip ' + self._serverip, 'write']
 
-                # Write all of the commands
+                # Escribir todos los comandos
                 for cmd in telnetQueue:
                     telnet.write(cmd + '\r\n')
                     idx, m, text = telnet.expect([r'P:\\>', r'rebooting...'], 10)
                 telnet.close()
                 if idx == 1:
-                    # Successfully issued the last command
+                    # El último comando se emitió correctamente
                     return True
                 else:
                     logging.error('Endpoint %s@%s fell out of sync' % (self._vendorname, self._ip))
@@ -290,11 +290,11 @@ class Endpoint(BaseEndpoint):
         logging.info('Endpoint %s@%s new config version is %s' %
             (self._vendorname, self._ip, configVersion))
 
-        # Need to calculate lowercase version of MAC address without colons
+        # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = 'atc' + (self._mac.replace(':', '').lower()) + '.cfg'
         self._writeAtcom530Template(configVersion, sConfigFile, 'Atcom_local_530_v' + str(self._firmware) + '.tpl')
 
-        # Force download of new configuration followed by reboot
+        # Forzar la descarga de la nueva configuración seguida de un reinicio
         return self._transferConfig2Phone(sConfigFile)
 
     def _transferConfig2Phone(self, sConfigFile):
@@ -311,14 +311,14 @@ class Endpoint(BaseEndpoint):
                 (self._vendorname, self._ip, str(e)))
             return False
 
-        # Attempt to login into admin telnet
+        # Intentar iniciar sesión en el telnet de administración
         try:
             telnet.read_until('Login:', 10)
             if self._telnet_username != None: telnet.write(self._telnet_username + '\r\n')
             #telnet.read_until('Password:')
             if self._telnet_password != None: telnet.write(self._telnet_password + '\r\n')
 
-            # Wait for either prompt or login prompt
+            # Esperar el prompt o el prompt de inicio de sesión
             idx, m, text = telnet.expect([r'Login:', r'# '], 10)
             if idx == 0:
                 telnet.close()
@@ -332,7 +332,7 @@ class Endpoint(BaseEndpoint):
                     logging.error('Endpoint %s@%s failed to retrieve new config' % (self._vendorname, self._ip))
                     return False
 
-                # Write all of the commands
+                # Escribir todos los comandos
                 telnetQueue = [
                     'save',
                     'reload'
@@ -342,7 +342,7 @@ class Endpoint(BaseEndpoint):
                     idx, m, text = telnet.expect([r'# ', r'reload'], 10)
                 telnet.close()
                 if 'reload' in text:
-                    # Successfully issued the last command
+                    # El último comando se emitió correctamente
                     return True
                 else:
                     logging.error('Endpoint %s@%s fell out of sync' % (self._vendorname, self._ip))
@@ -354,14 +354,14 @@ class Endpoint(BaseEndpoint):
 
     def _fetchOldConfigVersion(self, customList = None):
         '''Open connection to web interface to fetch current configuration '''
-        # Try next URL where config version might be found
+        # Probar la siguiente URL donde podría encontrarse la versión de la configuración
         if customList == None:
             listaConfigVersion = (
                 '/autoprovision.htm',    # AT610
                 '/autoupdate.htm',       # AT530
                 '/config.htm',          # Fanvil x6
                 '/default_user_config.txt',       #Fanvil X6
-                '/config.txt'            # Placed last because it is prone to hangs on AT610
+                '/config.txt'            # Se coloca al final porque es propenso a cuelgues en el AT610
             )
         else:
             listaConfigVersion = customList
@@ -427,10 +427,10 @@ class Endpoint(BaseEndpoint):
             myhttp.close()
             return (None, None)
         nonce = m.group(1)
-        # Identify firmware
-        if noncesource == '/right.htm': self._firmware = 1 # Old firmware
+        # Identificar el firmware
+        if noncesource == '/right.htm': self._firmware = 1 # Firmware antiguo
 
-        # Simulate POST to allow fetching rest of content
+        # Simular un POST para permitir obtener el resto del contenido
         extraheaders = {
             'Connection' : 'keep-alive',
             'Cookie' : 'auth=' + nonce,
@@ -459,7 +459,7 @@ class Endpoint(BaseEndpoint):
         return (myhttp, nonce)
 
     def _cleanupAtcomAuthentication(self, http, nonce):
-        # Got page, log out of HTTP interface
+        # Página obtenida, cerrar sesión de la interfaz HTTP
         extraheaders = {
             'Connection' : 'keep-alive',
             'Cookie' : 'auth=' + nonce,
@@ -515,7 +515,7 @@ class Endpoint(BaseEndpoint):
     def _writeAtcom530Template(self, configVersion, sConfigFile, sTemplate):
         sConfigPath = self._tftpdir + '/' + sConfigFile
 
-        # This code assumes all Atcoms support at most 1 iax2 account
+        # Este código asume que todos los Atcom admiten como máximo 1 cuenta iax2
         vars = self._prepareVarList()
         vars.update({
             'enable_bridge'     :   int(self._bridge),
