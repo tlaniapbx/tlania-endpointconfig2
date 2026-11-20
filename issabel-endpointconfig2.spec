@@ -219,74 +219,74 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-16
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-16
 - Event streams release the PHP session lock while waiting for events (the
   user's other requests blocked for up to two minutes).
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-15
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-15
 - Event streams use their own token in the URL (HMAC of the session token,
   read-only); the write token is no longer accepted in the query string.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-14
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-14
 - index.php: the helper added in 5.0.0-12 was after the closing PHP tag and
   was sent as text before every answer of the module.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-13
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-13
 - Grandstream: clear the failover SIP server of every configured account; a
   phone moved from another PBX kept registering it and fail2ban banned it.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-12
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
 - A finished endpoint configuration no longer stays "in progress" in the
   session when the page did not follow its progress; its log is kept.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-11
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11
 - Grandstream JSON interface: send a same-site Referer; current GXP16xx
   firmware refused the login with HTTP 403.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-10
 - %post reads the previous version written by %pre without a newline: it
   was lost and database updates were skipped on every RPM upgrade.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-9
 - A finished network scan no longer stays "in progress" in the session when
   the page did not follow its progress; cancelling clears it too.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-8
 - Network scan detects current Grandstream phones (MAC prefixes C0:74:AD,
   EC:74:D7) and knows the GXP1610/1615/1620/1628/1630 models.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-7
 - Endpoint configuration fails with a clear message when no selected
   endpoint has an IP address from a network scan (it reported success
   doing nothing).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-6
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-6
 - phonesrv/contacts.php checks the EXTENSION:PASSWORD token with
   paloACL::checkPassword() (plaintext against the salted password_hash);
   the MD5 of the password is no longer a credential.
 - Requires issabel-framework >= 5.0.0-14 (paloACL::checkPassword).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-5
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
 - jQuery 3: endpoint_configurator: Ember 1.5.1 guarded so it boots on jQuery
   3 (fixHooks), JQ.ButtonSet uses controlgroup/checkboxradio, JSON.parse,
   liteUploader uses .on().
 - Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-4
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-4
 - AMI headers with a NUL byte are refused (as CR/LF already were).
 - phonesrv/contacts.php serves an extension's directory only when the
   authenticated user owns that extension (acl_user.extension).
 - Requires issabelPBX (the engine reads /etc/amportal.conf and the
   asterisk database).
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-3
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-3
 - Generated phone configs 0644 (python-daemon umask 0 left them world-writable
   and rewritable over TFTP); data files installed 0644 (brp-mangle-shebangs).
 - Model change keeps PJSIP accounts (they count against max_sip_accounts).
 - Empty pjsip_notify.conf so res_pjsip_notify loads for PJSIPNotify.
 - Missing pjsipsettings/iaxsettings tables fall back to the default port.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@issabel.invalid> - 5.0.0-2
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-2
 - Port to AlmaLinux 10, PHP 8.5 and Asterisk 24: only EL10/EPEL 10
   dependencies (no python-cjson, py-Asterisk, python3-eventlet,
   python3-pyOpenSSL nor xinetd), php-simplepie only recommended, no
