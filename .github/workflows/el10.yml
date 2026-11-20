@@ -1,6 +1,10 @@
 # Builds the RPM(s) on AlmaLinux 10 and runs the repo's tests
 # (.github/ci/el10.sh). The upstream workflow (master, upload to the Issabel
 # repository) is separate and unchanged.
+#
+# Tests that read a sibling fork (../framework, ../email_admin) get it through a
+# read-only deploy key stored as the FRAMEWORK_DEPLOY_KEY / EMAIL_ADMIN_DEPLOY_KEY
+# secret; the repo is checked out next to it, as in the workspace.
 name: EL10 build and tests
 
 on:
@@ -28,12 +32,32 @@ jobs:
       # namespaces), which the default container seccomp profile refuses
       options: --privileged
     timeout-minutes: 45
+    env:
+      HAS_FRAMEWORK: ${{ secrets.FRAMEWORK_DEPLOY_KEY != '' }}
+      HAS_EMAIL_ADMIN: ${{ secrets.EMAIL_ADMIN_DEPLOY_KEY != '' }}
     steps:
       # without git in the image, checkout downloads a tarball with no .git
       # and the tests that list files with git ls-files find nothing
-      - run: dnf -y -q install git
+      - run: dnf -y -q install git openssh-clients
       - uses: actions/checkout@v4
+        with:
+          path: ${{ github.event.repository.name }}
+      - uses: actions/checkout@v4
+        if: env.HAS_FRAMEWORK == 'true'
+        with:
+          repository: tlaniapbx/framework
+          ref: main
+          ssh-key: ${{ secrets.FRAMEWORK_DEPLOY_KEY }}
+          path: framework
+      - uses: actions/checkout@v4
+        if: env.HAS_EMAIL_ADMIN == 'true'
+        with:
+          repository: tlaniapbx/email_admin
+          ref: main
+          ssh-key: ${{ secrets.EMAIL_ADMIN_DEPLOY_KEY }}
+          path: email_admin
       - name: Build RPM and run tests
+        working-directory: ${{ github.event.repository.name }}
         env:
           PHP_STREAM: ${{ inputs.php || 'remi-8.5' }}
         run: bash .github/ci/el10.sh
@@ -43,7 +67,7 @@ jobs:
         with:
           name: el10-${{ inputs.php || 'remi-8.5' }}-logs
           path: |
-            ci-out/
-            !ci-out/*.rpm
+            ${{ github.event.repository.name }}/ci-out/
+            !${{ github.event.repository.name }}/ci-out/*.rpm
           retention-days: 7
           if-no-files-found: ignore

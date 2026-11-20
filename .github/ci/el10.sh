@@ -58,7 +58,8 @@ endgroup
 
 # tests run as a plain user, like on a developer machine
 useradd -m ci 2>/dev/null || true
-chown -R ci: "$top"
+# the workspace: this repo and the sibling forks checked out next to it
+chown -R ci: "$(dirname "$top")"
 skip=$(nocomment .github/ci/skip | awk '{print $1}')
 asroot=$(nocomment .github/ci/asroot | awk '{print $1}' | xargs)
 skipped() { local s; for s in $skip; do case "$1" in "./${s%/}"|"./${s%/}/"*) return 0;; esac; done; return 1; }
