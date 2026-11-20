@@ -9,6 +9,9 @@
 #   .github/ci/deps   extra packages the tests need, one per line
 #   .github/ci/skip   tests not run here: "<path or dir/>  # reason" (they need
 #                     a live PBX, the lab VM or network access)
+#   .github/ci/asroot tests that run as root ("<path>  # reason"): they check
+#                     root-only behaviour (unshare -r is refused to plain users
+#                     on the runner)
 # Env: PHP_STREAM  remi-8.5 (default, production), remi-8.4, or appstream
 #                  (AlmaLinux's own PHP, the oldest one the code supports)
 # Output: ci-out/ (RPMs, build log, failing test output).
@@ -57,6 +60,7 @@ endgroup
 useradd -m ci 2>/dev/null || true
 chown -R ci: "$top"
 skip=$(nocomment .github/ci/skip | awk '{print $1}')
+asroot=$(nocomment .github/ci/asroot | awk '{print $1}' | xargs)
 skipped() { local s; for s in $skip; do case "$1" in "./${s%/}"|"./${s%/}/"*) return 0;; esac; done; return 1; }
 tests=$(find . -path ./.git -prune -o -path ./ci-out -prune -o -type f \
     \( -name '*_test.php' -o -name '*_test.sh' -o -name 'check-*.sh' -o -name 'check_*.sh' \
@@ -71,7 +75,9 @@ for t in $tests; do
         *.lua) cmd="lua $t" ;;
     esac
     log="$out/test-$(echo "${t#./}" | tr '/' '_').log"
-    if sudo -u ci -H env HOME=/home/ci timeout 600 $cmd > "$log" 2>&1; then
+    runas="sudo -u ci -H env HOME=/home/ci"
+    case " $asroot " in *" ${t#./} "*) runas="" ;; esac
+    if $runas timeout 600 $cmd > "$log" 2>&1; then
         pass=$((pass+1)); echo "PASS $t"; rm -f "$log"
     else
         fail=$((fail+1)); failed="$failed $t"; echo "FAIL $t"
