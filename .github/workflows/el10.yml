@@ -1,0 +1,49 @@
+# Builds the RPM(s) on AlmaLinux 10 and runs the repo's tests
+# (.github/ci/el10.sh). The upstream workflow (master, upload to the Issabel
+# repository) is separate and unchanged.
+name: EL10 build and tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      php:
+        description: 'PHP stream: remi-8.5, remi-8.4 or appstream (AlmaLinux 10 PHP 8.3)'
+        default: remi-8.5
+
+concurrency:
+  group: el10-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  el10:
+    runs-on: ubuntu-latest
+    container:
+      image: almalinux:10
+      # some tests isolate root-only checks with unshare (user and mount
+      # namespaces), which the default container seccomp profile refuses
+      options: --privileged
+    timeout-minutes: 45
+    steps:
+      # without git in the image, checkout downloads a tarball with no .git
+      # and the tests that list files with git ls-files find nothing
+      - run: dnf -y -q install git
+      - uses: actions/checkout@v4
+      - name: Build RPM and run tests
+        env:
+          PHP_STREAM: ${{ inputs.php || 'remi-8.5' }}
+        run: bash .github/ci/el10.sh
+      # build log and failing test output only (artifact storage is small)
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: el10-${{ inputs.php || 'remi-8.5' }}-logs
+          path: |
+            ci-out/
+            !ci-out/*.rpm
+          retention-days: 7
+          if-no-files-found: ignore
