@@ -1,10 +1,10 @@
-# Builds the RPM(s) on AlmaLinux 10 and runs the repo's tests
-# (.github/ci/el10.sh). The upstream workflow (master, upload to the Issabel
-# repository) is separate and unchanged.
+# Arma los RPM en AlmaLinux 10 y corre las pruebas del repo
+# (.github/ci/el10.sh). El workflow de upstream (master, subida al repositorio de
+# Issabel) es aparte y no se toca.
 #
-# Tests that read a sibling fork (../framework, ../email_admin) get it through a
-# read-only deploy key stored as the FRAMEWORK_DEPLOY_KEY / EMAIL_ADMIN_DEPLOY_KEY
-# secret; the repo is checked out next to it, as in the workspace.
+# Las pruebas que leen un fork vecino (../framework, ../email_admin) lo reciben con
+# una deploy key de solo lectura guardada en los secretos FRAMEWORK_DEPLOY_KEY y
+# EMAIL_ADMIN_DEPLOY_KEY; el repo se baja al lado, como en el espacio de trabajo.
 name: EL10 build and tests
 
 on:
@@ -28,16 +28,16 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: almalinux:10
-      # some tests isolate root-only checks with unshare (user and mount
-      # namespaces), which the default container seccomp profile refuses
+      # algunas pruebas aíslan verificaciones de root con unshare (espacios de
+      # usuario y de montaje), que el perfil seccomp por defecto del contenedor rechaza
       options: --privileged
     timeout-minutes: 45
     env:
       HAS_FRAMEWORK: ${{ secrets.FRAMEWORK_DEPLOY_KEY != '' }}
       HAS_EMAIL_ADMIN: ${{ secrets.EMAIL_ADMIN_DEPLOY_KEY != '' }}
     steps:
-      # without git in the image, checkout downloads a tarball with no .git
-      # and the tests that list files with git ls-files find nothing
+      # sin git en la imagen, checkout baja un tarball sin .git y las pruebas que
+      # listan archivos con git ls-files no encuentran nada
       - run: dnf -y -q install git openssh-clients
       - uses: actions/checkout@v4
         with:
@@ -61,7 +61,7 @@ jobs:
         env:
           PHP_STREAM: ${{ inputs.php || 'remi-8.5' }}
         run: bash .github/ci/el10.sh
-      # build log and failing test output only (artifact storage is small)
+      # solo el log de compilación y la salida de las pruebas que fallan (el espacio de artefactos es poco)
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

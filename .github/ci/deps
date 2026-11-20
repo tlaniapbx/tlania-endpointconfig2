@@ -1,2 +1,2 @@
-# tests import tempita (runtime dependency of the package)
+# las pruebas importan tempita (dependencia de ejecución del paquete)
 python3-tempita

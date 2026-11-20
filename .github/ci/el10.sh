@@ -1,20 +1,20 @@
 #!/bin/bash
-# EL10 CI for the Issabel modernization forks (the same file in every repo).
+# CI de EL10 para los forks de la modernización de Tlania (el mismo archivo en cada repo).
 #
-# In an AlmaLinux 10 container: builds the RPM(s) of the repo's .spec the way
-# the AlmaLinux 10 lab does (Source0 = <name>-<version>.tar.gz of the tree),
-# then runs the repo's tests as an unprivileged user:
+# En un contenedor AlmaLinux 10: arma el RPM del .spec del repo igual que el
+# laboratorio AlmaLinux 10 (Source0 = <nombre>-<versión>.tar.gz del árbol) y
+# después corre las pruebas del repo como usuario sin privilegios:
 #   *_test.php  *_test.sh  check-*.sh  check_*.sh  test_*.py  *_test.lua
-# Optional per-repo files:
-#   .github/ci/deps   extra packages the tests need, one per line
-#   .github/ci/skip   tests not run here: "<path or dir/>  # reason" (they need
-#                     a live PBX, the lab VM or network access)
-#   .github/ci/asroot tests that run as root ("<path>  # reason"): they check
-#                     root-only behaviour (unshare -r is refused to plain users
-#                     on the runner)
-# Env: PHP_STREAM  remi-8.5 (default, production), remi-8.4, or appstream
-#                  (AlmaLinux's own PHP, the oldest one the code supports)
-# Output: ci-out/ (RPMs, build log, failing test output).
+# Archivos opcionales por repo:
+#   .github/ci/deps   paquetes extra que necesitan las pruebas, uno por línea
+#   .github/ci/skip   pruebas que no corren aquí: "<ruta o dir/>  # motivo" (necesitan
+#                     una PBX en vivo, la VM del laboratorio o acceso a la red)
+#   .github/ci/asroot pruebas que corren como root ("<ruta>  # motivo"): revisan
+#                     comportamiento solo de root (el runner no deja usar
+#                     unshare -r a un usuario común)
+# Entorno: PHP_STREAM  remi-8.5 (por defecto, producción), remi-8.4 o appstream
+#                      (el PHP propio de AlmaLinux, el más viejo que soporta el código)
+# Salida: ci-out/ (RPM, log de compilación y salida de las pruebas que fallan).
 set -uo pipefail
 PHP_STREAM=${PHP_STREAM:-remi-8.5}
 top=$(pwd)
@@ -29,8 +29,8 @@ nocomment() { [ -f "$1" ] && sed -e 's/#.*//' -e 's/[[:space:]]*$//' "$1" | grep
 group "Repositories and packages (PHP $PHP_STREAM)"
 dnf -y -q install epel-release dnf-plugins-core || die "epel-release"
 dnf config-manager --set-enabled crb || die "crb"
-# Remi is always there (GeoIP and other packages AlmaLinux 10 lacks come from
-# it); only its PHP module stream is optional
+# Remi siempre está presente (de ahí salen GeoIP y otros paquetes que AlmaLinux 10
+# no trae); solo su flujo de módulo PHP es opcional
 dnf -y -q install https://rpms.remirepo.net/enterprise/remi-release-10.rpm || die "remi-release"
 case $PHP_STREAM in
     appstream) ;;
@@ -58,9 +58,9 @@ find ~/rpmbuild/RPMS -name '*.rpm' -exec cp {} "$out/" \;
 ls -1 "$out"/*.rpm
 endgroup
 
-# tests run as a plain user, like on a developer machine
+# las pruebas corren como usuario común, como en una máquina de desarrollo
 useradd -m ci 2>/dev/null || true
-# the workspace: this repo and the sibling forks checked out next to it
+# el espacio de trabajo: este repo y los forks vecinos bajados al lado
 chown -R ci: "$(dirname "$top")"
 skip=$(nocomment .github/ci/skip | awk '{print $1}')
 asroot=$(nocomment .github/ci/asroot | awk '{print $1}' | xargs)
