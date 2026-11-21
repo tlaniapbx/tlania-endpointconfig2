@@ -55,7 +55,8 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 18" grep -Eq '^Release:[[:space:]]*18$' "$SPEC"
+check "spec: Release 19" grep -Eq '^Release:[[:space:]]*19$' "$SPEC"
+check "spec: changelog entry 5.0.0-19 (T6.11 licensing)" grep -Eq '^\* .* - 5\.0\.0-19$' "$SPEC"
 check "spec: changelog entry 5.0.0-18 (rename)" grep -Eq '^\* .* - 5\.0\.0-18$' "$SPEC"
 # D5: upgrade from the package before the rename
 check "spec: Obsoletes: issabel-endpointconfig2 < 5.0.0-18" \

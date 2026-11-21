@@ -3,7 +3,7 @@
 Summary: Tlania Endpoint Configurator Module
 Name: tlania-endpointconfig2
 Version: 5.0.0
-Release: 18
+Release: 19
 License: GPL-2.0-only
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
@@ -222,6 +222,10 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-19
+- endpoint_configurator: the upstream MIT license text of liteUploader ships next to the
+  vendored copy; THIRD_PARTY.md has no license left "not stated" (T6.11).
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-18
 - Renamed from issabel-endpointconfig2; part of Tlania 1.0.
 
