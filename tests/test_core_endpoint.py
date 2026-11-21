@@ -1,4 +1,4 @@
-'''Tests for the provisioning core: issabel.BaseEndpoint and issabel.Extension.
+'''Tests for the provisioning core: tlania.BaseEndpoint and tlania.Extension.
 
 Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 MySQLdb, tempita and AMI are replaced by in-process fakes.
@@ -18,7 +18,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_core_ami  # noqa: E402  (installs the stubs and the class path)
 
-import issabel  # noqa: E402
+import tlania  # noqa: E402
 
 
 def setUpModule():
@@ -27,7 +27,7 @@ def setUpModule():
 
 def tearDownModule():
     logging.disable(logging.NOTSET)
-from issabel import BaseEndpoint as BE  # noqa: E402
+from tlania import BaseEndpoint as BE  # noqa: E402
 
 
 class Resp(dict):
@@ -127,7 +127,7 @@ class ImportTest(unittest.TestCase):
 
     def test_no_eventlet_urllib3_or_pyasterisk(self):
         import ast
-        mods = (BE, issabel.ami, sys.modules['issabel.Extension'], sys.modules['issabel'])
+        mods = (BE, tlania.ami, sys.modules['tlania.Extension'], sys.modules['tlania'])
         for mod in mods:
             with open(mod.__file__) as f:
                 tree = ast.parse(f.read())
@@ -183,7 +183,7 @@ class TokenTest(unittest.TestCase):
 
 class RebootTest(unittest.TestCase):
 
-    def test_event_map_matches_issabelpbx(self):
+    def test_event_map_matches_tlaniapbx(self):
         expected = {
             'aastra-check-cfg': 'check-sync',
             'grandstream-check-cfg': 'check-sync',
@@ -220,7 +220,7 @@ class RebootTest(unittest.TestCase):
     def test_ami_failure_does_not_raise(self):
         class Broken(object):
             def get(self):
-                raise issabel.ami.AMIError('connection refused')
+                raise tlania.ami.AMIError('connection refused')
         e, _ = endpoint([Account('pjsip', '1001', True)])
         e._amipool = Broken()
         self.assertFalse(e._amireboot('reboot-yealink'))
@@ -287,31 +287,31 @@ class ExtensionTest(unittest.TestCase):
         return r
 
     def test_sip_row_of_pjsip_device_uses_pjsip_port(self):
-        ext = issabel.Extension(FakeConn(self.rules('pjsip', 'pjsipsettings', '5070')), 'sip', '1001')
+        ext = tlania.Extension(FakeConn(self.rules('pjsip', 'pjsipsettings', '5070')), 'sip', '1001')
         self.assertEqual(ext.tech, 'pjsip')
         self.assertEqual(ext.secret, 'pw')
         self.assertEqual(ext.server_port, '5070')
 
     def test_pjsip_port_default_5060(self):
-        ext = issabel.Extension(FakeConn(self.rules('pjsip', 'pjsipsettings')), 'pjsip', '1001')
+        ext = tlania.Extension(FakeConn(self.rules('pjsip', 'pjsipsettings')), 'pjsip', '1001')
         self.assertEqual(ext.server_port, '5060')
 
     def test_iax2_port_is_not_a_stale_row(self):
-        ext = issabel.Extension(FakeConn(self.rules('iax2', 'iaxsettings')), 'iax2', '3000')
+        ext = tlania.Extension(FakeConn(self.rules('iax2', 'iaxsettings')), 'iax2', '3000')
         self.assertEqual(ext.server_port, '4569')
-        ext = issabel.Extension(FakeConn(self.rules('iax2', 'iaxsettings', '4570')), 'iax2', '3000')
+        ext = tlania.Extension(FakeConn(self.rules('iax2', 'iaxsettings', '4570')), 'iax2', '3000')
         self.assertEqual(ext.server_port, '4570')
 
     def test_unknown_extension(self):
         conn = FakeConn([(r'endpoint_account_properties', [])])
-        ext = issabel.Extension(conn, 'pjsip', '9999')
+        ext = tlania.Extension(conn, 'pjsip', '9999')
         self.assertIsNone(ext.tech)
 
 
 class ConfigExceptionTest(unittest.TestCase):
 
     def test_message_in_str_and_msg(self):
-        e = issabel.ConfigException('boom')
+        e = tlania.ConfigException('boom')
         self.assertEqual(e.msg, 'boom')
         self.assertEqual(str(e), 'boom')
 
@@ -332,7 +332,7 @@ class ThreadConnectionPoolTest(unittest.TestCase):
             made.append(c)
             return c
 
-        pool = issabel.ThreadConnectionPool(connect)
+        pool = tlania.ThreadConnectionPool(connect)
         main = pool.get()
         self.assertIs(pool.get(), main)
         other = []
@@ -355,7 +355,7 @@ class ReadSettingTest(unittest.TestCase):
 
             def fetchone(self):
                 return None
-        Extension = sys.modules['issabel.Extension'].Extension
+        Extension = sys.modules['tlania.Extension'].Extension
         self.assertEqual(Extension._readSetting(Cursor(), 'pjsipsettings', '5060'), '5060')
 
 

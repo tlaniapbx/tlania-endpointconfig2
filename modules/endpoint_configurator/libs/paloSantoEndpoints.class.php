@@ -202,7 +202,7 @@ SQL_LEER_ACC_PROP;
             $this->_errMsg = _tr('Invalid endpoint scan mask.');
             return NULL;
         }
-    	$sComando = '/usr/bin/issabel-helper detect_endpoints '.escapeshellarg($netmask).' 2>&1';
+    	$sComando = '/usr/bin/tlania-helper detect_endpoints '.escapeshellarg($netmask).' 2>&1';
         $output = $ret = NULL;
         exec($sComando, $output, $ret);
         if ($ret != 0) {
@@ -460,7 +460,7 @@ SQL_CUENTAS_NO_ASIGNADAS;
         }
         if ((int)$tupla[0] > 0) {
             $output = $ret = NULL;
-            exec('/usr/bin/issabel-endpointconfig --clearconfig 2>&1', $output, $ret);
+            exec('/usr/bin/tlania-endpointconfig --clearconfig 2>&1', $output, $ret);
             if ($ret != 0) {
                 $this->_errMsg = implode("\n", $output);
                 return FALSE;
@@ -501,7 +501,7 @@ SQL_CUENTAS_NO_ASIGNADAS;
             return NULL;
         }
         $output = $retval = NULL;
-        exec('/usr/bin/issabel-endpointconfig --applyconfig --progressfile '.escapeshellarg($logfile).' 2>&1',
+        exec('/usr/bin/tlania-endpointconfig --applyconfig --progressfile '.escapeshellarg($logfile).' 2>&1',
             $output, $retval);
         if ($retval != 0) {
             $this->_errMsg = implode("\n", $output);

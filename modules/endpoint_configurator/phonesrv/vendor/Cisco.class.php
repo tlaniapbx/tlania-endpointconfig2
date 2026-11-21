@@ -40,7 +40,7 @@ class Cisco extends BaseVendorResource
         switch ($service) {
         case 'logo.bmp':
             header('Content-Type: image/bmp');
-            readfile(ISSABEL_BASE.'images/elastix.bmp');
+            readfile(TLANIA_BASE.'images/elastix.bmp');
             break;
         default:
             if (!$this->_checkSEP($id_endpoint)) {
@@ -77,7 +77,7 @@ class Cisco extends BaseVendorResource
     private function _handle_services($id_endpoint, $pathList)
     {
         $xml = new CiscoIPPhoneMenu;
-        $xml->setTitle(_tr('Issabel services for Cisco'))
+        $xml->setTitle(_tr('Tlania services for Cisco'))
             ->setPrompt(_tr('Please select one'));
         foreach (array(
             'directory' => _tr('Phone directory'),
@@ -130,7 +130,7 @@ class Cisco extends BaseVendorResource
             'internal' => _tr('Internal'),
             'external' => _tr('External'));
         
-        $userdata = $this->obtenerUsuarioIssabel($id_endpoint);
+        $userdata = $this->obtenerUsuarioTlania($id_endpoint);
 
         if (isset($_GET['search']) && empty($_GET['search'])) unset($_GET['search']);
         
@@ -148,7 +148,7 @@ class Cisco extends BaseVendorResource
             
             foreach ($typemap as $addressBookType => $v) {
                 if (!$this->addressBookAllowed($addressBookType)) continue;
-                $result = $this->listarAgendaIssabel(
+                $result = $this->listarAgendaTlania(
                     is_null($userdata) ? NULL : $userdata['id_user'],
                     $addressBookType,
                     (isset($_GET['search']) && trim($_GET['search']) != '') ? trim($_GET['search']) : NULL);
@@ -176,7 +176,7 @@ class Cisco extends BaseVendorResource
                 header('Location: '.$this->_baseurl.'/directory?name='.$_GET['name']);
             	return;
             }
-            $result = $this->listarAgendaIssabel(
+            $result = $this->listarAgendaTlania(
                 is_null($userdata) ? NULL : $userdata['id_user'],
                 $addressBookType,
                 (isset($_GET['search']) && trim($_GET['search']) != '') ? trim($_GET['search']) : NULL);

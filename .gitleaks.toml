@@ -19,7 +19,7 @@ paths = [
   '''setup/usr/share/elastix/endpoint-classes/tpl/''',
   # Vendored oauth-php library and its tests (superfecta)
   '''superfecta/includes/oauth-php/''',
-  # Upstream ARI default (file deleted in issabelPBX 647ac43d)
+  # Upstream ARI default (file deleted in tlaniaPBX 647ac43d)
   '''fw_ari/htdocs_ari/includes/main\.conf\.php$''',
   # Test fixtures
   '''(^|/)tests/upgrade/seed\.php$''',
@@ -30,5 +30,5 @@ paths = [
   '''(^|/)docker/tests/gui_functional_b\.sh$''',
 ]
 # Upstream default JWT key of pbxapi (public in IssabelFoundation/framework since 38ab9fb5;
-# replaced by pbxapijwtsecret from /etc/issabel.conf in b97dbaf)
+# replaced by pbxapijwtsecret from /etc/tlania.conf in b97dbaf)
 commits = ["38ab9fb595798c6c80b3547839e67b04cf68c786"]

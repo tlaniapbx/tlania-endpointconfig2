@@ -23,10 +23,10 @@
   $Id: index.php,v 1.1 2007/01/09 23:49:36 alex Exp $
 */
 
-require_once(ISSABEL_BASE.'configs/default.conf.php');
-require_once(ISSABEL_BASE.'modules/address_book/libs/paloSantoAdressBook.class.php');
-require_once(ISSABEL_BASE.'modules/address_book/configs/default.conf.php');
-require_once(ISSABEL_BASE.'libs/misc.lib.php');
+require_once(TLANIA_BASE.'configs/default.conf.php');
+require_once(TLANIA_BASE.'modules/address_book/libs/paloSantoAdressBook.class.php');
+require_once(TLANIA_BASE.'modules/address_book/configs/default.conf.php');
+require_once(TLANIA_BASE.'libs/misc.lib.php');
 
 $arrConf = array_merge($arrConf, $arrConfModule);
 
@@ -74,7 +74,7 @@ class BaseVendorResource
      * 
      * @return  NULL si no se encuentra un usuario, o arreglo(id_user, username)
      */
-    protected function obtenerUsuarioIssabel($id_endpoint)
+    protected function obtenerUsuarioTlania($id_endpoint)
     {
         // El token GLOBAL nunca se asigna a un usuario (ni a sus contactos privados)
         if ($this->_globalScope || is_null($id_endpoint)) return NULL;
@@ -92,7 +92,7 @@ class BaseVendorResource
         }
         
         global $arrConf;
-        $pdbACL = new paloDB($arrConf['issabel_dsn']['acl']);
+        $pdbACL = new paloDB($arrConf['tlania_dsn']['acl']);
         $sql = 'SELECT id AS id_user, name AS name_user FROM acl_user WHERE extension = ? ORDER BY id';
         foreach ($accounts as $account) {
             $tupla = $pdbACL->getFirstRowQuery($sql, TRUE, array($account));
@@ -118,7 +118,7 @@ class BaseVendorResource
      *      fm          NULL en éxito, o mensaje de error corto
      *      fd          NULL en éxito, o mensaje largo
      */
-    protected function listarAgendaIssabel($id_user, $addressBookType,
+    protected function listarAgendaTlania($id_user, $addressBookType,
         $sBuscarNombre = NULL)
     {
         global $arrConf;
@@ -139,7 +139,7 @@ class BaseVendorResource
         $addressBook = new paloAdressBook($arrConf['dsn_conn_database']);
         switch ($addressBookType) {
         case 'internal':
-            $astDSN = generarDSNSistema('asteriskuser', 'asterisk', ISSABEL_BASE.'/');
+            $astDSN = generarDSNSistema('asteriskuser', 'asterisk', TLANIA_BASE.'/');
             if (!is_null($sBuscarNombre)) {
                 $field_name = 'name';
                 $field_pattern = "%{$sBuscarNombre}%";
@@ -209,7 +209,7 @@ class BaseVendorResource
     protected function listarCanalesRSS()
     {
         // TODO: leer esta lista de una base de datos
-        // Tlania T3.5: sin los canales de noticias y eventos de Issabel
+        // Tlania T3.5: sin los canales de noticias y eventos de Tlania
         $rssfeeds = array(
             'wsjonline'         =>  array(
                 "What's News - US",
@@ -296,7 +296,7 @@ class BaseVendorResource
     /* Directorio privado de caché RSS del usuario del servidor web, o NULL. */
     protected function directorioCacheRSS()
     {
-        $dir = rtrim(sys_get_temp_dir(), '/').'/issabel-endpointconfig-rss';
+        $dir = rtrim(sys_get_temp_dir(), '/').'/tlania-endpointconfig-rss';
         if (!file_exists($dir) && !is_link($dir)) @mkdir($dir, 0700);
         clearstatcache(TRUE, $dir);
         if (is_link($dir) || !is_dir($dir)) return NULL;

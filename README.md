@@ -22,7 +22,7 @@ Modernización (rama `modernization`)
 ----
 
 Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
-junto con los forks `framework`, `firstboot`, `issabelPBX`, `pbx`, `system` y `agenda` (cuyas
+junto con los forks `framework`, `firstboot`, `tlaniaPBX`, `pbx`, `system` y `agenda` (cuyas
 bibliotecas usa `phonesrv`).
 
 - **Empaquetado:** solo dependencias disponibles en AlmaLinux 10 y EPEL 10 (`nmap`,
@@ -30,12 +30,12 @@ bibliotecas usa `phonesrv`).
   `python3-tempita`); `php-simplepie` es opcional. Sin xinetd: el TFTP usa `tftp.socket` de
   systemd con un drop-in que sirve `/tftpboot` (0775 root:asterisk). Contexto SELinux
   `tftpdir_rw_t` cuando SELinux está activo. Sin datos de Digium DPMA.
-- **Python 3:** el motor `issabel-endpointconfig` y el detector `detect_endpoints` corren en
+- **Python 3:** el motor `tlania-endpointconfig` y el detector `detect_endpoints` corren en
   Python 3.12. `eventlet` (no existe en EL10) se reemplazó por hilos de la biblioteca estándar
   y `py-Asterisk` por un cliente AMI propio (`ami.py`). Las clases por fabricante ya no usan
   `telnetlib` ni `urllib2`.
 - **Asterisk 24 / PJSIP:** los registros se leen con `PJSIPShowContacts`, los teléfonos se
-  reinician con `PJSIPNotify` (mismos eventos que issabelPBX; el `%post` crea
+  reinician con `PJSIPNotify` (mismos eventos que tlaniaPBX; el `%post` crea
   `pjsip_notify.conf` si falta) y el puerto SIP sale de `pjsipsettings` (5060 por defecto).
   Las cuentas PJSIP cuentan contra el máximo de cuentas SIP del modelo. Los teléfonos Digium
   con DPMA ya no se soportan (dependían de chan_sip).
@@ -46,7 +46,7 @@ bibliotecas usa `phonesrv`).
   0644 (antes 0666 y reescribibles por TFTP); tokens de `phonesrv` aleatorios y el token
   `GLOBAL` solo entrega el directorio interno. `phonesrv/contacts.php` valida
   `EXTENSIÓN:CLAVE` con `paloACL::checkPassword()` (clave en claro contra el hash con sal); el
-  MD5 de la clave ya no sirve como credencial (requiere `issabel-framework >= 5.0.0-14`).
+  MD5 de la clave ya no sirve como credencial (requiere `tlania-framework >= 5.0.0-14`).
 
 **Pruebas:** `python3 -m unittest discover -s tests -p 'test_*.py'`,
 `php tests/web_<nombre>_test.php` (`sse`, `security`, `pjsip`, `php85`) y
@@ -74,14 +74,14 @@ GPLv2 or Later
 
 ### jQuery 3 (noviembre 2026)
 
-Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember 1.5.1 parchado para arrancar con jQuery 3; se eliminaron las APIs obsoletas de jQuery.
+Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Ember 1.5.1 parchado para arrancar con jQuery 3; se eliminaron las APIs obsoletas de jQuery.
 - Configuración de equipos: si ninguno de los seleccionados tiene IP conocida (escaneo de red) da un error claro; antes informaba éxito sin hacer nada.
 - Escaneo de red: detecta los teléfonos Grandstream actuales (prefijos MAC C0:74:AD y EC:74:D7) y los modelos GXP1610/1615/1620/1628/1630 (probado con un GXP1610 real).
 - Escaneo de red: si la página no siguió el progreso (pestaña cerrada), el escaneo ya terminado no queda "en curso" bloqueando nuevos escaneos o configuraciones; cancelar también lo limpia.
 - RPM: al actualizar el paquete se aplican las actualizaciones de base de datos (el `%post` perdía la versión anterior y no aplicaba ninguna).
 - Grandstream (interfaz JSON): se envía `Referer`; el firmware actual de los GXP16xx rechazaba el login con HTTP 403.
 - Configuración de equipos: si la página no siguió el progreso, la configuración ya terminada no queda "en curso" bloqueando nuevas acciones; su registro se guarda igual ("Ver log").
-- Grandstream: se borra el servidor SIP de respaldo (failover) de cada cuenta; un teléfono traído de otra central lo seguía registrando a través de Issabel y fail2ban lo bloqueaba.
+- Grandstream: se borra el servidor SIP de respaldo (failover) de cada cuenta; un teléfono traído de otra central lo seguía registrando a través de Tlania y fail2ban lo bloqueaba.
 - Flujos de eventos (progreso del escaneo y de la configuración): usan un token propio en la URL, derivado del de la sesión y solo de lectura; el token que autoriza cambios ya no se acepta en la URL.
 - Flujos de eventos: liberan el bloqueo de la sesión PHP mientras esperan; antes las demás peticiones del usuario quedaban bloqueadas hasta 2 minutos durante un escaneo o una configuración.
 

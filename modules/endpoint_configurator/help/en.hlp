@@ -21,8 +21,8 @@ pre {
 <p>The "New Endpoint Configurator" module enables automatic remote configuration
 of supported endpoints. This module combines the functionality of the old "Endpoint
 Configurator" and "Batch of Endpoints" modules into a single, completely rewritten
-interface. With this module, the Issabel administrator can point supported endpoints
-to the Issabel server as their telephony server.</p>
+interface. With this module, the Tlania administrator can point supported endpoints
+to the Tlania server as their telephony server.</p>
 
 <h3>Table of contents</h3>
 <ol>
@@ -62,7 +62,7 @@ switching software (such as Asterisk). The telephony server is responsible for
 routing calls between extensions and outside sources (such as VoIP and PSTN
 telephony trunks). This routing involves resolving a dialed number from an
 endpoint, or entered through an IVR, into an existing account to which the call
-should be bridged. For the purposes of this module, the Issabel server plays the
+should be bridged. For the purposes of this module, the Tlania server plays the
 role of the telephony server.</dd>
 
 <dt>VoIP technology (or "tech")</dt>
@@ -76,7 +76,7 @@ call. Currently the supported VoIP technologies on the module are SIP and IAX2.<
 pound (#) and asterisk (*), which can be dialed through the keyboard of an endpoint,
 and can be interpreted by the telephony server as a particular telephony resource.
 The particular telephony resource can be an account, a queue, an IVR, a conference
-room, or some other behavior. On Asterisk/Issabel, the mapping between extensions
+room, or some other behavior. On Asterisk/Tlania, the mapping between extensions
 and telephony resources is defined by the dialplan configured in extensions.conf
 and its included files. On simple PBX setups, there is only one mapping between
 an extension and a telephony resource, frequently an account to which the
@@ -88,16 +88,16 @@ each domain.</dd>
 <dd>The factory-default setting for many, if not all, of the supported endpoints
 is to use DHCP to get an IP in the local network. The DHCP protocol supports
 sending properties in addition to the available IP, such as the address of a
-TFTP server from which configuration files may be downloaded. If the Issabel
+TFTP server from which configuration files may be downloaded. If the Tlania
 server is the DHCP server for the network, it will point the TFTP server at itself.
 However, frequently the DHCP server is a different server and not under the control
-of Issabel. This results in the TFTP directory configuration being absent, or
+of Tlania. This results in the TFTP directory configuration being absent, or
 reused for purposes other than phone provisioning. An endpoint supports static
 provisioning if the way the endpoint is configured allows the phone to ignore
 absent or invalid server configuration from DHCP, and always fetch the configuration
-files from the Issabel server. This property simplifies deployment of the endpoints
+files from the Tlania server. This property simplifies deployment of the endpoints
 in networks where the DHCP server is unable or unwilling to point TFTP at the
-Issabel server. </dd>
+Tlania server. </dd>
 
 </dl>
 
@@ -144,7 +144,7 @@ endpoint can be manually configured.</li>
 <dt><img src="../../images/searchw.png"/>Endpoint scan toolbar button</dt>
 <dd>This widget contains a textbox with a network/netmask definition, and a magnifying
 glass icon. By default, the network definition will be filled with the network
-definition of the first ethernet interface of the Issabel server. The user may
+definition of the first ethernet interface of the Tlania server. The user may
 correct this definition to restrict the scan, and then click on the icon to start
 the scan. When scanning, the toolbar will change to a spinning icon and a Cancel
 button. As endpoints are detected, they will be added to the main listing, along
@@ -239,7 +239,7 @@ a specific account.</p>
 <p>The following is the recommended procedure for configuring a small number of
 endpoints:</p>
 <ol>
-<li>Plug all of your endpoints into the same LAN as the Issabel server.</li>
+<li>Plug all of your endpoints into the same LAN as the Tlania server.</li>
 <li>On the interface, check the network specification next to the Scan button, and
 fix it if required. Then, click on the Scan button.</li>
 <li>The endpoint listing will grow or update in real time as endpoints are
@@ -266,7 +266,7 @@ configuration log by clicking on the Configuration Log toolbar button.</li>
 tools. The initial and final steps are similar to the manual configuration:</p>
 
 <ol>
-<li>Plug all of your endpoints into the same LAN as the Issabel server.</li>
+<li>Plug all of your endpoints into the same LAN as the Tlania server.</li>
 <li>On the interface, check the network specification next to the Scan button, and
 fix it if required. Then, click on the Scan button.</li>
 <li>The endpoint listing will grow or update in real time as endpoints are
@@ -546,13 +546,13 @@ Remote reboot supported. </li>
 <li>Atcom: AT320,AT530,AT610,AT620,AT640,AT800. Part of the Atcom family. Remote reboot
 and static provisioning supported. Supports the following extra endpoint properties: bridge, timezone.</li>
 <li>Atlinks: Temporis IP800. Part of the Yealink family. Remote reboot
-and static provisioning supported. Can be linked to the Issabel internal and
+and static provisioning supported. Can be linked to the Tlania internal and
 external agendas. Supports the following extra endpoint properties: bridge, timezone, language.</li>
 <li>AudioCodes: 310HD,320HD. Remote reboot and static provisioning supported. Supports the following
 extra endpoint properties: language, timezone.</li>
 <li>Cisco: 7690,7906,7931,7940,7960,7961,7970,7971. Partially supported - support has been tested with
 7960. Remote reboot is partially supported. Static IP is NOT supported. Can be linked to the
-Issabel internal and external agendas.
+Tlania internal and external agendas.
 </li>
 <li>Damall: D-3310. Remote reboot and static provisioning supported. Supports the following extra
 endpoint properties: bridge, timezone.</li>
@@ -560,13 +560,13 @@ endpoint properties: bridge, timezone.</li>
 on older firmware. Static IP is NOT supported. This manufacturer requires the propietary
 DPMA module for Asterisk to be installed (not included with this module). Due to the nature
 of DPMA, static provisioning is enabled by default.</li>
-<li>Issabel: LXP100,LXP200. See Grandstream support for details.</li>
+<li>Tlania: LXP100,LXP200. See Grandstream support for details.</li>
 <li>Escene: ES620. Remote reboot and static provisioning supported.</li>
 <li>Fanvil: C56,C58,C60,C62. Part of the Atcom family. Remote reboot and static
 provisioning supported. Supports the following extra endpoint properties: bridge, timezone.</li>
 <li>Grandstream: BT200,HT386,GXP280,GXP1400,GXP1405,GXP1450,GXP2000,GXP2020,GXP2100,GXP2120,GXP2200,GXV3140,GXV3175.
- Remote reboot supported. Static provisioning supported for BT200, GXP140x (and Issabel),
- GXP1450, and GXV series, unsupported in all others. Can be linked to the Issabel internal and
+ Remote reboot supported. Static provisioning supported for BT200, GXP140x (and Tlania),
+ GXP1450, and GXV series, unsupported in all others. Can be linked to the Tlania internal and
  external agendas. Supports the following extra endpoint properties: timezone, language.</li>
 <li>INCOM: ICW-1000. Remote reboot and static provisioning supported.</li>
 <li>LG-ERICSSON: IP8802. Remote reboot and static provisioning supported. Supports the
@@ -578,7 +578,7 @@ Make sure Firmware is 7.4.7 or better.</li>
 Supports the following extra endpoint properties : timezone, daylightrule, daylightenable.</li>
 <li>Polycom: IP 301,IP 330/320,IP 430,IP 501,IP 550,IP 601,IP 650,SoundStation IP 4000,VSX7000A.
 Model detection is NOT supported. Static IP is NOT supported. Remote reboot supported.
-Can be linked to the Issabel internal and external agendas.</li>
+Can be linked to the Tlania internal and external agendas.</li>
 <li>RCA: IP150. Static provisioning supported. This phone has no remote reboot, but restoring
 its XML configuration applies the changes immediately. Quirk: if the "no autoprovisioning"
 dialog is displayed before configuration, there is no known way to dismiss this dialog
@@ -590,7 +590,7 @@ provisioning supported. Supports the following extra endpoint properties: bridge
 <li>Xorcom: XP0100P,XP0120P. Untested. Remote reboot supported.</li>
 <li>Yealink: SIP-T20/T20P,SIP-T22/T22P,SIP-T26/T26P,SIP-T28/T28P,SIP-T38G,VP530.
 Remote reboot and static provisioning supported. Can be linked to the
-Issabel internal and external agendas. Supports the following extra
+Tlania internal and external agendas. Supports the following extra
 endpoint properties: bridge, timezone.</li>
 <li>Zultys: ZIP2x1,ZIP2x2. Static IP NOT supported. Untested.</li>
 </ul>

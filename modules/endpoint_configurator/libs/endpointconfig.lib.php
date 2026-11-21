@@ -193,7 +193,7 @@ function endpointconfigClearScanSocket($module_name)
 /* Directorio privado (0700, propiedad del usuario del servidor web) para los registros de progreso. */
 function endpointconfigPrivateDir()
 {
-    return rtrim(sys_get_temp_dir(), '/').'/issabel-endpointconfig';
+    return rtrim(sys_get_temp_dir(), '/').'/tlania-endpointconfig';
 }
 
 function endpointconfigProcessUid()
@@ -247,7 +247,7 @@ function endpointconfigNewConfigLog()
 
 /*
  * TRUE cuando  es un socket de control de detect_endpoints. detect_endpoints (ejecutado
- * como root mediante issabel-helper) imprime la ruta del socket en la primera línea de
+ * como root mediante tlania-helper) imprime la ruta del socket en la primera línea de
  * su salida; el socket vive en un directorio privado de mkdtemp:
  * /run/detect_endpoints-XXXXXXXX/scan.sock (dir 0710 root:asterisk, socket
  * 0660). Cualquier otra ubicación, un symlink o un archivo que no sea socket se rechaza.
@@ -284,7 +284,7 @@ function endpointconfigViaHost($via)
     return endpointconfigValidIPv4($regs[1]) ? $regs[1] : NULL;
 }
 
-/* Nombres de cuenta como los usan los dispositivos de issabelPBX (sin separadores ni espacios). */
+/* Nombres de cuenta como los usan los dispositivos de tlaniaPBX (sin separadores ni espacios). */
 function endpointconfigValidAccountName($s)
 {
     return is_string($s) && preg_match('/^[A-Za-z0-9_.+*#-]{1,80}$/D', $s) === 1;

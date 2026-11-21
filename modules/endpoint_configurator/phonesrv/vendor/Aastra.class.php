@@ -40,7 +40,7 @@ class Aastra extends BaseVendorResource
         /*
         case 'logo.bmp':
             header('Content-Type: image/bmp');
-            readfile(ISSABEL_BASE.'images/elastix.bmp');
+            readfile(TLANIA_BASE.'images/elastix.bmp');
             break;
         */
         default:
@@ -58,7 +58,7 @@ class Aastra extends BaseVendorResource
     private function _handle_index($id_endpoint, $pathList)
     {
     	$xml = new SimpleXMLElement('<?xml version="1.0" ?><AastraIPPhoneTextMenu/>');
-        $xml->addChild('Title',  str_replace('&', '&amp;', _tr('Issabel services for Aastra')));
+        $xml->addChild('Title',  str_replace('&', '&amp;', _tr('Tlania services for Aastra')));
         
         foreach (array(
             'directory' => _tr('Phone directory'),
@@ -120,10 +120,10 @@ class Aastra extends BaseVendorResource
                 return;
             }
 
-            $userdata = $this->obtenerUsuarioIssabel($id_endpoint);
+            $userdata = $this->obtenerUsuarioTlania($id_endpoint);
             if (isset($_REQUEST['search']) && empty($_REQUEST['search'])) unset($_REQUEST['search']);
         
-            $result = $this->listarAgendaIssabel(
+            $result = $this->listarAgendaTlania(
                 is_null($userdata) ? NULL : $userdata['id_user'],
                 $addressBookType,
                 (isset($_REQUEST['search']) && trim($_REQUEST['search']) != '') ? trim($_REQUEST['search']) : NULL);

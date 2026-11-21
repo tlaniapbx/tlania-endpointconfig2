@@ -18,7 +18,7 @@ pre {
     </header>
     <body>
         <h1>{$node_name}</h1>
-<p>El módulo "Nuevo Configurador de Endpoint"  permite la configuración automática de manera remota de los endpoints soportados. Este módulo combina la funcionalidad de los módulos antiguos "Configurador de Endpoints" y "Lote de Endpoints" en una sola interfaz completamente reescrita. Con este módulo el administrador puede apuntar los endpoints soportados hacia Issabel como su servidor de telefonía.</p>
+<p>El módulo "Nuevo Configurador de Endpoint"  permite la configuración automática de manera remota de los endpoints soportados. Este módulo combina la funcionalidad de los módulos antiguos "Configurador de Endpoints" y "Lote de Endpoints" en una sola interfaz completamente reescrita. Con este módulo el administrador puede apuntar los endpoints soportados hacia Tlania como su servidor de telefonía.</p>
 
 <h3>Tabla de contenido</h3>
 <ol>
@@ -40,16 +40,16 @@ pre {
 <dd>Una cuenta es un registro de autenticación/autorización creado en un servidor de telefonía para propósitos de enrutamiento de llamadas. La información mínima para configurar una cuenta es la tecnología VoIP usada para hablar, un nombre para la cuenta, y una clave secreta compartida. Con frecuencia la cuenta también tiene un nombre para mostrar y una breve descripción de la misma. En configuraciones de propietario simple el nombre de la cuenta puede ser el mismo que la extensión que se debe marcar para alcanzar esta cuenta. En configuraciones multi-propietario (como Issabel 3), necesariamente el nombre de la cuenta no debe contener información ambigua a la extensión a marcar.</dd>
 
 <dt>Servidor de telefonía</dt>
-<dd>Un servidor de telefonía es una computadora que corre un PBX telefónico o un software de conmutación (como Asterisk). El servidor de telefonía es responsable de enrutar las llamadas entre extensiones y hacia fuentes externas (como VoIP y troncales PSTN). Este enrutamiento involucra resolver un número marcado desde un endpoint, o ingresado a través de un IVR, a una cuenta existente a la cual la llamada debe ser puenteada. Para propósitos de este módulo, el servidor Issabel juega el rol de servidor de telefonía.</dd>
+<dd>Un servidor de telefonía es una computadora que corre un PBX telefónico o un software de conmutación (como Asterisk). El servidor de telefonía es responsable de enrutar las llamadas entre extensiones y hacia fuentes externas (como VoIP y troncales PSTN). Este enrutamiento involucra resolver un número marcado desde un endpoint, o ingresado a través de un IVR, a una cuenta existente a la cual la llamada debe ser puenteada. Para propósitos de este módulo, el servidor Tlania juega el rol de servidor de telefonía.</dd>
 
 <dt>Tecnología VoIP (o "tech")</dt>
 <dd>Una tecnología VoIP es un protocolo de red particular que codifica la interacción requerida entre el endpoint y el servidor de telefonía, tales como señalización, llamadas entrantes, llamadas salientes, negociación de codecs y abandono de llamadas. Actualmente las tecnologías VoIP soportadas en este módulo son SIP e IAX2.</dd>
 
 <dt>Extensión</dt>
-<dd>Una extensión es una cadena fija compuesta de dígitos (0-9) más los caracteres especiales numeral (#) y asterisco (*), que pueden ser marcados a través del teclado de un endpoint, y pueden ser interpretados por el servidor de telefonía como un recurso particular. Este recurso particular de telefonía puede ser una cuenta, una cola, un IVR, un cuarto de conferencia, o algún otro comportamiento. En Asterisk/Issabel, el mapeo entre extensiones y recursos de telefonía son definidos por el plan de marcado configurado en extensions.conf y sus archivos incluidos. En las configuraciones de PBX simple, hay un solo mapeo entre una extensión y un recurso de telefonía, frecuentemente una cuenta a la cual la llamada debe ser enlazada. En configuraciones multi-propietario (como Issabel 3), cada dominio define su propio espacio de nombre de extensiones con extensiones únicas dentro de cada dominio.</dd>
+<dd>Una extensión es una cadena fija compuesta de dígitos (0-9) más los caracteres especiales numeral (#) y asterisco (*), que pueden ser marcados a través del teclado de un endpoint, y pueden ser interpretados por el servidor de telefonía como un recurso particular. Este recurso particular de telefonía puede ser una cuenta, una cola, un IVR, un cuarto de conferencia, o algún otro comportamiento. En Asterisk/Tlania, el mapeo entre extensiones y recursos de telefonía son definidos por el plan de marcado configurado en extensions.conf y sus archivos incluidos. En las configuraciones de PBX simple, hay un solo mapeo entre una extensión y un recurso de telefonía, frecuentemente una cuenta a la cual la llamada debe ser enlazada. En configuraciones multi-propietario (como Issabel 3), cada dominio define su propio espacio de nombre de extensiones con extensiones únicas dentro de cada dominio.</dd>
 
 <dt>Provisionamiento estático</dt>
-<dd>La configuración predeterminada de fábrica de la mayoría de los endpoints soportados usan DHCP para obtener una dirección IP en la red local. El protocolo DHCP soporta el envío de parámetros además de una dirección IP disponible, tal como la dirección de un servidor TFTP desde el cual pueden ser descargados archivos de configuracion. Si el servidor Issabel es el mismo servidor DHCP para la red, apuntará el servidor TFTP hacia él mismo. Sin embargo frecuentemente el servidor DHCP es un servidor diferente y no está bajo el control de Issabel. Esto conlleva a que la configuración del directorio TFTP esté ausente, o esté siendo usada para otros propósitos que no son el provisionamiento de endpoints. Un endpoint soporta provisionamiento estático si la manera en que este es configurado permite ignorar la ausencia o una configuración inválida del servidor DHCP, y siempre buscar los archivos de configuración en el servidor Issabel. Esta propiedad simplifica el desarrollo de endpoints en redes donde el servidor DHCP es reacio o incapaz de apuntar la dirección TFTP al servidor Issabel.</dd>
+<dd>La configuración predeterminada de fábrica de la mayoría de los endpoints soportados usan DHCP para obtener una dirección IP en la red local. El protocolo DHCP soporta el envío de parámetros además de una dirección IP disponible, tal como la dirección de un servidor TFTP desde el cual pueden ser descargados archivos de configuracion. Si el servidor Tlania es el mismo servidor DHCP para la red, apuntará el servidor TFTP hacia él mismo. Sin embargo frecuentemente el servidor DHCP es un servidor diferente y no está bajo el control de Tlania. Esto conlleva a que la configuración del directorio TFTP esté ausente, o esté siendo usada para otros propósitos que no son el provisionamiento de endpoints. Un endpoint soporta provisionamiento estático si la manera en que este es configurado permite ignorar la ausencia o una configuración inválida del servidor DHCP, y siempre buscar los archivos de configuración en el servidor Tlania. Esta propiedad simplifica el desarrollo de endpoints en redes donde el servidor DHCP es reacio o incapaz de apuntar la dirección TFTP al servidor Tlania.</dd>
 
 </dl>
 
@@ -80,7 +80,7 @@ pre {
 </dd>
 
 <dt><img src="../../images/searchw.png"/>Botón de búsqueda de endpoints en la red</dt>
-<dd>Esta sección contiene una caja de texto con la definición de la red y su máscara, y un ícono en forma de lupa. Por defecto la definición de red será llenada con la información de red de la primera interfaz ethernet del servidor Issabel. El usuario puede cambiar esta definición para restringir la búsqueda, y entonces hacer click en la lupa para iniciarla. Cuando la búsqueda esté en proceso la barra cambiará a un ícono dando vueltas y un botón para cancelar la operación. Cuando los endpoints sean detectados serán agregados a la lista principal, junto con sus nombres de fabricante y modelo. La barra de herramientas volverá a su estado normal al terminar la búsqueda o cancelar la misma.</dd>
+<dd>Esta sección contiene una caja de texto con la definición de la red y su máscara, y un ícono en forma de lupa. Por defecto la definición de red será llenada con la información de red de la primera interfaz ethernet del servidor Tlania. El usuario puede cambiar esta definición para restringir la búsqueda, y entonces hacer click en la lupa para iniciarla. Cuando la búsqueda esté en proceso la barra cambiará a un ícono dando vueltas y un botón para cancelar la operación. Cuando los endpoints sean detectados serán agregados a la lista principal, junto con sus nombres de fabricante y modelo. La barra de herramientas volverá a su estado normal al terminar la búsqueda o cancelar la misma.</dd>
 
 <dt><img src="../../images/endpoint.png"/>Botón de configuración de endpoint</dt>
 <dd>Al hacer click en este botón se aplicará la configuración en todos los endpoints seleccionados. Cuando se esté aplicando la configuración la barra de herramientas cambiará a una barra de progreso hasta que termine el proceso. Durante la configuración se genera un log que puede ser visto haciendo click en el botón de log de configuración.</dd>
@@ -131,7 +131,7 @@ pre {
 
 <p>El siguiente es el procedimiento recomendado para configurar un pequeño número de endpoints:</p>
 <ol>
-<li>Conecte todos sus endpoints en la misma red que el servidor Issabel.</li>
+<li>Conecte todos sus endpoints en la misma red que el servidor Tlania.</li>
 <li>En la interfaz web, revise que la especificación de la red a lado del botón de escaneo sea correcta. Luego haga click en el botón para escanear.</li>
 <li>La lista de endpoints crecerá o se actualizará en tiempo real a medida que los endpoints sean detectados. Presione el botón "Cancelar" en cualquier momento para parar el escaneo, o espere hasta que toda la red sea escaneada.</li>
 <li>Para cada endpoint que desee configurar revise que el modelo haya sido correctamente detectado. Si el modelo dice "(no detectado)", este debe ser manualmente asignado antes de configurar las cuentas en el endpoint.</li>
@@ -146,7 +146,7 @@ pre {
 <p>Para un número amplio de endpoints, se recomienda usar las herramientas de descarga/carga de archivos. Los pasos iniciales y finales son similares a la configuración manual:</p>
 
 <ol>
-<li>Conecte todos sus endpoints en la misma red que el servidor Issabel.</li>
+<li>Conecte todos sus endpoints en la misma red que el servidor Tlania.</li>
 <li>En la interfaz web, revise que la especificación de la red a lado del botón de escaneo sea correcta. Luego haga click en el botón para escanear.</li>
 <li>La lista de endpoints crecerá o se actualizará en tiempo real a medida que los endpoints sean detectados. Presione el botón "Cancelar" en cualquier momento para parar el escaneo, o espere hasta que toda la red sea escaneada.</li>
 <li>Haga click en el botón de Descarga. Este mostrará un menú con posibles formatos de archivo para la lista de endpoints. Si no necesita soportar múltiples cuentas por endpoint y desea mantener la compatibilidad con el antiguo formato de endpoints, elija el formato "CSV (Antiguo)". Si tiene un editor XML adecuado, o tiene un programa que puede manejar XML, elija el formato XML. De otra manera, elija el formato CSV (Anidado).</li>
@@ -354,17 +354,17 @@ Grandstream,GXP1405,00:0B:82:3C:47:85,1071,,,,,,,
 <li>Aastra: 480i,480i CT,51i,53i,55i,57i,57i CT,6730i,6731i,6739i,6755i,6757i,9112i,9133i,9143i,9480i,9480i CT.
 Soporta reinicio remoto. </li>
 <li>Atcom: AT320,AT530,AT610,AT620,AT640,AT800. Parte de la familia Atcom. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
-<li>Atlinks: Temporis IP800. Parte de la familia Yealink. Soporta reinicio remoto y provisionamiento estático. Puede ser enlazado con la agenda interna y externa de Issabel. Soporta las siguientes propiedades adicionales: bridge, timezone, language.</li>
+<li>Atlinks: Temporis IP800. Parte de la familia Yealink. Soporta reinicio remoto y provisionamiento estático. Puede ser enlazado con la agenda interna y externa de Tlania. Soporta las siguientes propiedades adicionales: bridge, timezone, language.</li>
 <li>AudioCodes: 310HD,320HD. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: language, timezone.</li>
-<li>Cisco: 7690,7906,7931,7940,7960,7961,7970,7971. Soportado parcialmente - el soporte ha sido probado con el modelo 7960. El reinicio remoto está parcialmente soportado. No está soportado el direccionamiento IP estático. Puede ser enlazado con la agenda interna y externa de Issabel.
+<li>Cisco: 7690,7906,7931,7940,7960,7961,7970,7971. Soportado parcialmente - el soporte ha sido probado con el modelo 7960. El reinicio remoto está parcialmente soportado. No está soportado el direccionamiento IP estático. Puede ser enlazado con la agenda interna y externa de Tlania.
 </li>
 <li>Damall: D-3310. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
 <li>Digium: D40,D50,D70. Soporta reinicio remoto utilizando el último firmware, y es soportado parcialmente en firmwares antiguos. No está soportado el direccionamiento IP estático. Este fabricante requiere la instalación del módulo propietario DPMA en Asterisk (no incluído con este módulo). Debido a la naturaleza de DPMA, el provisionamiento estático esta habilitado por defecto.</li>
-<li>Issabel: LXP100,LXP200. Ver detalles del soporte de Grandstream.</li>
+<li>Tlania: LXP100,LXP200. Ver detalles del soporte de Grandstream.</li>
 <li>Escene: ES620. Soporta reinicio remoto y provisionamiento estático.</li>
 <li>Fanvil: C56,C58,C60,C62. Parte de la familia Atcom. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
 <li>Grandstream: BT200,HT386,GXP280,GXP1400,GXP1405,GXP1450,GXP2000,GXP2020,GXP2100,GXP2120,GXP2200,GXV3140,GXV3175.
- Soporta reinicio remoto. Provisionamiento estático soportado por BT200, GXP140x (y Issabel), GXP1450, y GXV series, no soportado para los demás. Puede ser enlazado con la agenda interna y externa de Issabel. Soporta las siguientes propiedades adicionales: timezone, language.</li>
+ Soporta reinicio remoto. Provisionamiento estático soportado por BT200, GXP140x (y Tlania), GXP1450, y GXV series, no soportado para los demás. Puede ser enlazado con la agenda interna y externa de Tlania. Soporta las siguientes propiedades adicionales: timezone, language.</li>
 <li>INCOM: ICW-1000. Soporta reinicio remoto y provisionamiento estático.</li>
 <li>LG-ERICSSON: IP8802. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: timezone.</li>
 <li>CiscoSPA : SPA501G,SPA502G,SPA504G,SPA508G,SPA509G,SPA512G,SPA514G,SPA525G2,SPA301G,SPA303G.
@@ -374,13 +374,13 @@ Asegúrese de que el Firmware sea 7.4.7 o superior.</li>
 Soporta las siguientes propiedades adicionales: timezone, daylightrule, daylightenable.</li>
 <li>Polycom: IP 301,IP 330/320,IP 430,IP 501,IP 550,IP 601,IP 650,SoundStation IP 4000,VSX7000A.
 La detección del modelo no está soportada. Direccionamiento IP estático no está soportado. Soporta reinicio remoto.
-Puede ser enlazado con la agenda interna y externa de Issabel.</li>
+Puede ser enlazado con la agenda interna y externa de Tlania.</li>
 <li>RCA: IP150. Provisionamiento estático soportado. Este teléfono no cuenta con reinicio remoto, pero la restauración de su archivo de configuración XML aplica los cambios inmediatamente. Nota: Si el diálogo de "no autoprovisionamiento" se muestra antes de la configuración, no hay forma conocida de sacar ese diálogo remotamente, aún despues de que se logre la configuración.</li>
 <li>Snom: 300,320,360,821,m9. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
 <li>VOPTech: VI2006,VI2007,VI2008. Parte de la familia Atcom. Soporta reinicio remoto y provisionamiento estático. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
 <li>Xorcom: XP0100P,XP0120P. No ha sido probado. Soporta reinicio remoto.</li>
 <li>Yealink: SIP-T20/T20P,SIP-T22/T22P,SIP-T26/T26P,SIP-T28/T28P,SIP-T38G,VP530.
-Soporta reinicio remoto y provisionamiento estático. Puede ser enlazado con la agenda interna y externa de Issabel. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
+Soporta reinicio remoto y provisionamiento estático. Puede ser enlazado con la agenda interna y externa de Tlania. Soporta las siguientes propiedades adicionales: bridge, timezone.</li>
 <li>Zultys: ZIP2x1,ZIP2x2. No ha sido probado. No soporta direccionamiento IP estático.</li>
 </ul>
     </body>

@@ -2,7 +2,7 @@
 /*
  * Los flujos de eventos del configurador de endpoints (scanStatus, configStatus)
  * esperaban eventos con la sesión PHP abierta, es decir, bloqueada: toda otra
- * petición del mismo usuario a Issabel se bloqueaba hasta por dos minutos. El bloqueo
+ * petición del mismo usuario a Tlania se bloqueaba hasta por dos minutos. El bloqueo
  * ahora se libera durante la espera y la sesión se reabre (sin enviar
  * cabeceras de nuevo) para leer el estado actual y almacenar el nuevo hash.
  * Ejecutar: php tests/web_sse_lock_test.php   (salida 1 ante cualquier fallo)

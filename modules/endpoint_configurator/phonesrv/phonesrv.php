@@ -23,10 +23,10 @@
   $Id: index.php,v 1.1 2007/01/09 23:49:36 alex Exp $
 */
 
-define('ISSABEL_BASE', '/var/www/html/');
-require_once(ISSABEL_BASE.'libs/misc.lib.php');
-require_once(ISSABEL_BASE.'configs/default.conf.php');
-require_once(ISSABEL_BASE.'libs/paloSantoDB.class.php');
+define('TLANIA_BASE', '/var/www/html/');
+require_once(TLANIA_BASE.'libs/misc.lib.php');
+require_once(TLANIA_BASE.'configs/default.conf.php');
+require_once(TLANIA_BASE.'libs/paloSantoDB.class.php');
 
 load_default_timezone();
 
@@ -63,7 +63,7 @@ if (!file_exists($sVendorPath)) {
 require_once $sVendorPath;
 
 // Conexión a la base de datos
-$dsn = generarDSNSistema('asteriskuser', 'endpointconfig', ISSABEL_BASE);
+$dsn = generarDSNSistema('asteriskuser', 'endpointconfig', TLANIA_BASE);
 $db = new paloDB($dsn);
 if ($db->errMsg != '') {
     // Los errores de DB van al log del servidor, nunca al teléfono

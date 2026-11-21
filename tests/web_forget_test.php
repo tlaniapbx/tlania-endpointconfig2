@@ -64,7 +64,7 @@ class paloDB
 }
 require_once "$repo/modules/endpoint_configurator/libs/paloSantoEndpoints.class.php";
 
-$haveTool = is_executable('/usr/bin/issabel-endpointconfig');
+$haveTool = is_executable('/usr/bin/tlania-endpointconfig');
 
 paloDB::$endpoints = array(7 => NULL);
 paloDB::$deleted = array();
@@ -73,7 +73,7 @@ $r = $o->olvidarSeleccionEndpoints(array('7'));
 check('endpoint never detected (no IP) is forgotten', $r === TRUE && paloDB::$deleted === array(7), $o->getErrMsg());
 
 if ($haveTool) {
-    echo "SKIP: /usr/bin/issabel-endpointconfig installed, detected-endpoint case not run\n";
+    echo "SKIP: /usr/bin/tlania-endpointconfig installed, detected-endpoint case not run\n";
 } else {
     paloDB::$endpoints = array(8 => '192.0.2.10');
     paloDB::$deleted = array();

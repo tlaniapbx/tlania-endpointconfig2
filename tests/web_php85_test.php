@@ -85,7 +85,7 @@ if (!is_null($f)) require_once $f;
 if (!class_exists("Services_JSON")) { class Services_JSON { function encode($v) { return json_encode($v); } } }
 ');
 file_put_contents($docroot.'configs/default.conf.php', '<?php
-$arrConf["issabel_dsn"]["acl"] = "fake://acl";
+$arrConf["tlania_dsn"]["acl"] = "fake://acl";
 ');
 file_put_contents($docroot.'modules/address_book/configs/default.conf.php', '<?php
 $arrConfModule = array("dsn_conn_database" => "fake://address_book");
@@ -93,7 +93,7 @@ $arrConfModule = array("dsn_conn_database" => "fake://address_book");
 file_put_contents($docroot.'modules/address_book/libs/paloSantoAdressBook.class.php', '<?php
 class paloAdressBook { function __construct($dsn) {} }
 ');
-define('ISSABEL_BASE', $docroot);
+define('TLANIA_BASE', $docroot);
 set_include_path($docroot.PATH_SEPARATOR.get_include_path());
 $arrConf = array();
 
@@ -285,7 +285,7 @@ section('rss feeds pushed to phones (Tlania T3.5)', function () {
     $p = new RssListProbe(new paloDB(), 'http://pbx/x');
     $feeds = $p->feeds();
     $urls = implode(' ', array_map(function ($f) { return $f[1]; }, $feeds));
-    check('no Issabel news/events feed offered to phones', stripos($urls, 'issabel') === FALSE
+    check('no Tlania news/events feed offered to phones', stripos($urls, 'tlania') === FALSE
         && !isset($feeds['elastixnews']) && !isset($feeds['elastixtraining']), json_encode($feeds));
     check('the other feed is still offered unchanged', isset($feeds['wsjonline'])
         && $feeds['wsjonline'] === array("What's News - US", 'http://online.wsj.com/xml/rss/0,,3_7011,00.xml'), json_encode($feeds));

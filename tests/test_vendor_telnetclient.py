@@ -1,4 +1,4 @@
-'''Tests for issabel.telnetclient (the telnetlib replacement) and the vendor
+'''Tests for tlania.telnetclient (the telnetlib replacement) and the vendor
 telnet flows that use it.
 
 Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
@@ -17,8 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_vendor_modules import install_stubs, make_endpoint, make_account  # noqa: E402
 
 install_stubs()
-from issabel import telnetclient  # noqa: E402
-from issabel.telnetclient import TelnetClient, IAC, DO, DONT, WILL, WONT, SB, SE  # noqa: E402
+from tlania import telnetclient  # noqa: E402
+from tlania.telnetclient import TelnetClient, IAC, DO, DONT, WILL, WONT, SB, SE  # noqa: E402
 
 
 class FakeTelnetServer(object):
@@ -178,7 +178,7 @@ class VendorTelnetFlowTest(unittest.TestCase):
         return server
 
     def test_cisco_reboot_uses_configured_telnet_password(self):
-        import issabel.vendor.Cisco as Cisco
+        import tlania.vendor.Cisco as Cisco
 
         def script(conn, server):
             conn.sendall(b'Password :')
@@ -195,7 +195,7 @@ class VendorTelnetFlowTest(unittest.TestCase):
         self.assertEqual(server.received, b'n0tcisco\r\nreset\r\n')
 
     def test_cisco_probe_falls_back_to_factory_password(self):
-        import issabel.vendor.Cisco as Cisco
+        import tlania.vendor.Cisco as Cisco
 
         def script(conn, server):
             conn.sendall(b'Password :')
@@ -212,7 +212,7 @@ class VendorTelnetFlowTest(unittest.TestCase):
         self.assertTrue(server.received.startswith(b'cisco\r\n'))
 
     def test_atcom_at530_transfer_sends_tftp_download(self):
-        import issabel.vendor.Atcom as Atcom
+        import tlania.vendor.Atcom as Atcom
 
         def script(conn, server):
             conn.sendall(b'Login:')

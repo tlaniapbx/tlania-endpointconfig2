@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate (Tlania D12, T3.0): no shipped file may point at the Issabel servers
+# Gate (Tlania D12, T3.0): no shipped file may point at the Tlania servers
 # (issabel.org, issabel.com, issabel.guru) nor at third-party endpoints the code used
 # to call (ipwhois.app) or advertise (patreon.com). A Tlania server must not phone home.
 # The same file lives in every Tlania component repository.
@@ -17,7 +17,7 @@ root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$root" || { echo "FAIL: cannot enter $root"; exit 2; }
 self=tests/no_external_endpoints_test.sh
 pat='issabel\.(org|com|guru)|ipwhois\.app|patreon\.com'
-awkpat='issabel[.](org|com|guru)|ipwhois[.]app|patreon[.]com'
+awkpat='tlania[.](org|com|guru)|ipwhois[.]app|patreon[.]com'
 
 list_files() {
     if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -80,7 +80,7 @@ while IFS= read -r -d '' file; do
 done < <(list_files | xargs -0 -r grep -lIiE -- "$pat" 2>/dev/null | tr '\n' '\0')
 
 if [ "$found" -eq 0 ]; then
-    echo "PASS: no Issabel or third-party endpoint outside the allowlist"
+    echo "PASS: no Tlania or third-party endpoint outside the allowlist"
     exit 0
 fi
 echo "FAIL: $found line(s) reference issabel.org/.com/.guru, ipwhois.app or patreon.com"

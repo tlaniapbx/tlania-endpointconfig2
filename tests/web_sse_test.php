@@ -16,7 +16,7 @@
  *
  * paloDB, las funciones auxiliares del framework y Services_JSON se reemplazan por pequeñas simulaciones
  * (Services_JSON proviene de la copia del framework junto a este repositorio
- * cuando está presente). No se necesita instalación de Issabel, Asterisk ni de base de datos.
+ * cuando está presente). No se necesita instalación de Tlania, Asterisk ni de base de datos.
  *
  * Uso: php tests/web_sse_test.php
  *        EPC_REPO=<otra copia> php tests/web_sse_test.php   (probar otro árbol)
@@ -192,8 +192,8 @@ section('config log confinement', function () use ($scratch) {
     // El propio registro del módulo se lee y se elimina al final
     $own = endpointconfigNewConfigLog();
     check('own progress log created in the private directory',
-        is_string($own) && strpos($own, "$scratch/issabel-endpointconfig/endpointconfig-") === 0, (string)$own);
-    check('private directory is 0700', (fileperms("$scratch/issabel-endpointconfig") & 0777) == 0700);
+        is_string($own) && strpos($own, "$scratch/tlania-endpointconfig/endpointconfig-") === 0, (string)$own);
+    check('private directory is 0700', (fileperms("$scratch/tlania-endpointconfig") & 0777) == 0700);
     file_put_contents($own, "2024-01-01 00:00:00 : INFO: END ENDPOINT CONFIGURATION\n");
     $state = array('endpoints' => array(), 'configLog' => $own, 'logOffset' => 0);
     $resp = array();
@@ -203,9 +203,9 @@ section('config log confinement', function () use ($scratch) {
     check('quit reported', isset($resp['endpointchanges'][0][0]) && $resp['endpointchanges'][0][0] == 'quit');
 
     check('path validator: traversal refused',
-        !endpointconfigIsConfigLogPath("$scratch/issabel-endpointconfig/../victim.log"));
+        !endpointconfigIsConfigLogPath("$scratch/tlania-endpointconfig/../victim.log"));
     check('path validator: trailing newline refused',
-        !endpointconfigIsConfigLogPath("$scratch/issabel-endpointconfig/endpointconfig-abcdef\n"));
+        !endpointconfigIsConfigLogPath("$scratch/tlania-endpointconfig/endpointconfig-abcdef\n"));
 });
 
 section('finished configuration without a progress stream', function () use ($scratch) {
@@ -220,17 +220,17 @@ section('finished configuration without a progress stream', function () use ($sc
     $save = function ($s) use (&$saved) { $saved[] = $s; };
 
     $log = endpointconfigNewConfigLog();
-    file_put_contents($log, "2026-11-19 10:44:26 : INFO: (issabel-endpointconfig) BEGIN ENDPOINT CONFIGURATION\n");
+    file_put_contents($log, "2026-11-19 10:44:26 : INFO: (tlania-endpointconfig) BEGIN ENDPOINT CONFIGURATION\n");
     $_SESSION[$m] = array('estadoCliente' => array('configLog' => $log, 'logOffset' => 0));
     check('running configuration stays in progress', endpointconfigActiveConfigLog($m, $save) === $log && is_file($log) && !$saved);
 
-    file_put_contents($log, "2026-11-19 10:44:27 : INFO: (issabel-endpointconfig) END ENDPOINT CONFIGURATION\n", FILE_APPEND);
+    file_put_contents($log, "2026-11-19 10:44:27 : INFO: (tlania-endpointconfig) END ENDPOINT CONFIGURATION\n", FILE_APPEND);
     check('finished configuration is no longer in progress', is_null(endpointconfigActiveConfigLog($m, $save)));
     check('finished configuration: state cleared, log saved once and removed',
         is_null(endpointconfigSessionState($m, 'configLog')) && count($saved) == 1
         && strpos($saved[0], 'END ENDPOINT CONFIGURATION') !== FALSE && !file_exists($log), json_encode($saved));
 
-    $_SESSION[$m]['estadoCliente']['configLog'] = "$scratch/issabel-endpointconfig/endpointconfig-gone99";
+    $_SESSION[$m]['estadoCliente']['configLog'] = "$scratch/tlania-endpointconfig/endpointconfig-gone99";
     check('vanished log is not in progress', is_null(endpointconfigActiveConfigLog($m, $save)) && count($saved) == 1);
     $_SESSION[$m]['estadoCliente']['configLog'] = '/etc/passwd';
     check('foreign path is not in progress', is_null(endpointconfigActiveConfigLog($m, $save))

@@ -57,7 +57,7 @@ class Grandstream extends BaseVendorResource
         } 
 
         $typemap = array('internal', 'external');
-        $userdata = $this->obtenerUsuarioIssabel($id_endpoint);
+        $userdata = $this->obtenerUsuarioTlania($id_endpoint);
         
         $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8" ?><AddressBook/>');
         
@@ -65,7 +65,7 @@ class Grandstream extends BaseVendorResource
         $xml->addChild('version', 1);
 
         foreach ($typemap as $addressBookType) {
-            $result = $this->listarAgendaIssabel(is_null($userdata) ? NULL : $userdata['id_user'], $addressBookType);
+            $result = $this->listarAgendaTlania(is_null($userdata) ? NULL : $userdata['id_user'], $addressBookType);
             if (!is_array($result['contacts'])) {
                 Header(($result["fc"] == "DBERROR") 
                     ? 'HTTP/1.1 500 Internal Server Error' 

@@ -52,7 +52,7 @@ class Yealink extends BaseVendorResource
 
     private function _handle_index($id_endpoint, $pathList)
     {
-        $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8" ?><IssabelIPPhoneDirectory/>');
+        $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8" ?><TlaniaIPPhoneDirectory/>');
         $xml->addChild('Title', str_replace('&', '&amp;', _tr('Phone Directory')));
         $xml->addChild('Prompt', str_replace('&', '&amp;', _tr('Please select one')));
 
@@ -78,13 +78,13 @@ class Yealink extends BaseVendorResource
             'internal' => _tr('Internal'),
             'external' => _tr('External'));
 
-        $userdata = $this->obtenerUsuarioIssabel($id_endpoint);
+        $userdata = $this->obtenerUsuarioTlania($id_endpoint);
 
-        $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8" ?><IssabelIPPhoneDirectory/>');
+        $xml = new SimpleXMLElement('<?xml version="1.0" encoding="UTF-8" ?><TlaniaIPPhoneDirectory/>');
         $xml->addChild('Title', str_replace('&', '&amp;', _tr('Phone Directory').' - '.$typemap[$addressBookType]));
         $xml->addChild('Prompt', str_replace('&', '&amp;', _tr('Please select one')));
     	
-        $result = $this->listarAgendaIssabel(
+        $result = $this->listarAgendaTlania(
             is_null($userdata) ? NULL : $userdata['id_user'],
             $addressBookType,
             (isset($_GET['name']) && trim($_GET['name']) != '') ? trim($_GET['name']) : NULL);

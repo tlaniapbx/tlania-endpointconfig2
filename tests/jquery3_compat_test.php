@@ -4,7 +4,7 @@
  * ships jQuery 3.7 + jquery-migrate 3, jQuery UI 1.14 and Chart.js 4.6).
  *
  * Checks every .js/.tpl/.php/.html file under the repository's module tree
- * (modules/, or control_panel/ in panel-issabel5):
+ * (modules/, or control_panel/ in tlania-control-panel):
  *  - no API removed in jQuery 3 / jQuery UI 1.12+: $.browser, .andSelf(),
  *    .size(), .live()/.die(), $.parseJSON(), .unload()/.load(fn)/.error(fn),
  *    .buttonset(); jQuery.event.fixHooks only behind a guard;

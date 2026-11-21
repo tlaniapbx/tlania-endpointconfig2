@@ -1,4 +1,4 @@
-'''Tests for the phone vendor classes (endpoint-classes/class/issabel/vendor).
+'''Tests for the phone vendor classes (endpoint-classes/class/tlania/vendor).
 
 Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
 No network, database or Asterisk is used: MySQLdb, the AMI pool and the
@@ -21,8 +21,8 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLASS_DIR = os.path.abspath(os.environ.get('EC_CLASS_DIR', os.path.join(
-    HERE, '..', 'setup', 'usr', 'share', 'issabel', 'endpoint-classes', 'class')))
-VENDOR_DIR = os.path.join(CLASS_DIR, 'issabel', 'vendor')
+    HERE, '..', 'setup', 'usr', 'share', 'tlania', 'endpoint-classes', 'class')))
+VENDOR_DIR = os.path.join(CLASS_DIR, 'tlania', 'vendor')
 TPL_DIR = os.path.abspath(os.path.join(CLASS_DIR, '..', 'tpl'))
 
 
@@ -64,8 +64,8 @@ def vendor_names():
 
 
 def load_vendor(name):
-    '''Import a vendor the way issabel-endpointconfig does.'''
-    pkg = 'issabel.vendor.' + name
+    '''Import a vendor the way tlania-endpointconfig does.'''
+    pkg = 'tlania.vendor.' + name
     return __import__(pkg, {}, {}, pkg.split('.')[:-1])
 
 
@@ -156,9 +156,9 @@ class VendorImportTest(unittest.TestCase):
                     path = os.path.join(VENDOR_DIR, name + '.py')
                     with open(path, encoding='utf-8') as f:
                         compile(f.read(), path, 'exec')
-                    module = importlib.import_module('issabel.vendor.' + name)
+                    module = importlib.import_module('tlania.vendor.' + name)
                 if not name.startswith('_'):
-                    from issabel.BaseEndpoint import BaseEndpoint
+                    from tlania.BaseEndpoint import BaseEndpoint
                     self.assertTrue(issubclass(module.Endpoint, BaseEndpoint))
 
     def test_no_python2_or_removed_modules_are_referenced(self):
@@ -173,7 +173,7 @@ class VendorImportTest(unittest.TestCase):
                     self.assertNotRegex(source, r'\b%s\.[A-Za-z_]' % mod)
 
     def test_vendor_loader_resolves_dashed_manufacturer(self):
-        # issabel-endpointconfig quita '-' del nombre del fabricante
+        # tlania-endpointconfig quita '-' del nombre del fabricante
         module = load_vendor('LG-ERICSSON'.replace('-', ''))
         self.assertTrue(hasattr(module, 'Endpoint'))
 
@@ -241,7 +241,7 @@ class GrandstreamEncodingTest(unittest.TestCase):
 
 class TimezoneFormatTest(unittest.TestCase):
     def test_offsets_are_integers_as_on_python2(self):
-        from issabel.BaseEndpoint import BaseEndpoint
+        from tlania.BaseEndpoint import BaseEndpoint
         with mock.patch.object(BaseEndpoint, 'getTimezoneOffset', staticmethod(lambda: -18000)):
             self.assertEqual(make_endpoint('AudioCodes')._timeZone, '-05:00')
             self.assertEqual(make_endpoint('CiscoSPA')._timeZone, 'GMT-05:00')
@@ -261,7 +261,7 @@ class SipTechTest(unittest.TestCase):
 
 class GrandstreamFailoverTest(unittest.TestCase):
     """A phone moved from another PBX kept that PBX as its failover SIP server
-    (P2312/P2412): it registered it through the Issabel outbound proxy, the
+    (P2312/P2412): it registered it through the Tlania outbound proxy, the
     extra registration failed and fail2ban banned the phone (real GXP1610)."""
 
     def test_failover_servers_cleared(self):

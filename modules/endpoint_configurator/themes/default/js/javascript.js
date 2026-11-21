@@ -1061,30 +1061,30 @@ function initializeJQueryUIViews()
 
 function mostrar_mensaje_error(s)
 {
-	$('#issabel-module-error-message-text').text(s);
-	$('#issabel-module-error-message').show('slow', 'linear', function() {
+	$('#tlania-module-error-message-text').text(s);
+	$('#tlania-module-error-message').show('slow', 'linear', function() {
 		setTimeout(function() {
-			$('#issabel-module-error-message').fadeOut();
+			$('#tlania-module-error-message').fadeOut();
 		}, 10000);
 	});
 }
 
 function mostrar_mensaje_info(s)
 {
-	$('#issabel-module-info-message-text').text(s);
-	$('#issabel-module-info-message').show('slow', 'linear', function() {
+	$('#tlania-module-info-message-text').text(s);
+	$('#tlania-module-info-message').show('slow', 'linear', function() {
 		setTimeout(function() {
-			$('#issabel-module-info-message').fadeOut();
+			$('#tlania-module-info-message').fadeOut();
 		}, 10000);
 	});
 }
 
 function mostrar_mensaje_error_dialog(s)
 {
-	$('#issabel-module-error-message-text-dialog').text(s);
-	$('#issabel-module-error-message-dialog').show('slow', 'linear', function() {
+	$('#tlania-module-error-message-text-dialog').text(s);
+	$('#tlania-module-error-message-dialog').show('slow', 'linear', function() {
 		setTimeout(function() {
-			$('#issabel-module-error-message-dialog').fadeOut();
+			$('#tlania-module-error-message-dialog').fadeOut();
 		}, 10000);
 	});
 }

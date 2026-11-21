@@ -23,11 +23,11 @@
   $Id: contacts.php, Wed 25 Oct 2023 11:46:02 AM EDT, nicolas@issabel.com
 */
 
-define('ISSABEL_BASE', '/var/www/html/');
-require_once(ISSABEL_BASE.'libs/misc.lib.php');
-require_once(ISSABEL_BASE.'configs/default.conf.php');
-require_once(ISSABEL_BASE.'libs/paloSantoDB.class.php');
-include_once(ISSABEL_BASE."libs/paloSantoACL.class.php");
+define('TLANIA_BASE', '/var/www/html/');
+require_once(TLANIA_BASE.'libs/misc.lib.php');
+require_once(TLANIA_BASE.'configs/default.conf.php');
+require_once(TLANIA_BASE.'libs/paloSantoDB.class.php');
+include_once(TLANIA_BASE."libs/paloSantoACL.class.php");
 
 load_default_timezone();
 
@@ -64,11 +64,11 @@ if (!file_exists($sVendorPath)) {
 require_once $sVendorPath;
 
 // Conexión a la base de datos
-$pdbACL  = new paloDB($arrConf["issabel_dsn"]["acl"]);
+$pdbACL  = new paloDB($arrConf["tlania_dsn"]["acl"]);
 $pACL = new paloACL($pdbACL);
 
 $endpoint_id = NULL;
-// AUTHTOKEN es EXTENSION:PASSWORD del usuario de Issabel que posee la extensión
+// AUTHTOKEN es EXTENSION:PASSWORD del usuario de Tlania que posee la extensión
 $partes = explode(':', $sAuthToken, 2);
 if (count($partes) != 2 || !preg_match('/^[0-9]{1,20}$/D', $partes[0]) || $partes[1] === '') {
      header('HTTP/1.1 403 Forbidden');
@@ -82,7 +82,7 @@ if (!$pACL->checkPassword($exten, $partes[1]) || (string)$pACL->getUserExtension
      print 'Invalid hash';
      exit;
 } else {
-    $dsn = generarDSNSistema('asteriskuser', 'endpointconfig', ISSABEL_BASE);
+    $dsn = generarDSNSistema('asteriskuser', 'endpointconfig', TLANIA_BASE);
     $db = new paloDB($dsn);
     $vendor = new $sManufacturer($db, 'http://'.$_SERVER['SERVER_ADDR'].'/modules/endpoint_configurator/phonesrv/contacts.php/'.$sManufacturer.'/'.$sAuthToken);
     $vendor->handle("exten$exten", $pathList);

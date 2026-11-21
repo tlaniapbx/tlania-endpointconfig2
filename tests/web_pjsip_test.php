@@ -74,7 +74,7 @@ $ami_actions = array();
 $ami_events = array();
 $ami_contacts_ok = TRUE;
 
-// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de issabelPBX
+// Sustituye a /var/lib/asterisk/agi-bin/phpagi-asmanager.php de tlaniaPBX
 class AGI_AsteriskManager
 {
     function connect($server = NULL, $username = NULL, $secret = NULL, $events = 'on')

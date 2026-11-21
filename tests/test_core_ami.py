@@ -1,4 +1,4 @@
-'''Tests for the in-repo AMI client (endpoint-classes/class/issabel/ami.py).
+'''Tests for the in-repo AMI client (endpoint-classes/class/tlania/ami.py).
 
 Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 A fake AMI server on 127.0.0.1 answers the actions; no Asterisk is needed.
@@ -17,7 +17,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLASS_DIR = os.environ.get('EC_CLASS_DIR', os.path.join(
-    HERE, '..', 'setup', 'usr', 'share', 'issabel', 'endpoint-classes', 'class'))
+    HERE, '..', 'setup', 'usr', 'share', 'tlania', 'endpoint-classes', 'class'))
 
 
 def install_stubs():
@@ -51,7 +51,7 @@ def install_stubs():
 
 
 install_stubs()
-from issabel import ami  # noqa: E402
+from tlania import ami  # noqa: E402
 
 
 class FakeAMIServer(object):
@@ -304,10 +304,10 @@ class CredentialsTest(unittest.TestCase):
         self.assertEqual(addr, ('127.0.0.1', 5039))
         self.assertEqual(cred, ('admin', 's3cret'))
 
-    def test_issabel_conf_fallback(self):
+    def test_tlania_conf_fallback(self):
         with tempfile.TemporaryDirectory() as d:
             mc = self.write(d, 'manager.conf', '[general]\nport = 5038\n')
-            ic = self.write(d, 'issabel.conf', 'mysqlrootpwd=x\namiadminpwd=fromconf\n')
+            ic = self.write(d, 'tlania.conf', 'mysqlrootpwd=x\namiadminpwd=fromconf\n')
             addr, cred = ami.get_admin_credentials(mc, ic)
         self.assertEqual(cred, ('admin', 'fromconf'))
         self.assertEqual(addr[1], 5038)

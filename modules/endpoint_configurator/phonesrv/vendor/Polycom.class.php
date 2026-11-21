@@ -39,7 +39,7 @@ class Polycom extends BaseVendorResource
         switch ($service) {
         case 'logo.bmp':
             header('Content-Type: image/bmp');
-            readfile(ISSABEL_BASE.'images/elastix.bmp');
+            readfile(TLANIA_BASE.'images/elastix.bmp');
             break;
         default:
             $method = '_handle_'.$service;
@@ -60,7 +60,7 @@ class Polycom extends BaseVendorResource
     {
         // TODO: esta pantalla podría mostrar mucha más información sobre usuario
         $smarty->assign(array(
-            'title' =>  _tr('Polycom for Issabel'),
+            'title' =>  _tr('Polycom for Tlania'),
         ));
         $smarty->display('Polycom_idle.tpl');
     }
@@ -68,7 +68,7 @@ class Polycom extends BaseVendorResource
     private function _handle_index($id_endpoint, $pathList, $smarty)
     {
         $smarty->assign(array(
-            'title'             =>  _tr('Issabel services for Polycom'),
+            'title'             =>  _tr('Tlania services for Polycom'),
             'tag_directory'     =>  _tr('Phone directory'),
             'tag_rss'           =>  _tr('RSS Feeds'),
         ));
@@ -103,10 +103,10 @@ class Polycom extends BaseVendorResource
                 return;
             }
 
-            $userdata = $this->obtenerUsuarioIssabel($id_endpoint);
+            $userdata = $this->obtenerUsuarioTlania($id_endpoint);
             if (isset($_REQUEST['search']) && empty($_REQUEST['search'])) unset($_REQUEST['search']);
         
-            $result = $this->listarAgendaIssabel(
+            $result = $this->listarAgendaTlania(
                 is_null($userdata) ? NULL : $userdata['id_user'],
                 $addressBookType,
                 (isset($_REQUEST['search']) && trim($_REQUEST['search']) != '') ? trim($_REQUEST['search']) : NULL);

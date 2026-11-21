@@ -1,5 +1,5 @@
-'''Tests for setup/usr/bin/issabel-endpointconfig and
-setup/usr/share/issabel/privileged/detect_endpoints (loaded as modules).
+'''Tests for setup/usr/bin/tlania-endpointconfig and
+setup/usr/share/tlania/privileged/detect_endpoints (loaded as modules).
 
 Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 '''
@@ -19,7 +19,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_core_ami  # noqa: E402  (installs the stubs and the class path)
-from issabel import ami  # noqa: E402
+from tlania import ami  # noqa: E402
 
 
 def setUpModule():
@@ -42,8 +42,8 @@ def load_script(name, relpath):
     return mod
 
 
-endpointconfig = load_script('ec_endpointconfig', 'bin/issabel-endpointconfig')
-detect = load_script('ec_detect_endpoints', 'share/issabel/privileged/detect_endpoints')
+endpointconfig = load_script('ec_endpointconfig', 'bin/tlania-endpointconfig')
+detect = load_script('ec_detect_endpoints', 'share/tlania/privileged/detect_endpoints')
 
 
 class Account(object):

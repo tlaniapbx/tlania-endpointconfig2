@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS `endpoint_account_properties`
     FOREIGN KEY (`id_endpoint_account`) REFERENCES `endpoint_account` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-/* La cuenta asteriskuser la crea issabelPBX (install_amp) y su
- * contraseña la establece issabel-firstboot; esto solo le concede el esquema. Un GRANT
+/* La cuenta asteriskuser la crea tlaniaPBX (install_amp) y su
+ * contraseña la establece tlania-firstboot; esto solo le concede el esquema. Un GRANT
  * sin cláusula de contraseña nunca crea un usuario (NO_AUTO_CREATE_USER). */
 GRANT SELECT, UPDATE, INSERT, DELETE ON `endpointconfig`.* TO 'asteriskuser'@'localhost';

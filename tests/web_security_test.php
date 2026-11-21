@@ -18,7 +18,7 @@
  *  - Sin advertencias, avisos ni deprecaciones de PHP (E_ALL).
  *
  * El framework, paloDB y la libreta de direcciones se reemplazan por simulaciones escritas en
- * un directorio temporal; no se necesita instalación de Issabel, Asterisk ni de base de datos.
+ * un directorio temporal; no se necesita instalación de Tlania, Asterisk ni de base de datos.
  *
  * Uso: php tests/web_security_test.php
  *        EPC_REPO=<otra copia> php tests/web_security_test.php   (probar otro árbol)
@@ -65,7 +65,7 @@ function section($name, callable $fn)
 
 /* ----------------------------------------------------------------- fakes */
 
-// Docroot de Issabel simulado: bibliotecas del framework y el módulo de libreta de direcciones
+// Docroot de Tlania simulado: bibliotecas del framework y el módulo de libreta de direcciones
 $docroot = "$scratch/html/";
 foreach (array('libs', 'configs', 'modules/address_book/libs', 'modules/address_book/configs') as $d)
     mkdir($docroot.$d, 0700, TRUE);
@@ -78,7 +78,7 @@ file_put_contents($docroot.'libs/paloSantoValidar.class.php', '<?php
 if (!class_exists("PaloValidar")) { class PaloValidar { public $arrErrores = array(); function validar($n, $v, $t, $e = "") { return TRUE; } } }
 ');
 file_put_contents($docroot.'configs/default.conf.php', '<?php
-$arrConf["issabel_dsn"]["acl"] = "fake://acl";
+$arrConf["tlania_dsn"]["acl"] = "fake://acl";
 ');
 file_put_contents($docroot.'modules/address_book/configs/default.conf.php', '<?php
 $arrConfModule = array("dsn_conn_database" => "fake://address_book");
@@ -100,7 +100,7 @@ class paloAdressBook
 }
 ');
 $ab_fail = FALSE;
-define('ISSABEL_BASE', $docroot);
+define('TLANIA_BASE', $docroot);
 set_include_path($docroot.PATH_SEPARATOR.get_include_path());
 $arrConf = array();
 
@@ -346,8 +346,8 @@ section('phonesrv global token', function () use ($module) {
 
     eval('class ProbeVendor extends BaseVendorResource {
         function handle($id, $p) {}
-        function user($id) { return $this->obtenerUsuarioIssabel($id); }
-        function book($u, $t) { return $this->listarAgendaIssabel($u, $t); }
+        function user($id) { return $this->obtenerUsuarioTlania($id); }
+        function book($u, $t) { return $this->listarAgendaTlania($u, $t); }
         function db() { return $this->_db; }
     }');
     $db = new paloDB();

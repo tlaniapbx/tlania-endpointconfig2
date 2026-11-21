@@ -1,11 +1,11 @@
 <?php
 /*
- * phonesrv/contacts.php: el AUTHTOKEN es EXTENSION:PASSWORD del usuario de Issabel
+ * phonesrv/contacts.php: el AUTHTOKEN es EXTENSION:PASSWORD del usuario de Tlania
  * que posee la extensión. El usuario llamado EXTENSION debe autenticarse
  * Y tener esa extensión asignada (acl_user.extension) antes de que se
  * sirva el directorio de "extenEXTENSION".
  *
- * contacts.php se ejecuta en un proceso PHP hijo con ISSABEL_BASE apuntando a un
+ * contacts.php se ejecuta en un proceso PHP hijo con TLANIA_BASE apuntando a un
  * directorio temporal con bibliotecas simuladas del framework (paloACL responde desde un
  * fixture) y una clase de fabricante simulada que imprime lo que se le pidió servir.
  *
@@ -43,7 +43,7 @@ file_put_contents("$scratch/html/libs/misc.lib.php", '<?php
 function load_default_timezone() {}
 function generarDSNSistema($u, $d, $b = "") { return "fake://$d"; }
 ');
-file_put_contents("$scratch/html/configs/default.conf.php", '<?php $arrConf["issabel_dsn"]["acl"] = "fake://acl";');
+file_put_contents("$scratch/html/configs/default.conf.php", '<?php $arrConf["tlania_dsn"]["acl"] = "fake://acl";');
 file_put_contents("$scratch/html/libs/paloSantoDB.class.php", '<?php class paloDB { function __construct($dsn) {} }');
 file_put_contents("$scratch/html/libs/paloSantoACL.class.php", '<?php
 class paloACL {
@@ -62,10 +62,10 @@ class Fake {
 }
 ');
 
-// contacts.php con ISSABEL_BASE en el árbol temporal, ejecutado desde phonesrv/
+// contacts.php con TLANIA_BASE en el árbol temporal, ejecutado desde phonesrv/
 $code = (string)@file_get_contents($contacts);
-$patched = str_replace("define('ISSABEL_BASE', '/var/www/html/');", "define('ISSABEL_BASE', ".var_export("$scratch/html/", TRUE).");", $code);
-check('contacts.php found and ISSABEL_BASE patched', $code !== '' && $patched !== $code);
+$patched = str_replace("define('TLANIA_BASE', '/var/www/html/');", "define('TLANIA_BASE', ".var_export("$scratch/html/", TRUE).");", $code);
+check('contacts.php found and TLANIA_BASE patched', $code !== '' && $patched !== $code);
 file_put_contents("$scratch/phonesrv/contacts.php", $patched);
 // Ejecuta contacts.php como lo haría el servidor web (PATH_INFO).
 file_put_contents("$scratch/phonesrv/wrap.php", '<?php

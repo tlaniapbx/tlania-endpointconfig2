@@ -1,16 +1,16 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de issabel-endpointconfig2 en EL10 (AlmaLinux 10,
+# Comprobaciones estáticas de empaquetado de tlania-endpointconfig2 en EL10 (AlmaLinux 10,
 # EPEL 10, PHP 8.5, Asterisk 24 / PJSIP).
 # Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
 #        ENDPOINTCONFIG_REPO=<otra copia> bash tests/packaging_test.sh
 set -u
 
 REPO=${ENDPOINTCONFIG_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-SPEC=$REPO/issabel-endpointconfig2.spec
+SPEC=$REPO/tlania-endpointconfig2.spec
 DB=$REPO/setup/db/install/endpointconfig
-HTTPD=$REPO/setup/etc/httpd/conf.d/issabel-endpointconfig.conf
-DROPIN=$REPO/setup/etc/systemd/tftp.service.d/issabel-endpointconfig.conf
-CLASSES=$REPO/setup/usr/share/issabel/endpoint-classes
+HTTPD=$REPO/setup/etc/httpd/conf.d/tlania-endpointconfig.conf
+DROPIN=$REPO/setup/etc/systemd/tftp.service.d/tlania-endpointconfig.conf
+CLASSES=$REPO/setup/usr/share/tlania/endpoint-classes
 
 fails=0
 pass() { echo "PASS: $*"; }
@@ -34,19 +34,19 @@ REQ='^Requires(\([a-z,]+\))?:[[:space:]]*'
 for pkg in python-cjson py-Asterisk python3-eventlet python3-pyOpenSSL pyOpenSSL xinetd pyst2-Asterisk MySQL-python python-eventlet; do
     refute "spec: no Requires on $pkg (not in EL10/EPEL 10 or unused)" grep -Eq "$REQ$pkg([[:space:]]|$)" <<<"$BODY"
 done
-refute "spec: php-simplepie is not a hard dependency (el8 Issabel repo only)" grep -Eq "${REQ}php-simplepie" <<<"$BODY"
+refute "spec: php-simplepie is not a hard dependency (el8 Tlania repo only)" grep -Eq "${REQ}php-simplepie" <<<"$BODY"
 check "spec: php-simplepie recommended" grep -Eq '^Recommends:[[:space:]]*php-simplepie' <<<"$BODY"
 check "spec: semanage recommended (policycoreutils-python-utils)" \
     grep -Eq '^Recommends:[[:space:]]*policycoreutils-python-utils' <<<"$BODY"
 for pkg in nmap tftp-server python3 python3-daemon python3-mysqlclient python3-paramiko python3-tempita php-pdo php-mysqlnd; do
     check "spec: requires $pkg" grep -Eq "^Requires:[[:space:]]*$pkg([[:space:]]|$)" <<<"$BODY"
 done
-check "spec: requires issabel-framework >= 5.0.0-14 (paloACL::checkPassword)" \
-    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-14' <<<"$BODY"
-check "spec: %post requires issabel-framework (menumerge, dbprocess)" \
-    grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
+check "spec: requires tlania-framework >= 5.0.0-14 (paloACL::checkPassword)" \
+    grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=[[:space:]]*5\.0\.0-14' <<<"$BODY"
+check "spec: %post requires tlania-framework (menumerge, dbprocess)" \
+    grep -Eq '^Requires\(post\):[[:space:]]*tlania-framework' <<<"$BODY"
 check "spec: %post requires systemd (systemctl)" grep -Eq '^Requires\(post\):[[:space:]]*systemd' <<<"$BODY"
-check "spec: requires issabel-agenda (phonesrv uses its libs)" grep -Eq '^Requires:[[:space:]]*issabel-agenda' <<<"$BODY"
+check "spec: requires tlania-agenda (phonesrv uses its libs)" grep -Eq '^Requires:[[:space:]]*tlania-agenda' <<<"$BODY"
 refute "spec: no unversioned python requires" grep -Eq "${REQ}python([[:space:]]|$)" <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" grep -Eq "${REQ}/(usr/)?s?bin/" <<<"$BODY"
 refute "spec: no rhel version conditionals" grep -Eq '^%if.*rhel' <<<"$BODY"
@@ -58,8 +58,8 @@ check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:spa
 check "spec: Release 17" grep -Eq '^Release:[[:space:]]*17$' "$SPEC"
 check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
 check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-check "spec: requires issabelPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
-    grep -Eq '^Requires:[[:space:]]*issabelPBX([[:space:]]|$)' <<<"$BODY"
+check "spec: requires tlaniaPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
+    grep -Eq '^Requires:[[:space:]]*tlaniaPBX([[:space:]]|$)' <<<"$BODY"
 check "spec: release with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-2$' "$SPEC"
 
 # --- spec: scriptlets (S2, S6) ---
@@ -72,10 +72,10 @@ refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$S
 refute "spec: no installer.php run as root" grep -q 'installer\.php' <<<"$SCRIPTS"
 refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq "[^%]%\{(VERSION|RELEASE|NAME)\}" <<<"$SCRIPTS"
 check "spec: escaped rpm query format" grep -Fq -e "--queryformat='%%{VERSION}-%%{RELEASE}'" <<<"$SCRIPTS"
-check "spec: %post runs issabel-menumerge on menu.xml" grep -Eq 'issabel-menumerge "\$pathModule/menu.xml"' <<<"$POST"
-check "spec: %post installs the database" grep -Eq 'issabel-dbprocess "install" "\$pathModule/setup/db"' <<<"$POST"
-check "spec: %post updates the database" grep -Eq 'issabel-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$POST"
-check "spec: %preun removes the endpoint_configurator menu" grep -Eq 'issabel-menuremove "endpoint_configurator"' <<<"$SCRIPTS"
+check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$POST"
+check "spec: %post installs the database" grep -Eq 'tlania-dbprocess "install" "\$pathModule/setup/db"' <<<"$POST"
+check "spec: %post updates the database" grep -Eq 'tlania-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$POST"
+check "spec: %preun removes the endpoint_configurator menu" grep -Eq 'tlania-menuremove "endpoint_configurator"' <<<"$SCRIPTS"
 check "spec: %post enables tftp.socket" grep -Eq 'systemctl enable --now tftp\.socket' <<<"$POST"
 check "spec: systemctl --now guarded by a running systemd" grep -Fq '[ -d /run/systemd/system ]' <<<"$POST"
 check "spec: SELinux fcontext tftpdir_rw_t for /tftpboot" \
@@ -84,23 +84,23 @@ check "spec: SELinux guarded by selinuxenabled" grep -q 'selinuxenabled' <<<"$PO
 check "spec: SELinux guarded by semanage presence" grep -q 'command -v semanage' <<<"$POST"
 check "spec: httpd reloaded with systemctl" grep -q 'systemctl try-reload-or-restart httpd' <<<"$POST"
 check "spec: installs the tftp.service drop-in in the unit dir" \
-    grep -Eq '%\{_unitdir\}/tftp\.service\.d/issabel-endpointconfig\.conf' <<<"$BODY"
+    grep -Eq '%\{_unitdir\}/tftp\.service\.d/tlania-endpointconfig\.conf' <<<"$BODY"
 
 # --- spec: %files (S2, S6) ---
 refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
-refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/issabel/module_installer/\*' <<<"$FILES"
+refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/tlania/module_installer/\*' <<<"$FILES"
 refute "%files: no /usr/bin/* glob" grep -Eq '^/usr/bin/\*' <<<"$FILES"
-refute "%files: no privileged/* glob" grep -Eq '^/usr/share/issabel/privileged/\*' <<<"$FILES"
+refute "%files: no privileged/* glob" grep -Eq '^/usr/share/tlania/privileged/\*' <<<"$FILES"
 check "%files: owns the endpoint_configurator module" grep -Eq '^/var/www/html/modules/endpoint_configurator$' <<<"$FILES"
 check "%files: owns its module_installer directory only" \
-    grep -Eq '^/usr/share/issabel/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
+    grep -Eq '^/usr/share/tlania/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
 check "%files: /tftpboot 0775 root:asterisk" grep -Eq '^%dir %attr\(0775, *root, *asterisk\) /tftpboot$' <<<"$FILES"
-check "%files: issabel-endpointconfig 0755" grep -Eq '^%attr\(0755, *root, *root\) /usr/bin/issabel-endpointconfig$' <<<"$FILES"
+check "%files: tlania-endpointconfig 0755" grep -Eq '^%attr\(0755, *root, *root\) /usr/bin/tlania-endpointconfig$' <<<"$FILES"
 check "%files: detect_endpoints 0755" \
-    grep -Eq '^%attr\(0755, *root, *root\) /usr/share/issabel/privileged/detect_endpoints$' <<<"$FILES"
-check "%files: tftp drop-in" grep -Eq '%\{_unitdir\}/tftp\.service\.d/issabel-endpointconfig\.conf$' <<<"$FILES"
+    grep -Eq '^%attr\(0755, *root, *root\) /usr/share/tlania/privileged/detect_endpoints$' <<<"$FILES"
+check "%files: tftp drop-in" grep -Eq '%\{_unitdir\}/tftp\.service\.d/tlania-endpointconfig\.conf$' <<<"$FILES"
 check "%files: httpd conf is config(noreplace)" \
-    grep -Eq '^%config\(noreplace\).*/etc/httpd/conf\.d/issabel-endpointconfig\.conf$' <<<"$FILES"
+    grep -Eq '^%config\(noreplace\).*/etc/httpd/conf\.d/tlania-endpointconfig\.conf$' <<<"$FILES"
 
 # --- setup/etc (S2, S5, S6) ---
 refute "setup: no xinetd tftp file" test -e "$REPO/setup/etc/xinetd.d/tftp"
@@ -127,7 +127,7 @@ check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === fal
 check "menu.xml: declares endpoint_configurator" grep -q 'menuid="endpoint_configurator"' "$REPO/menu.xml"
 
 # --- fuentes que instala el spec (otras tareas; D4, D9) ---
-refute "classes: Digium vendor no longer writes chan_sip/DPMA config" grep -Eq 'module reload|open\(|_writeContent|amipool\.get' "$CLASSES/class/issabel/vendor/Digium.py"
+refute "classes: Digium vendor no longer writes chan_sip/DPMA config" grep -Eq 'module reload|open\(|_writeContent|amipool\.get' "$CLASSES/class/tlania/vendor/Digium.py"
 refute "python: no unversioned python shebangs" \
     grep -rlE '^#!(/usr/bin/python|/usr/bin/env python)[[:space:]]*$' "$REPO/setup/usr"
 
@@ -137,13 +137,13 @@ check "spec: data files and Python modules installed 0644" \
 check "spec: %post creates pjsip_notify.conf for res_pjsip_notify" grep -q 'pjsip_notify.conf' "$SPEC"
 if [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ]; then
     execs=$(git -C "$REPO" ls-files -s | awk '$1=="100755"{print $4}' \
-        | grep -vxE 'setup/usr/bin/issabel-endpointconfig|setup/usr/share/issabel/privileged/detect_endpoints')
+        | grep -vxE 'setup/usr/bin/tlania-endpointconfig|setup/usr/share/tlania/privileged/detect_endpoints')
     check "git: no executable data files (only the two scripts)" test -z "$execs"
 fi
 # python-daemon usa por defecto umask 0: las configuraciones generadas serían escribibles por todos
-check "engine daemonizes with umask 022" grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/bin/issabel-endpointconfig"
+check "engine daemonizes with umask 022" grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/bin/tlania-endpointconfig"
 check "detect_endpoints daemonizes with umask 022" \
-    grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/share/issabel/privileged/detect_endpoints"
+    grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/share/tlania/privileged/detect_endpoints"
 
 # GXP1610 real (2026-11-19): el escaneo descartó la MAC C0:74:AD (solo se conocía el
 # prefijo antiguo 00:0B:82) y el modelo GXP1610 no existía.
@@ -164,7 +164,7 @@ if command -v sqlite3 >/dev/null; then
         test "$gx" = "2 GXP1610,GXP1615,GXP1620,GXP1628,GXP1630 4"
 fi
 check "classes: GXP1610 gets the GXP16xx variables" \
-    grep -q "'GXP1610', 'GXP1615', 'GXP1620', 'GXP1625'" "$CLASSES/class/issabel/vendor/Grandstream.py"
+    grep -q "'GXP1610', 'GXP1615', 'GXP1620', 'GXP1625'" "$CLASSES/class/tlania/vendor/Grandstream.py"
 
 # %pre guarda la versión anterior sin salto de línea (rpm --queryformat);
 # "read -r preversion < file || preversion=''" la perdía y cada actualización de base de

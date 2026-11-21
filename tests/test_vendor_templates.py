@@ -19,7 +19,7 @@ from test_vendor_modules import (install_stubs, make_endpoint, make_account,  # 
 
 install_stubs()
 import tempita  # noqa: E402
-import issabel.BaseEndpoint  # noqa: E402
+import tlania.BaseEndpoint  # noqa: E402
 
 REAL_TEMPITA = hasattr(tempita, 'sub')
 
@@ -37,7 +37,7 @@ class TemplateRenderTest(unittest.TestCase):
         for name, value in (('TFTP_DIR', self.tftp),
                             ('ENDPOINT_DIR', os.path.dirname(TPL_DIR)),
                             ('ENDPOINT_CUSTOM_DIR', os.path.join(self.tftp, 'no-custom-dir'))):
-            patcher = mock.patch.object(issabel.BaseEndpoint, name, value)
+            patcher = mock.patch.object(tlania.BaseEndpoint, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
 
