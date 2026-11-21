@@ -285,7 +285,7 @@ section('rss feeds pushed to phones (Tlania T3.5)', function () {
     $p = new RssListProbe(new paloDB(), 'http://pbx/x');
     $feeds = $p->feeds();
     $urls = implode(' ', array_map(function ($f) { return $f[1]; }, $feeds));
-    check('no Tlania news/events feed offered to phones', stripos($urls, 'tlania') === FALSE
+    check('no upstream news/events feed offered to phones', !preg_match('/issabel\.(org|com|guru)/i', $urls)
         && !isset($feeds['elastixnews']) && !isset($feeds['elastixtraining']), json_encode($feeds));
     check('the other feed is still offered unchanged', isset($feeds['wsjonline'])
         && $feeds['wsjonline'] === array("What's News - US", 'http://online.wsj.com/xml/rss/0,,3_7011,00.xml'), json_encode($feeds));
