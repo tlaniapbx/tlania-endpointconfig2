@@ -227,7 +227,7 @@ fi
   vendored copy; THIRD_PARTY.md has no license left "not stated" (T6.11).
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-18
-- Renamed from issabel-endpointconfig2; part of Tlania 1.0.
+- Renamed from issabel-endpointconfig2; part of Tlania 0.1.0 alpha.
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-17
 - Phone services (RSS feeds menu of Polycom, Aastra and Cisco phones) no longer
