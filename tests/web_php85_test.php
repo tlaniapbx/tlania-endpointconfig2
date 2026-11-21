@@ -277,4 +277,18 @@ section('rss without simplepie', function () {
     check('feed reader returns FALSE with a notice', $r === FALSE && strpos((string)$msg, 'SimplePie') !== FALSE, (string)$msg);
 });
 
+section('rss feeds pushed to phones (Tlania T3.5)', function () {
+    eval('class RssListProbe extends BaseVendorResource {
+        function handle($id, $p) {}
+        function feeds() { return $this->listarCanalesRSS(); }
+    }');
+    $p = new RssListProbe(new paloDB(), 'http://pbx/x');
+    $feeds = $p->feeds();
+    $urls = implode(' ', array_map(function ($f) { return $f[1]; }, $feeds));
+    check('no Issabel news/events feed offered to phones', stripos($urls, 'issabel') === FALSE
+        && !isset($feeds['elastixnews']) && !isset($feeds['elastixtraining']), json_encode($feeds));
+    check('the other feed is still offered unchanged', isset($feeds['wsjonline'])
+        && $feeds['wsjonline'] === array("What's News - US", 'http://online.wsj.com/xml/rss/0,,3_7011,00.xml'), json_encode($feeds));
+});
+
 exit($failures == 0 ? 0 : 1);

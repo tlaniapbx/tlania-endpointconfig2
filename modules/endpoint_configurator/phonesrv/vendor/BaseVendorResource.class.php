@@ -208,18 +208,9 @@ class BaseVendorResource
      */
     protected function listarCanalesRSS()
     {
-        $lang = get_language();
-        
         // TODO: leer esta lista de una base de datos
+        // Tlania T3.5: sin los canales de noticias y eventos de Issabel
         $rssfeeds = array(
-            'elastixnews'       =>  array(
-                'Issabel News',
-                ($lang == 'es') ? 'http://www.issabel.org/newses' : 'http://www.issabel.org/newsen'
-            ),
-            'elastixtraining'   =>  array(
-                'Issabel Training',
-                ($lang == 'es') ? 'http://www.issabel.com/eventses' : 'http://www.issabel.com/eventsen'
-            ),
             'wsjonline'         =>  array(
                 "What's News - US",
                 'http://online.wsj.com/xml/rss/0,,3_7011,00.xml'
