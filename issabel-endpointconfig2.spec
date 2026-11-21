@@ -4,7 +4,7 @@ Summary: Issabel Endpoint Configurator Module
 Name: issabel-endpointconfig2
 Version: 5.0.0
 Release: 17
-License: GPL
+License: GPL-2.0-only
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 BuildArch: noarch
@@ -223,6 +223,7 @@ fi
 - Phone services (RSS feeds menu of Polycom, Aastra and Cisco phones) no longer
   offer the Issabel News and Issabel Training feeds (www.issabel.org,
   www.issabel.com). Provisioning files are unchanged.
+- License tag in SPDX form (GPL-2.0-only), matching the license texts and source headers (license text file added).
 
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-16
 - Event streams release the PHP session lock while waiting for events (the
