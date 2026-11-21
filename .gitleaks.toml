@@ -1,0 +1,34 @@
+# gitleaks configuration shared by every Tlania repository (same file in all of them).
+# Each allowlisted path is a reviewed false positive or test fixture (T1.1 triage, 2026-11-21);
+# no real secret is allowlisted. Add new entries only with a reason.
+title = "Tlania gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed fixtures, documentation examples and minified third-party code"
+paths = [
+  # Ember 1.5.1 minified: '_dependentKeys' matches generic-api-key
+  '''(^|/)ember-1\.5\.1\.min\.js$''',
+  # pbxapi README: example requests with expired sample tokens
+  '''framework/html/pbxapi/README\.md$''',
+  # Elastix 1.6 -> 2.x migration tool, removed upstream: sample password
+  '''additionals/tools/elx-migrate-1\.6to2\.x/run-migrate$''',
+  # Phone provisioning templates with empty password placeholders
+  '''setup/usr/share/elastix/endpoint-classes/tpl/''',
+  # Vendored oauth-php library and its tests (superfecta)
+  '''superfecta/includes/oauth-php/''',
+  # Upstream ARI default (file deleted in issabelPBX 647ac43d)
+  '''fw_ari/htdocs_ari/includes/main\.conf\.php$''',
+  # Test fixtures
+  '''(^|/)tests/upgrade/seed\.php$''',
+  '''(^|/)framework/tests/sip2pjsip_test\.php$''',
+  '''(^|/)tests/helpers_privileged_test\.php$''',
+  '''(^|/)tests/mod_csrf_test\.php$''',
+  '''(^|/)tests/update_test\.sh$''',
+  '''(^|/)docker/tests/gui_functional_b\.sh$''',
+]
+# Upstream default JWT key of pbxapi (public in IssabelFoundation/framework since 38ab9fb5;
+# replaced by pbxapijwtsecret from /etc/issabel.conf in b97dbaf)
+commits = ["38ab9fb595798c6c80b3547839e67b04cf68c786"]

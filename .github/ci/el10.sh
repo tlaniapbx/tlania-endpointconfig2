@@ -1,5 +1,5 @@
 #!/bin/bash
-# CI de EL10 para los forks de la modernización de Tlania (el mismo archivo en cada repo).
+# EL10 CI for the Tlania component repositories (the same file in every repository).
 #
 # En un contenedor AlmaLinux 10: arma el RPM del .spec del repo igual que el
 # laboratorio AlmaLinux 10 (Source0 = <nombre>-<versión>.tar.gz del árbol) y
@@ -12,11 +12,13 @@
 #   .github/ci/asroot pruebas que corren como root ("<ruta>  # motivo"): revisan
 #                     comportamiento solo de root (el runner no deja usar
 #                     unshare -r a un usuario común)
-# Entorno: PHP_STREAM  remi-8.5 (por defecto, producción), remi-8.4 o appstream
-#                      (el PHP propio de AlmaLinux, el más viejo que soporta el código)
+# Entorno: PHP_STREAM  appstream-8.4 (por defecto: paquetes php8.4-* de AppStream, los de la ISO),
+#                      remi-8.5 (sistemas actualizados), remi-8.4 o appstream (php 8.3 de AlmaLinux,
+#                      el más viejo que soporta el código)
 # Salida: ci-out/ (RPM, log de compilación y salida de las pruebas que fallan).
 set -uo pipefail
-PHP_STREAM=${PHP_STREAM:-remi-8.5}
+PHP_STREAM=${PHP_STREAM:-appstream-8.4}
+php=php
 top=$(pwd)
 out=$top/ci-out
 mkdir -p "$out"
@@ -34,12 +36,13 @@ dnf config-manager --set-enabled crb || die "crb"
 dnf -y -q install https://rpms.remirepo.net/enterprise/remi-release-10.rpm || die "remi-release"
 case $PHP_STREAM in
     appstream) ;;
+    appstream-8.4) php=php8.4 ;;  # AlmaLinux 10.3+: php8.4-* provide php-*
     remi-*) dnf -y -q module enable "php:$PHP_STREAM" || die "remi $PHP_STREAM" ;;
     *) die "unknown PHP_STREAM $PHP_STREAM" ;;
 esac
 dnf -y -q install rpm-build rpmdevtools tar gzip findutils which diffutils file sudo \
-    php-cli php-common php-xml php-mbstring php-pdo php-process php-intl php-gd php-mysqlnd \
-    php-sodium php-soap sqlite python3 perl-interpreter util-linux || die "base packages"
+    $php-cli $php-common $php-xml $php-mbstring $php-pdo $php-process $php-intl $php-gd $php-mysqlnd \
+    $php-sodium $php-soap sqlite python3 perl-interpreter util-linux || die "base packages"
 deps=$(nocomment .github/ci/deps | xargs)
 [ -z "$deps" ] || dnf -y -q install $deps || die "deps: $deps"
 dnf -y -q builddep "$spec" || die "builddep $spec"

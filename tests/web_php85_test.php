@@ -35,7 +35,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
 
 $repo = getenv('EPC_REPO') ? rtrim(getenv('EPC_REPO'), '/') : dirname(__DIR__);
 $module = "$repo/modules/endpoint_configurator";
-$framework = dirname(dirname(__DIR__)).'/framework/framework/html';
+$framework = dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 $scratch = rtrim(sys_get_temp_dir(), '/').'/epc-php85-'.bin2hex(random_bytes(6));
 mkdir($scratch, 0700);
 register_shutdown_function(function () use ($scratch) { exec('rm -rf '.escapeshellarg($scratch)); });

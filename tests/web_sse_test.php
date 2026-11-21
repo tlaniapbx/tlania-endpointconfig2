@@ -47,7 +47,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
 
 $repo = getenv('EPC_REPO') ? rtrim(getenv('EPC_REPO'), '/') : dirname(__DIR__);
 $module = "$repo/modules/endpoint_configurator";
-$framework = dirname(dirname(__DIR__)).'/framework/framework/html';
+$framework = dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 $scratch = rtrim(sys_get_temp_dir(), '/');
 
 $failures = 0;
