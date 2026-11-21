@@ -1,0 +1,16 @@
+Tlania - tlania-endpointconfig2
+Copyright (C) 2026 Evert Daniel Romero Garrido (modernization and Tlania distribution)
+
+This component is part of Tlania, which is derived from Issabel,
+Copyright (C) Issabel Foundation and contributors.
+Issabel is derived from Elastix, Copyright (C) PaloSanto Solutions S.A.
+
+Tlania is distributed with packages of AlmaLinux OS 10. Tlania is not AlmaLinux OS
+and is not endorsed by the AlmaLinux OS Foundation.
+
+License: GPL-2.0-only
+The source headers declare GPL Version 2 (GPL-2.0-only).
+Nothing was relicensed: every file keeps its original license and copyright header.
+License text: LICENSE.
+Third-party components bundled in this repository and their licenses:
+THIRD_PARTY.md.
