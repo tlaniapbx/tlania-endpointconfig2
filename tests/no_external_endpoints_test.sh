@@ -17,7 +17,6 @@ root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$root" || { echo "FAIL: cannot enter $root"; exit 2; }
 self=tests/no_external_endpoints_test.sh
 pat='issabel\.(org|com|guru)|ipwhois\.app|patreon\.com'
-awkpat=${pat//\\./[.]}   # awk regex: [.] instead of \.
 
 list_files() {
     if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -30,6 +29,8 @@ list_files() {
 allowed_path() {
     case "$1" in
         "$self"|build/*|ci-out/*) return 0 ;;
+        # data of the no-issabel source gate: it lists the kept upstream hosts on purpose
+        tests/no_issabel_test.sh|tests/no_issabel/*) return 0 ;;
         *.min.js|*/node_modules/*|node_modules/*|package-lock.json|*/package-lock.json) return 0 ;;
         */libs/smarty/*|*tcpdf*|*/pear/*|*jquery*|*oauth-php*|*geoip-api-c*|*/pbxapi/lib/*) return 0 ;;
     esac
@@ -42,8 +43,9 @@ allowed_path() {
 # Prints the offending lines of one file. The header is the leading run of blank lines,
 # PHP/XML/shebang openers and comments (line comments and /* */, <!-- -->, {* *} blocks).
 offending_lines() {
-    LC_ALL=C awk -v f="$1" -v pat="$awkpat" '
-    BEGIN { header = 1; block = ""; changelog = 0; spec = (f ~ /\.spec$/) }
+    # pat goes through the environment: awk -v would process its backslashes
+    PAT=$pat LC_ALL=C awk -v f="$1" '
+    BEGIN { pat = ENVIRON["PAT"]; header = 1; block = ""; changelog = 0; spec = (f ~ /\.spec$/) }
     {
         line = $0; if (NR == 1) sub(/^\357\273\277/, "", line)   # UTF-8 BOM
         low = tolower(line); comment = 0

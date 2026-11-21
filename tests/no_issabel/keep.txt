@@ -1,0 +1,92 @@
+# Allowlist of tlania-rename and of the no_issabel gates (T5.3, S9).
+# What matches here keeps the word Issabel: the renamer leaves it alone and the gates accept it.
+# Grammar, one entry per line:  <kind> <pattern> [in=<glob>] [key=value]  # <reason>
+#   The ` # reason` part is mandatory. Patterns contain no blanks (use \s or \x20; '#' is \x23).
+#   file <glob>          whole tracked file kept: name and content
+#   name <glob>          file name kept, content still renamed
+#   line <regex>         every line matching the regex is kept       (in=<glob> limits the files)
+#   span <regex>         only the matched text is kept, the rest of the line is renamed (in= too)
+#   rule <builtin> ...   structural rules implemented by the tool:
+#        header <regex>  lines of the leading comment block that match <regex> (license/credits)
+#        changelog [before=YYYY-MM-DD]  the %changelog section of *.spec (entries older than `before`)
+#        spec-deps <regex>  spec lines matching <regex> (Obsoletes/Provides/Conflicts of old packages)
+#        binary          files with a NUL byte in the first 8 KiB, and *.mo: content never edited
+# Globs: `**` any path (also empty), `*` and `?` stay inside one path component, `{a,b}` alternatives.
+# Regexes are Python `re` on bytes; use (?i:...) for case-insensitive parts.
+# The gate copy gate/keep.txt is generated: `tlania-rename --export-gate rename/gate`.
+
+# --- structural rules ---
+rule header (?i:copyright|\(c\)|©|license|licen[cs]ia|foundation|palosanto|version\s+\d|www\.issabel|issabel\s+\d|^\W*codificaci|author\b|autor\b|\$Id|gpl|\+-{5,}|\|\s|free\s+software|part\s+of|hope\s+that\s+it|warranty|redistribut|gnu)  # S9: license/copyright/author lines of the first comment block (it ends at the first blank line after a comment)
+rule changelog  # S9: %changelog is history; every entry before the rename stays, and the entries that describe the rename need the old name
+rule spec-deps ^\s*(?:Obsoletes|Provides|Conflicts)\s*:.*(?i:\b(?:issabel|elastix)[\w.+-]*)  # S9/D5: upgrade path from the issabel-*/elastix-* packages
+rule binary  # binary content (logos, sounds, .mo, .pyc) is never edited; .mo files are regenerated from .po
+
+# --- license texts, credits ---
+file **/{LICENSE*,LICENCE*,COPYING*,NOTICE*,THIRD_PARTY*}  # S9: license texts and notices are kept verbatim (also libs/js/jquery/licenses/LICENSE-blockUI.txt)
+span (?i:basad[ao]s?\s+en|based\s+on)\s+(?:\[Issabel\]\([^)\s]*(?:\s+"[^"]*")?\)|<a\b[^>]*>\s*Issabel\s*</a>|Issabel)  # S9: credits sentence "basada en Issabel" / "based on Issabel" (README, About page, spec %description), also as a Markdown link [Issabel](url "title") or an HTML anchor <a href=...>Issabel</a> (login/index/_aboutus.tpl)
+span (?<!Vendor:\x20)(?<!<publisher>)Issabel\x20Foundation  # S9: organization name in copyright and credit lines; NOT the spec Vendor: field nor module.xml <publisher> (parent decision: we distribute/publish, they become Tlania via map.tsv)
+span [\w./:@-]*IssabelFoundation[\w./-]*  # S9: organization handle and the upstream remotes github.com/IssabelFoundation/<repo>
+
+# --- hosts and URLs: never turned into non-existent tlania.* hosts ---
+span (?i:(?:https?://|ftp://|//)?(?:[\w-]+\.)*issabel\.(?:org|com|guru)\b(?:[:/][^\s'"<>)\]\\]*)?)  # hosts issabel.org, issabel.com, issabel.guru (any subdomain) and the URL path after them
+span (?i:[\w.+-]+@(?:[\w-]+\.)*issabel\.(?:org|com|guru)\b)  # mail addresses at those hosts
+span (?i:issabel)(?=['"]\s*\.\s*['"]\.(?:org|com|guru)\b)  # the same hosts split into concatenated literals: 'www.'.'issabel'.'.org' (libissabelpbx.install.php), 'cloud.issabel'.'.org' (module_repo_offline_test.php, dashboard_test.php)
+span (?i:issabel)\\\.\((?:org|com|guru)  # the same hosts written as a regex (tests/no_external_endpoints_test.sh pat=, dashboard News applet host check): they look for the old hosts
+
+# --- values that would break working installs ---
+span issabel789  # the literal default AMI secret: changing the value breaks working installs; replacing it by a generated secret is a separate task
+
+# --- history: names of the old product and of things on old systems ---
+span Issabel\x20(?:[345](?![.\d])|2\.4\b)  # old product releases Issabel 3/4/5 and 2.4 (help "multi-tenant setups such as Issabel 3", button "Migrate from Issabel 4", docs "the name Issabel 5 used"); Tlania has no release 3-5. "Issabel 4.0" (iCal PRODID) and the Elastix-era "Issabel 0.9/1.0" lang comments are renamed
+span Issabel\x20EL[5-8]\b  # the old Issabel EL8 packages/repositories (README/tests history: "the Issabel EL8 one fails the GPG check")
+span Issabel\.repo  # name of the old Issabel EL8 yum repo file (framework README.md:226, spec %changelog, docs)
+span issabel-cinco[\w-]* in=**/*.md  # old Issabel EL8 repo ids in docs history (README, docs/modernization). In code they are renamed: repoconfig manages ids by the ^issabel/^tlania prefix and betachannel's BETA_REPO plus tests/time_maint_test.php must change with it
+span Issabel5\.repo  # file name of the Issabel EL8 yum repository found on old systems (docs history, betachannel comment, tests/time_maint_test.php simulates it on an upgraded system)
+span iSsAbEl\.2o17  # old hard-coded MariaDB root password of Issabel (history): commented-out lines in issabel-firstboot.spec:129,148 (dead code, Phase 6 may delete them) and tests/backup_hw_test.php:401, which asserts the literal is gone from backupengine
+line s/freepbx_(?:settings|log)/issabelpbx_ in=setup/usr/sbin/{issabel,tlania}_migration.sh  # S9 reads old systems: lines 129-130 convert the table names of an old FreePBX/Issabel dump to the Issabel names the rest of the script expects (Phase 7 adds issabelpbx_* -> tlaniapbx_*)
+line LOCK\x20TABLES.*TABLES\x20`issabelpbx_ in=setup/usr/sbin/{issabel,tlania}_migration.sh  # S9 reads old systems: line 369 filters the tables of the old dump by their Issabel names
+span id="issabelpbx"\x20ver="2\.11 in=setup/usr/sbin/{issabel,tlania}_migration.sh  # S9 reads old systems: check_versions() (lines 264, 274) recognises the versions.xml of an Issabel/Elastix backup by its old program id
+
+# --- vendored third-party files patched by Issabel (T1.3) ---
+# Their only hits are "Issabel: ..." / "Issabel patch" attribution comments (and one private identifier
+# _issabelPlace in bootstrap-datetimepicker.min.js). They stay byte-identical so the sha256 recorded in the
+# VERSION files and tests/js_libs_test.php stays valid. Issabel-authored notes next to them (VERSION,
+# tcpdf/README.issabel) and Issabel code under js/ (hardware_detector jquery2.javascript.js, whose CSS classes
+# are shared with the framework) are renamed. Patched vendored files without hits need no entry.
+file framework/html/themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap.js  # vendored Bootstrap 3 with an Issabel patch (sha256 in themes/*/js/VERSION)
+file framework/html/libs/js/jquery/jquery-upl-colorpicker.js  # vendored colorpicker, Issabel change comment (sha256 in libs/js/jquery/VERSION)
+file framework/amp_conf/htdocs/admin/libraries/pear/PEAR.php  # vendored PEAR 1.10.18, Issabel modernization comment
+file modules/calendar/themes/default/js/bootstrap-datetimepicker.min.js  # vendored, Issabel patch comment + private _issabelPlace
+file {control_panel,modules/endpoint_configurator}/themes/default/js/ember-1.5.1.min.js  # vendored Ember 1.5.1, Issabel patch comment
+file modules/endpoint_configurator/themes/default/js/jquery.liteuploader.js  # vendored, Issabel patch comment
+file modules/meet/themes/default/js/jquery-te-1.4.0.min.js  # vendored jQuery TE, Issabel patch comment
+file modules/{monitoring,cdrreport}/themes/default/js/3_datatables.min.js  # vendored DataTables, Issabel patch comment
+file modules/sec_rules/themes/default/js/{chosen.jquery.js,dataTables.1.min.js,dataTables.buttons.min.js,toastr.min.js}  # vendored, Issabel patch comments
+file modules/backup_restore/themes/default/js/jquery-filestyle.min.js  # vendored, Issabel patch comment
+file modules/dashboard/themes/default/js/2_jquery.flot.js  # vendored Flot, Issabel patch comment
+span (?i:an\x20)?Issabel\x20patch in=**/VERSION  # VERSION notes attribute the patches above to Issabel (history, matches the kept comments)
+
+line (?:Obsoletes|Provides|Conflicts):[^\x23]{0,40}?(?i:issabel|elastix)[\w.+-]* in=**/tests/**  # tests that assert the kept spec Obsoletes/Provides/Conflicts lines (tlania-geoip tests/packaging_test.sh:32) must keep the same old package names
+
+# --- legacy trees ---
+file build/{2.5,4.0,6.0}/**  # S9: legacy build/ spec trees are not edited (build/5.0 is live: tlaniaPBX's spec installs build/5.0/files/issabelpbx.logrotate, so it is renamed)
+file */build/{2.5,4.0,6.0}/**  # S9: legacy build/ spec trees inside a module directory
+
+# --- the gate itself ---
+file tests/no_issabel_test.sh  # T5.5 source gate: it must name the word it forbids
+file tests/no_issabel/**  # T5.5 gate data (copy of this file and the checker)
+# --- added after the Phase 6 writers (2026-11-21), each from a writer report ---
+span (?i:(?:https?://)?issabel\.video\b(?:/[^\s'"<>)]*)?)  # third-party MiroTalk host of Meet (tlania-extras); tlania.video does not exist (W6)
+span (?i:issabel)\[\.\]\((?:org|com|guru)  # the endpoint gate writes the old hosts as a [.] regex too (W4)
+span (?i:issabel)\\\.(?:org|com|guru|video)  # old hosts written as escaped regex in scripts and tests (packetbl %post rbl\.issabel\.guru) (W4)
+span rbl\.issabel%s  # packetbl test fixtures build the old RBL host with printf (W4)
+span (?:Issabel\x20RBL|RBL\x20de\x20Issabel) in={tlania-packetbl.spec,tests/check_spec.sh}  # S9: the %post switches the old Issabel RBL off on upgraded systems (W4)
+span \.issabel-orig in={setup/usr/lib/tlania-email/tlania-email-config,tests/e1_config_test.sh}  # S9: backups made by issabel-email_admin on installed systems (W5)
+span \x23issabel-disabled: in=tests/e1_config_test.sh  # S9: cyrus.conf marker of the old package (W5)
+line Issabel\x20webmail:\x20written\x20by\x20issabel-webmail-config in={setup/usr/lib/tlania-email/tlania-webmail-config,tests/e1_webmail_config_test.sh}  # S9: old Roundcube config marker (W5)
+line (?:auto-generated\x20by\x20IssabelPBX|'issabelpbx',|old\x20IssabelPBX\x20banner) in={modules/file_editor/libs/paloSantoFileEditor.class.php,tests/modules_test.php}  # S9 (L11): file_editor recognises the Asterisk config banner written before the upgrade (W2)
+line ^El\x20panel\x20original\x20lo\x20mantiene\x20la\x20comunidad\x20de\x20Issabel\x20.*https://t\.me/IssabelPBXip\)\.$ in=README.md  # S9 credits: Issabel community and its real Telegram group (tlania-control-panel, W2)
+span issabelbackup(?=[-)]) in={README.md,modules/backup_restore/libs/backupFiles.lib.php,tests/live_fixes_test.php}  # L11/S9: restore accepts the Issabel 5 backup names (W3)
+span issabel-known-phones in={setup/usr/share/tlania/privileged/dhcpconfig,tests/network_dhcp_test.php}  # S9: reader of the ISC dhcpd.conf written by Issabel on EL8 (W3)
+span issabel456 in=tests/backupengine_fixes_test.php  # the test asserts the old default admin password is gone (W3)
+span no[_-]issabel  # the name of the T5.5 source gate (tests/no_issabel_test.sh, tests/no_issabel/) wherever other files refer to it
