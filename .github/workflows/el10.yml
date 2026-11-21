@@ -20,6 +20,10 @@ on:
         description: 'PHP: appstream-8.4 (php8.4-* packages, ISO default), remi-8.5, remi-8.4 or appstream (PHP 8.3)'
         default: appstream-8.4
 
+# the jobs only read the repository (the sibling clones use their own deploy keys)
+permissions:
+  contents: read
+
 concurrency:
   group: el10-${{ github.ref }}
   cancel-in-progress: true
@@ -45,7 +49,7 @@ jobs:
       # without git in the image, checkout downloads a tarball without .git and the tests
       # that list files with git ls-files find nothing
       - run: dnf -y -q install git openssh-clients
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: ${{ github.event.repository.name }}
       - name: Sibling repositories (same branch, else main)
@@ -81,14 +85,14 @@ jobs:
           rpmlint ci-out/*.rpm > ci-out/rpmlint.txt 2>&1 || true
           grep -E 'invalid-license' ci-out/rpmlint.txt && { echo "::error::invalid license tag"; exit 1; } || true
           tail -3 ci-out/rpmlint.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: success() && matrix.php == 'appstream-8.4'
         with:
           name: rpms-${{ github.event.repository.name }}-${{ github.sha }}
           path: ${{ github.event.repository.name }}/ci-out/*.rpm
           retention-days: 14
       # on failure: only the build log and the output of the failing tests (artifact space is small)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
           name: el10-${{ matrix.php }}-logs
@@ -102,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: gitleaks (whole history, reviewed allowlist in .gitleaks.toml)
