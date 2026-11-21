@@ -3,13 +3,16 @@
 Summary: Tlania Endpoint Configurator Module
 Name: tlania-endpointconfig2
 Version: 5.0.0
-Release: 17
+Release: 18
 License: GPL-2.0-only
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
 BuildArch: noarch
 BuildRequires: systemd-rpm-macros
 BuildRequires: unzip
+# renombrado desde el paquete anterior (Tlania 1.0, D5): lo actualiza y lo reemplaza
+Obsoletes: issabel-endpointconfig2 < 5.0.0-18
+Provides: issabel-endpointconfig2 = %{version}-%{release}
 
 # %%pre: rpm -q; %%post: tlania-menumerge, tlania-dbprocess, systemctl
 Requires(pre): coreutils
@@ -219,6 +222,9 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-18
+- Renamed from issabel-endpointconfig2; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-17
 - Phone services (RSS feeds menu of Polycom, Aastra and Cisco phones) no longer
   offer the Issabel News and Issabel Training feeds (www.issabel.org,

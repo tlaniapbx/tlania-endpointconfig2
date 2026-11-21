@@ -55,7 +55,13 @@ refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
 refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
 refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
 check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 17" grep -Eq '^Release:[[:space:]]*17$' "$SPEC"
+check "spec: Release 18" grep -Eq '^Release:[[:space:]]*18$' "$SPEC"
+check "spec: changelog entry 5.0.0-18 (rename)" grep -Eq '^\* .* - 5\.0\.0-18$' "$SPEC"
+# D5: upgrade from the package before the rename
+check "spec: Obsoletes: issabel-endpointconfig2 < 5.0.0-18" \
+    grep -Eq '^Obsoletes:[[:space:]]*issabel-endpointconfig2[[:space:]]*<[[:space:]]*5\.0\.0-18$' <<<"$BODY"
+check "spec: Provides: issabel-endpointconfig2 = %{version}-%{release}" \
+    grep -Fxq 'Provides: issabel-endpointconfig2 = %{version}-%{release}' <<<"$BODY"
 check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
 check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
 check "spec: requires tlaniaPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
