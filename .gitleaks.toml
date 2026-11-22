@@ -32,3 +32,5 @@ paths = [
 # Upstream default JWT key of pbxapi (public in IssabelFoundation/framework since 38ab9fb5;
 # replaced by pbxapijwtsecret from /etc/tlania.conf in b97dbaf)
 commits = ["38ab9fb595798c6c80b3547839e67b04cf68c786"]
+# tlania-import item name list ('geoip-key', 'fail2ban-ignoreip', ...): an identifier, not a key
+regexes = ['''^fail2ban-ignoreip$''']
