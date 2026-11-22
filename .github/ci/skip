@@ -1,1 +1,1 @@
-tests/deb_lifecycle_test.sh  # needs tlaniapbx, tlania-agenda, tlania-asterisk and systemd as PID 1; run in a tlania/base:deb13-clean container
+tests/deb_lifecycle_test.sh  # needs tlaniapbx, tlania-agenda, tlania-asterisk installed (neither tlania-agenda nor tlania-asterisk is cloned by the deb13 workflow), MariaDB running and systemd as PID 1; run in a tlania/base:deb13-clean container

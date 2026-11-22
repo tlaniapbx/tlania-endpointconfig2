@@ -1,1 +1,1 @@
-tlania-endpointconfig2  # Depends: tlaniapbx, tlania-agenda (repositories the workflow does not clone; parent gap)
+tlania-endpointconfig2  # Depends: tlania-agenda (repository the deb13 workflow does not clone) and tlaniapbx; tlaniapbx Depends on tlania-asterisk and tlania-asterisk-odbc, which the deb13 workflow does not clone (parent gap: the tlaniaPBX, tlania-pbx and tlania-reports siblings it now clones cannot be installed without them)
