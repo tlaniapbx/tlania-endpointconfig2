@@ -91,7 +91,8 @@ class Endpoint(BaseEndpoint):
     def updateGlobalConfig(serveriplist, amipool, endpoints):
         '''Configuration for Snom endpoints (global):
         
-        SIP global definition goes in /tftpboot/snom{300|320|360}.htm
+        SIP global definition goes in snom{300|320|360}.htm of the platform TFTP
+        directory (dir.tftp_root)
         '''
         vars = {'server_ip' : Endpoint._global_serverip}
         

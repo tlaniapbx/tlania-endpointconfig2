@@ -49,9 +49,10 @@ class Endpoint(BaseEndpoint):
     def updateGlobalConfig(serveriplist, amipool, endpoints):
         '''Configuration for Polycom endpoints (global):
         
-        Server definition goes in /tftpboot/server.cfg
-        Sip global definition goes in /tftpboot/sip.cfg
-        Requires directories /tftpboot/polycom/{logs,overrides,contacts}
+        Paths are relative to the platform TFTP directory (dir.tftp_root).
+        Server definition goes in server.cfg
+        Sip global definition goes in sip.cfg
+        Requires directories polycom/{logs,overrides,contacts}
         '''
         for sDir in ('/polycom/logs', '/polycom/overrides', '/polycom/contacts'):
             try:

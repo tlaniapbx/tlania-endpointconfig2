@@ -27,9 +27,10 @@ bibliotecas usa `phonesrv`).
 
 - **Empaquetado:** solo dependencias disponibles en AlmaLinux 10 y EPEL 10 (`nmap`,
   `tftp-server`, `python3-daemon`, `python3-mysqlclient`, `python3-paramiko`,
-  `python3-tempita`); `php-simplepie` es opcional. Sin xinetd: el TFTP usa `tftp.socket` de
-  systemd con un drop-in que sirve `/tftpboot` (0775 root:asterisk). Contexto SELinux
-  `tftpdir_rw_t` cuando SELinux está activo. Sin datos de Digium DPMA.
+  `python3-tempita`); `php-simplepie` es opcional. Sin xinetd: el TFTP usa `tftpd-hpa`,
+  configurado por `/etc/default/tftpd-hpa`, que sirve el directorio TFTP de la plataforma
+  (`/srv/tftp` en Debian, 0775 root:asterisk). El archivo de Apache va en
+  `/etc/apache2/conf-available/` y se habilita con `a2enconf`. Sin datos de Digium DPMA.
 - **Python 3:** el motor `tlania-endpointconfig` y el detector `detect_endpoints` corren en
   Python 3.12. `eventlet` (no existe en EL10) se reemplazó por hilos de la biblioteca estándar
   y `py-Asterisk` por un cliente AMI propio (`ami.py`). Las clases por fabricante ya no usan

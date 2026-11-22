@@ -126,8 +126,8 @@ class Endpoint(BaseEndpoint):
         For model AT320, it is necessary to connect to the phone via telnet, and
         issue a series of commands to set the registration address.
 
-        For models AT530 and later, a file should be created in the /tftpboot
-        directory, named atcXXXXXXXXXXXX.cfg where XXXXXXXXXXXX is the lowercase
+        For models AT530 and later, a file should be created in the platform TFTP
+        directory (dir.tftp_root), named atcXXXXXXXXXXXX.cfg where XXXXXXXXXXXX is the lowercase
         MAC address of the phone Ethernet interface. This file contains the phone
         connection parameters. There is a version string at the beginning of the
         file, which must be set to a value greater than the version string stored

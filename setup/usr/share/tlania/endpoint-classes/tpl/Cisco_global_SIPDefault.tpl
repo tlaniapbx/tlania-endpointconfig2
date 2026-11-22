@@ -53,8 +53,8 @@ timer_invite_expires: "180"        ; Default 180 sec
 # Setting for Message speeddial to UOne box
 messages_uri: "*97"
 
-#Subdirectory config file location
-#tftp_cfg_dir: /tftpboot/configs/sipphone
+#Subdirectory config file location (relative to the platform TFTP directory, dir.tftp_root)
+#tftp_cfg_dir: ./configs/sipphone
 # TFTP Phone Specific Configuration File Directory
 tftp_cfg_dir: "./"
 

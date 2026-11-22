@@ -103,7 +103,7 @@ For each endpoint to configure, the following needs to take place.
   registered IPs, then the 'registered' flag will be set on the Extension
   object.
 - The chosen vendor and model may require system-wide configuration files to be
-  created at /tftpboot, and therefore the static method 
+  created in the platform TFTP directory (dir.tftp_root), and therefore the static method 
   tlania.vendor.{VENDORNAME}.Endpoint.updateGlobalConfig() is called for each
   vendor class. It is not expected that this method requires network I/O, and 
   therefore this step should be synchronous.

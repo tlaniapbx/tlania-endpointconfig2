@@ -139,7 +139,8 @@ class Endpoint(BaseEndpoint):
     def updateGlobalConfig(serveriplist, amipool, endpoints):
         '''Configuration for Cisco endpoints (global)
         
-        SIP global definition goes in /tftpboot/SIPDefault.cnf and has a 
+        SIP global definition goes in SIPDefault.cnf of the platform TFTP directory
+        (dir.tftp_root) and has a 
         reference to a firmware file P0S*.sb2. If there are several files, the
         higher version is selected.
         '''

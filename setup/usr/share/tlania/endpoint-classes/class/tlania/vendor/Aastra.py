@@ -95,7 +95,8 @@ class Endpoint(BaseEndpoint):
     def updateGlobalConfig(serveriplist, amipool, endpoints):
         '''Configuration for Aastra endpoints (global)
         
-        SIP global definition goes in /tftpboot/aastra.cfg. Even though its 
+        SIP global definition goes in aastra.cfg of the platform TFTP directory
+        (dir.tftp_root). Even though its 
         contents are very similar to the per-phone config, and it also defines
         a SIP server, this file must exist and have a "valid" (even if redundant)
         configuration, or the phone will refuse to boot.
