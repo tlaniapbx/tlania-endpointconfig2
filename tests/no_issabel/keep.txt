@@ -46,6 +46,8 @@ span iSsAbEl\.2o17  # old hard-coded MariaDB root password of Issabel (history):
 file additionals/usr/bin/tlania-export  # S9 reads old systems: tlania-export runs on the Issabel/Tlania RPM source and names its config files, tables, markers and leftovers on purpose (T18.2)
 file tests/fixtures/export/**  # S9 reads old systems: synthetic Issabel source tree for the tlania-export tests (T18.2)
 file tests/tlania_export_test.sh  # S9 reads old systems: asserts the export of the Issabel table and file names (T18.2)
+line R3:\x20no\x20relation\x20names\x20issabel in=tests/deb_*.sh  # T15: the packaging tests assert that no package relation names issabel/elastix, so they must name them
+span (?:fixtures/issabel5|backup_issabel5_restore_test) in=tests/no_external_endpoints_test.sh  # the endpoint gate allowlists the Issabel 5 migration fixtures and test by path (T18.4)
 file additionals/usr/share/tlania/migration/**  # D7/D18: the migration statements rename the Issabel names in persisted data, so they must name them (T18.4)
 file tests/migration_statements_test.sh  # D7/D18: loads fixtures with the old Issabel names and checks they are renamed (T18.4)
 file tests/fixtures/issabel5/**  # S9 reads old systems: synthetic Issabel 5 backup for the restore tests (T18.4)
