@@ -1,0 +1,8 @@
+modules/endpoint_configurator var/www/html/modules
+menu.xml usr/share/tlania/module_installer/tlania-endpointconfig2
+module.conf usr/share/tlania/module_installer/tlania-endpointconfig2
+setup/db usr/share/tlania/module_installer/tlania-endpointconfig2/setup
+setup/etc/apache2/conf-available/tlania-endpointconfig.conf etc/apache2/conf-available
+setup/usr/bin/tlania-endpointconfig usr/bin
+setup/usr/share/tlania/privileged/detect_endpoints usr/share/tlania/privileged
+setup/usr/share/tlania/endpoint-classes usr/share/tlania

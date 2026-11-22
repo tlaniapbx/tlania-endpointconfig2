@@ -1,0 +1,57 @@
+#!/bin/sh
+# postrm of tlania-endpointconfig2 (R4, R5, D40). remove and upgrade keep every database and
+# file (the framework pass takes the menus out on remove). purge asks the framework pass to
+# delete the endpointconfig database (db.info) and the module record, and deletes what this
+# package created outside db.info: the phone files it copied into /srv/tftp (list in
+# /var/lib/tlania-endpointconfig2/tftp-files), its state directory and an empty
+# /etc/asterisk/pjsip_notify.conf. Kept: the provisioning files the configurator generated in
+# /srv/tftp (the TFTP root of tftpd-hpa) and the site templates in /etc/tlania/endpoint-classes.
+# /srv/tftp and /etc/asterisk are writable by asterisk: nothing there is deleted as root
+# through a link (root-safety rule 1). Nothing else is assumed installed here (R4).
+set -e
+
+STATE=/var/lib/tlania-endpointconfig2
+
+case "$1" in
+    purge)
+        if [ -f "$STATE/tftp-files" ] && [ -d /srv/tftp ] && getent passwd asterisk >/dev/null; then
+            # as asterisk: the files it may have replaced with links stay its own business
+            # shellcheck disable=SC2016  # expanded by the inner shell
+            runuser -u asterisk -- sh -c 'cd /srv/tftp || exit 0
+                while read -r f; do
+                    case "$f" in ./*) ;; *) continue ;; esac
+                    case "$f" in *..*) continue ;; esac
+                    rm -f -- "$f"
+                    d=${f%/*}
+                    while [ "$d" != . ] && rmdir -- "$d" 2>/dev/null; do d=${d%/*}; done
+                done' < "$STATE/tftp-files" || true
+        fi
+        rm -rf "$STATE"
+        # find never follows a link; -type f leaves a link alone
+        if [ -d /etc/asterisk ]; then
+            find /etc/asterisk -maxdepth 1 -name pjsip_notify.conf -type f -empty -delete || true
+        fi
+        if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/share/apache2/apache2-maintscript-helper
+            apache2_invoke disconf tlania-endpointconfig || true
+        fi
+        # T15.2b: purge request for the tlania-framework pass (D40: data only on purge)
+        if [ -d /var/lib/tlania/modules ]; then
+            : > /var/lib/tlania/modules/tlania-endpointconfig2.purge
+            if command -v dpkg-trigger >/dev/null; then
+                dpkg-trigger --no-await /usr/share/tlania/module_installer || true
+            fi
+        fi
+        ;;
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

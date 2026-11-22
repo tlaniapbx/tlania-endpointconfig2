@@ -1,2 +1,8 @@
-# las pruebas importan tempita (dependencia de ejecución del paquete)
-python3-tempita
+# packages the tests need (the package itself is not installed here: .github/ci/noinstall)
+python3-tempita  # the Python tests import tempita (runtime dependency of the package)
+shellcheck       # tests/packaging_test.sh (maintainer scripts of the .deb)
+php8.4-cli       # PHP tests, php -l
+php8.4-xml       # tests/packaging_test.sh (menu.xml through simplexml)
+php8.4-sqlite3   # PHP tests of the web module
+php8.4-mbstring  # PHP tests of the web module
+sqlite3          # tests/packaging_test.sh (database update script)

@@ -107,7 +107,7 @@ def platform_get(key, path=None, euid=None):
 
 
 ENDPOINT_DIR = '/usr/share/tlania/endpoint-classes'
-ENDPOINT_CUSTOM_DIR = '/usr/local/share/tlania/endpoint-classes'
+ENDPOINT_CUSTOM_DIR = '/etc/tlania/endpoint-classes'
 TFTP_DIR = platform_get('dir.tftp_root')
 
 # nombres de evento de sip_notify.conf de chan_sip usados por las clases de fabricante, asignados a

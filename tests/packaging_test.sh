@@ -1,15 +1,19 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de tlania-endpointconfig2 en EL10 (AlmaLinux 10,
-# EPEL 10, PHP 8.5, Asterisk 24 / PJSIP).
-# Uso: bash tests/packaging_test.sh   (desde cualquier lugar; termina con 1 ante cualquier FAIL)
-#        ENDPOINTCONFIG_REPO=<otra copia> bash tests/packaging_test.sh
+# shellcheck disable=SC2016,SC2034  # deb_check() evaluates its condition text later, in eval
+# Packaging of tlania-endpointconfig2 for Debian 13 (T15.4f): the built .deb (control fields,
+# contents, modes, conffiles, tmpfiles.d, module.conf and maintainer scripts, read with
+# dpkg-deb from the package itself, no spec parsing) plus static checks of the sources it
+# ships (setup/, menu.xml, database scripts, vendor classes).
+# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
+# Usage: TLANIA_DEB_DIR=<dir> bash tests/packaging_test.sh
+#        ENDPOINTCONFIG_REPO=<other copy> TLANIA_DEB_DIR=<dir> bash tests/packaging_test.sh
 set -u
 
 REPO=${ENDPOINTCONFIG_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-SPEC=$REPO/tlania-endpointconfig2.spec
 DB=$REPO/setup/db/install/endpointconfig
-# Debian layout (Phase 14): Apache file in conf-available, tftpd-hpa options file; their
-# platform paths are checked by tests/platform_files_test.sh
+# Debian layout (Phase 14): Apache file in conf-available; reference tftpd-hpa options (equal
+# to the Debian defaults, so the package does not install it); their platform paths are
+# checked by tests/platform_files_test.sh
 HTTPD=$REPO/setup/etc/apache2/conf-available/tlania-endpointconfig.conf
 TFTPD=$REPO/setup/etc/default/tftpd-hpa
 CLASSES=$REPO/setup/usr/share/tlania/endpoint-classes
@@ -21,95 +25,10 @@ fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
 # refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
-
-# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
-BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Solo scriptlets (%pre, %post, %preun, %postun), hasta %files.
-SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# Solo %post.
-POST=$(sed -n '/^%post$/,/^%\(clean\|preun\|postun\|files\)\b/p' "$SPEC")
-# Solo la sección %files.
-FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
-REQ='^Requires(\([a-z,]+\))?:[[:space:]]*'
-
-# --- spec: dependencias (S2) ---
-for pkg in python-cjson py-Asterisk python3-eventlet python3-pyOpenSSL pyOpenSSL xinetd pyst2-Asterisk MySQL-python python-eventlet; do
-    refute "spec: no Requires on $pkg (not in EL10/EPEL 10 or unused)" grep -Eq "$REQ$pkg([[:space:]]|$)" <<<"$BODY"
-done
-refute "spec: php-simplepie is not a hard dependency (el8 Tlania repo only)" grep -Eq "${REQ}php-simplepie" <<<"$BODY"
-check "spec: php-simplepie recommended" grep -Eq '^Recommends:[[:space:]]*php-simplepie' <<<"$BODY"
-check "spec: semanage recommended (policycoreutils-python-utils)" \
-    grep -Eq '^Recommends:[[:space:]]*policycoreutils-python-utils' <<<"$BODY"
-for pkg in nmap tftp-server python3 python3-daemon python3-mysqlclient python3-paramiko python3-tempita php-pdo php-mysqlnd; do
-    check "spec: requires $pkg" grep -Eq "^Requires:[[:space:]]*$pkg([[:space:]]|$)" <<<"$BODY"
-done
-check "spec: requires tlania-framework >= 5.0.0-14 (paloACL::checkPassword)" \
-    grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=[[:space:]]*5\.0\.0-14' <<<"$BODY"
-check "spec: %post requires tlania-framework (menumerge, dbprocess)" \
-    grep -Eq '^Requires\(post\):[[:space:]]*tlania-framework' <<<"$BODY"
-check "spec: %post requires systemd (systemctl)" grep -Eq '^Requires\(post\):[[:space:]]*systemd' <<<"$BODY"
-check "spec: requires tlania-agenda (phonesrv uses its libs)" grep -Eq '^Requires:[[:space:]]*tlania-agenda' <<<"$BODY"
-refute "spec: no unversioned python requires" grep -Eq "${REQ}python([[:space:]]|$)" <<<"$BODY"
-refute "spec: no file requires on /bin or /sbin paths" grep -Eq "${REQ}/(usr/)?s?bin/" <<<"$BODY"
-refute "spec: no rhel version conditionals" grep -Eq '^%if.*rhel' <<<"$BODY"
-refute "spec: no Patch tags (D9: shebangs fixed in the source)" grep -Eq '^Patch[0-9]*:' <<<"$BODY"
-refute "spec: no %patch" grep -Eq '^%patch' <<<"$BODY"
-refute "spec: no Conflicts/Obsoletes on elastix packages" grep -Eiq '^(Conflicts|Obsoletes):.*elastix' <<<"$BODY"
-refute "spec: no BuildRoot tag" grep -Eq '^BuildRoot:' <<<"$BODY"
-check "spec: BuildRequires unzip (firmware zip)" grep -Eq '^BuildRequires:[[:space:]]*unzip' <<<"$BODY"
-check "spec: Release 19" grep -Eq '^Release:[[:space:]]*19$' "$SPEC"
-check "spec: changelog entry 5.0.0-19 (T6.11 licensing)" grep -Eq '^\* .* - 5\.0\.0-19$' "$SPEC"
-check "spec: changelog entry 5.0.0-18 (rename)" grep -Eq '^\* .* - 5\.0\.0-18$' "$SPEC"
-# D5: upgrade from the package before the rename
-check "spec: Obsoletes: issabel-endpointconfig2 < 5.0.0-18" \
-    grep -Eq '^Obsoletes:[[:space:]]*issabel-endpointconfig2[[:space:]]*<[[:space:]]*5\.0\.0-18$' <<<"$BODY"
-check "spec: Provides: issabel-endpointconfig2 = %{version}-%{release}" \
-    grep -Fxq 'Provides: issabel-endpointconfig2 = %{version}-%{release}' <<<"$BODY"
-check "spec: changelog entry 5.0.0-6" grep -Eq '^\* .* - 5\.0\.0-6$' "$SPEC"
-check "spec: changelog entry 5.0.0-4" grep -Eq '^\* .* - 5\.0\.0-4$' "$SPEC"
-check "spec: requires tlaniaPBX (engine reads /etc/amportal.conf and the asterisk DB)" \
-    grep -Eq '^Requires:[[:space:]]*tlaniaPBX([[:space:]]|$)' <<<"$BODY"
-check "spec: release with a changelog entry" grep -Eq '^\* .* - 5\.0\.0-2$' "$SPEC"
-
-# --- spec: scriptlets (S2, S6) ---
-refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
-refute "spec: no service command" grep -Eq '(^|[[:space:]/])service[[:space:]]+[a-z]' <<<"$SCRIPTS"
-refute "spec: no chkconfig" grep -q 'chkconfig' <<<"$SCRIPTS"
-refute "spec: no chmod 777 / world-writable /tftpboot" grep -Eq 'chmod[[:space:]]+(0?777|[ao]\+w)' <<<"$BODY"
-refute "spec: no xinetd" grep -q 'xinetd' <<<"$BODY"
-refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$SCRIPTS"
-refute "spec: no installer.php run as root" grep -q 'installer\.php' <<<"$SCRIPTS"
-refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq "[^%]%\{(VERSION|RELEASE|NAME)\}" <<<"$SCRIPTS"
-check "spec: escaped rpm query format" grep -Fq -e "--queryformat='%%{VERSION}-%%{RELEASE}'" <<<"$SCRIPTS"
-check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$POST"
-check "spec: %post installs the database" grep -Eq 'tlania-dbprocess "install" "\$pathModule/setup/db"' <<<"$POST"
-check "spec: %post updates the database" grep -Eq 'tlania-dbprocess "update" "\$pathModule/setup/db" "\$preversion"' <<<"$POST"
-check "spec: %preun removes the endpoint_configurator menu" grep -Eq 'tlania-menuremove "endpoint_configurator"' <<<"$SCRIPTS"
-check "spec: %post enables tftp.socket" grep -Eq 'systemctl enable --now tftp\.socket' <<<"$POST"
-check "spec: systemctl --now guarded by a running systemd" grep -Fq '[ -d /run/systemd/system ]' <<<"$POST"
-check "spec: SELinux fcontext tftpdir_rw_t for /tftpboot" \
-    grep -Fq "semanage fcontext -a -t tftpdir_rw_t '/tftpboot(/.*)?'" <<<"$POST"
-check "spec: SELinux guarded by selinuxenabled" grep -q 'selinuxenabled' <<<"$POST"
-check "spec: SELinux guarded by semanage presence" grep -q 'command -v semanage' <<<"$POST"
-check "spec: httpd reloaded with systemctl" grep -q 'systemctl try-reload-or-restart httpd' <<<"$POST"
-check "spec: installs the tftp.service drop-in in the unit dir" \
-    grep -Eq '%\{_unitdir\}/tftp\.service\.d/tlania-endpointconfig\.conf' <<<"$BODY"
-
-# --- spec: %files (S2, S6) ---
-refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
-refute "%files: no module_installer/* glob" grep -Eq '^/usr/share/tlania/module_installer/\*' <<<"$FILES"
-refute "%files: no /usr/bin/* glob" grep -Eq '^/usr/bin/\*' <<<"$FILES"
-refute "%files: no privileged/* glob" grep -Eq '^/usr/share/tlania/privileged/\*' <<<"$FILES"
-check "%files: owns the endpoint_configurator module" grep -Eq '^/var/www/html/modules/endpoint_configurator$' <<<"$FILES"
-check "%files: owns its module_installer directory only" \
-    grep -Eq '^/usr/share/tlania/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
-check "%files: /tftpboot 0775 root:asterisk" grep -Eq '^%dir %attr\(0775, *root, *asterisk\) /tftpboot$' <<<"$FILES"
-check "%files: tlania-endpointconfig 0755" grep -Eq '^%attr\(0755, *root, *root\) /usr/bin/tlania-endpointconfig$' <<<"$FILES"
-check "%files: detect_endpoints 0755" \
-    grep -Eq '^%attr\(0755, *root, *root\) /usr/share/tlania/privileged/detect_endpoints$' <<<"$FILES"
-check "%files: tftp drop-in" grep -Eq '%\{_unitdir\}/tftp\.service\.d/tlania-endpointconfig\.conf$' <<<"$FILES"
-check "%files: httpd conf is config(noreplace)" \
-    grep -Eq '^%config\(noreplace\).*/etc/httpd/conf\.d/tlania-endpointconfig\.conf$' <<<"$FILES"
+# deb_check "description" 'condition text': evaluated later (dpkg-deb listings in $T)
+deb_check() { if eval "$2" >/dev/null 2>&1; then pass "$1"; else fail "$1"; fi; }
+finish() {
+    if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi; [ "$fails" -eq 0 ]; exit $?; }
 
 # --- setup/etc (S2, S5, S6) ---
 refute "setup: no xinetd tftp file" test -e "$REPO/setup/etc/xinetd.d/tftp"
@@ -131,7 +50,6 @@ check "db: mac_prefix table kept (system dhcpconfig reads it)" grep -q 'CREATE T
 
 # --- árboles de build, CI, menú (S2, D9) ---
 refute "build: no shebang patches" bash -c 'ls "$1"/build/*/patches/*.diff' _ "$REPO"
-refute "ci: no CentOS 8 rpmbuild workflow" grep -rqs 'rpmbuild@centos8' "$REPO/.github"
 check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
 check "menu.xml: declares endpoint_configurator" grep -q 'menuid="endpoint_configurator"' "$REPO/menu.xml"
 
@@ -141,9 +59,6 @@ refute "python: no unversioned python shebangs" \
     grep -rlE '^#!(/usr/bin/python|/usr/bin/env python)[[:space:]]*$' "$REPO/setup/usr"
 
 # Ejecución real 2026-11-16: brp-mangle-shebangs se detuvo con una plantilla Yealink 0755
-check "spec: data files and Python modules installed 0644" \
-    grep -Fq -- '-type f -exec chmod 0644 {} +' "$SPEC"
-check "spec: %post creates pjsip_notify.conf for res_pjsip_notify" grep -q 'pjsip_notify.conf' "$SPEC"
 if [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ]; then
     execs=$(git -C "$REPO" ls-files -s | awk '$1=="100755"{print $4}' \
         | grep -vxE 'setup/usr/bin/tlania-endpointconfig|setup/usr/share/tlania/privileged/detect_endpoints')
@@ -175,14 +90,6 @@ fi
 check "classes: GXP1610 gets the GXP16xx variables" \
     grep -q "'GXP1610', 'GXP1615', 'GXP1620', 'GXP1625'" "$CLASSES/class/tlania/vendor/Grandstream.py"
 
-# %pre guarda la versión anterior sin salto de línea (rpm --queryformat);
-# "read -r preversion < file || preversion=''" la perdía y cada actualización de base de
-# datos se omitía silenciosamente en las actualizaciones RPM (encontrado en un servidor real).
-pv_line=$(grep -E '^[^#]*preversion=.*preversion_%\{modname\}\.info' "$SPEC" | head -1)
-pv_dir=$(mktemp -d); printf '5.0.0-7' > "$pv_dir/preversion_m.info"
-pv=$(pathModule="$pv_dir"; eval "${pv_line//%\{modname\}/m}" 2>/dev/null; echo "$preversion"); rm -rf "$pv_dir"
-check "spec %post: reads the previous version written without newline (got '$pv')" test "$pv" = "5.0.0-7"
-
 # El código agregado después de un ?> de cierre se envía como salida antes de cada respuesta JSON
 # del módulo (rompía el configurador de endpoints en un servidor real)
 inline=$(php -r 'foreach (array_slice($argv, 1) as $f) foreach (token_get_all(file_get_contents($f)) as $t)
@@ -190,5 +97,102 @@ inline=$(php -r 'foreach (array_slice($argv, 1) as $f) foreach (token_get_all(fi
     $(find "$REPO/modules" -path '*/themes' -prune -o -name '*.php' -print))
 check "modules: no text outside PHP tags in module code${inline:+ ($inline)}" test -z "$inline"
 
-if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi
-[ "$fails" -eq 0 ]
+
+# --- the built package -----------------------------------------------------------------
+P=tlania-endpointconfig2
+[ -n "${TLANIA_DEB_DIR:-}" ] || { fail "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+[ -f "$REPO/debian/changelog" ] || { fail "debian/changelog exists"; finish; }
+ver=$(dpkg-parsechangelog -l "$REPO/debian/changelog" -S Version 2>/dev/null)
+deb=$TLANIA_DEB_DIR/${P}_${ver}_all.deb
+[ -n "$ver" ] && [ -f "$deb" ] || { fail "built package ${P}_${ver}_all.deb in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$deb" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|; s|/$||' > "$T/list"
+dpkg-deb -e "$deb" "$T/ctl"
+dpkg-deb -x "$deb" "$T/root"
+has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+mode()  { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
+field() { dpkg-deb -f "$deb" "$1"; }
+inst=/usr/share/tlania/module_installer/$P
+share=/usr/share/tlania-endpointconfig2
+
+# control fields (D24, R1-R3)
+deb_check "version continues the RPM line (5.0.0-19 -> 5.0.0.20 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.20'
+deb_check "changelog distribution trixie (lintian-clean; the suite is set by aptly)" \
+    '[ "$(dpkg-parsechangelog -l "$REPO/debian/changelog" -S Distribution)" = trixie ]'
+deb_check "source format 3.0 (native)" '[ "$(cat "$REPO/debian/source/format")" = "3.0 (native)" ]'
+deb_check "Rules-Requires-Root: no" 'grep -qx "Rules-Requires-Root: no" "$REPO/debian/control"'
+deb_check "Build-Depends unzip (firmware zip)" 'grep -Eq "^Build-Depends:.*unzip|^ +unzip" "$REPO/debian/control"'
+deb_check "Architecture: all, Section: comm" '[ "$(field Architecture) $(field Section)" = "all comm" ]'
+dep=$(field Depends)
+for p in tlania-framework tlania-agenda tlaniapbx tlania-config-helpers php8.4-mysql php8.4-xml nmap tftpd-hpa \
+         python3 python3-daemon python3-mysqldb python3-paramiko python3-tempita; do
+    deb_check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
+done
+deb_check "Depends tlania-framework (>= 5.0.0.31) (corrected module trigger)" 'grep -q "tlania-framework (>= 5.0.0.31)" <<< "$dep"'
+deb_check "Depends tlaniapbx (>= 2.12.0.27) and tlania-agenda (>= 5.0.0.14) (first .deb versions)" \
+    'grep -q "tlaniapbx (>= 2.12.0.27)" <<< "$dep" && grep -q "tlania-agenda (>= 5.0.0.14)" <<< "$dep"'
+deb_check "Recommends libphp-simplepie (php-simplepie does not exist in trixie)" 'field Recommends | grep -q libphp-simplepie'
+deb_check "no EL-only relation (python-cjson, xinetd, policycoreutils, tftp-server, httpd)" \
+    '! { field Depends; echo ,; field Recommends; } | tr "," "\\n" | grep -Eq "^ *(python-cjson|xinetd|policycoreutils[a-z-]*|tftp-server|httpd|php-simplepie)( |\$)"'
+deb_check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
+deb_check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
+
+# contents (R5, R9, D25, T14.5)
+deb_check "installer directory without version: menu.xml, module.conf, setup/db/db.info" \
+    'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/db/db.info"'
+deb_check "module.conf: menu_remove=endpoint_configurator" 'grep -qx "menu_remove=endpoint_configurator" "$T/root$inst/module.conf"'
+deb_check "module.conf: menu_obsolete=endpointconfig2 (legacy id)" 'grep -qx "menu_obsolete=endpointconfig2" "$T/root$inst/module.conf"'
+deb_check "module.conf: installer=none, db=setup/db" 'grep -qx "installer=none" "$T/root$inst/module.conf" && grep -qx "db=setup/db" "$T/root$inst/module.conf"'
+deb_check "module.conf of the package = module.conf of the repository" 'cmp -s "$T/root$inst/module.conf" "$REPO/module.conf"'
+deb_check "web module under /var/www/html/modules/endpoint_configurator" 'has /var/www/html/modules/endpoint_configurator/index.php'
+deb_check "engine /usr/bin/tlania-endpointconfig 0755" '[ "$(mode /usr/bin/tlania-endpointconfig)" = -rwxr-xr-x ]'
+deb_check "root helper detect_endpoints 0755" '[ "$(mode /usr/share/tlania/privileged/detect_endpoints)" = -rwxr-xr-x ]'
+deb_check "vendor classes under /usr/share/tlania/endpoint-classes" 'has /usr/share/tlania/endpoint-classes/class/tlania/BaseEndpoint.py'
+deb_check "no __pycache__ shipped" '! grep -q __pycache__ "$T/list"'
+deb_check "only the two scripts are executable" \
+    '[ "$(awk "\$1 ~ /^-..x/ {print \$3}" "$T/list" | sort | xargs)" = "/usr/bin/tlania-endpointconfig /usr/share/tlania/privileged/detect_endpoints" ]'
+deb_check "site template directory /etc/tlania/endpoint-classes/tpl (moved from /usr/local)" 'has /etc/tlania/endpoint-classes/tpl'
+deb_check "BaseEndpoint reads site templates from /etc/tlania/endpoint-classes" \
+    'grep -qx "ENDPOINT_CUSTOM_DIR = .\/etc\/tlania\/endpoint-classes." "$T/root/usr/share/tlania/endpoint-classes/class/tlania/BaseEndpoint.py"'
+deb_check "Apache drop-in in conf-available (conffile)" \
+    'has /etc/apache2/conf-available/tlania-endpointconfig.conf && grep -qx /etc/apache2/conf-available/tlania-endpointconfig.conf "$T/ctl/conffiles"'
+deb_check "conffiles: only the Apache drop-in" '[ "$(grep -c . "$T/ctl/conffiles")" = 1 ]'
+deb_check "TFTP files shipped below $share/tftp (copied into dir.tftp_root at configure)" \
+    'has "$share/tftp/XMLDefault.cnf.xml" && has "$share/tftp/P0S3-08-8-00.sb2" && has "$share/tftp/backgrounds/grandstream/gxp21xx.jpg"'
+deb_check "firmware zip unpacked at build, not shipped" '! has "$share/tftp/P0S3-08-8-00.zip"'
+deb_check "tmpfiles.d: dir.tftp_root 0775 root:asterisk" \
+    'grep -qx "d /srv/tftp 0775 root asterisk -" "$T/root/usr/lib/tmpfiles.d/tlania-endpointconfig2.conf"'
+deb_check "R9: nothing under /usr/local, /tftpboot, /srv or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|srv|etc/init\.d)(/|\$)"'
+deb_check "no file of tftpd-hpa (/etc/default/tftpd-hpa) and no tftp unit drop-in (R6)" \
+    '! awk "{print \$3}" "$T/list" | grep -qE "^/etc/default/|tftp[^/]*\.service\.d"'
+deb_check "nothing under /etc/httpd or /etc/systemd" '! awk "{print \$3}" "$T/list" | grep -qE "^/etc/(httpd|systemd)"'
+deb_check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
+deb_check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
+
+# maintainer scripts (R4-R8, root-safety)
+for s in postinst prerm postrm; do
+    deb_check "$s exists" '[ -f "$T/ctl/$s" ]'
+done
+for s in preinst postinst prerm postrm; do
+    [ -f "$T/ctl/$s" ] || continue
+    deb_check "$s: POSIX sh with set -e" '[ "$(head -n1 "$T/ctl/$s")" = "#!/bin/sh" ] && grep -qx "set -e" "$T/ctl/$s"'
+    deb_check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'
+    deb_check "$s: never runs the menu/DB tools (R5)" '! grep -qE "tlania-(menumerge|menuremove|dbprocess)|installer\.php" "$T/ctl/$s"'
+    deb_check "$s: no hand-written systemctl (R8)" '! grep -Eq "(^|[[:space:]])systemctl[[:space:]]" "$T/ctl/$s"'
+    deb_check "$s: no SELinux tools" '! grep -Eq "semanage|restorecon|selinux" "$T/ctl/$s"'
+    deb_check "$s: no sed (R6)" '! grep -Eq "(^|[[:space:]])sed[[:space:]]" "$T/ctl/$s"'
+    deb_check "$s: rejects an unknown argument" 'grep -q "called with unknown argument" "$T/ctl/$s"'
+done
+deb_check "postinst: enables the Apache drop-in through apache2_invoke" 'grep -q "apache2_invoke enconf tlania-endpointconfig" "$T/ctl/postinst"'
+deb_check "prerm remove: disables the Apache drop-in" 'grep -q "apache2_invoke disconf tlania-endpointconfig" "$T/ctl/prerm"'
+deb_check "postinst: TFTP root and web user from the platform layer" \
+    'grep -q "platform_get dir.tftp_root" "$T/ctl/postinst" && grep -q "platform_get user.php" "$T/ctl/postinst"'
+deb_check "postinst: TFTP files copied as asterisk, never overwriting (root-safety rule 1)" \
+    'grep -q "runuser -u \"\$ast_user\" -- cp -R --update=none" "$T/ctl/postinst"'
+deb_check "postinst: pjsip_notify.conf created as asterisk with noclobber (root-safety rule 1)" \
+    'grep -q "pjsip_notify.conf" "$T/ctl/postinst" && grep -q "set -C" "$T/ctl/postinst"'
+deb_check "postinst: res_pjsip_notify loaded as asterisk when Asterisk runs" 'grep -q "module load res_pjsip_notify.so" "$T/ctl/postinst"'
+deb_check "postrm purge: files the purge request and activates the module trigger" \
+    'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
+deb_check "postrm: no platform layer (it may be gone at purge, R4)" '! grep -q "platform.sh" "$T/ctl/postrm"'
+finish

@@ -1,0 +1,38 @@
+Source: tlania-endpointconfig2
+Section: comm
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               unzip
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-endpointconfig2
+Vcs-Browser: https://github.com/tlaniapbx/tlania-endpointconfig2
+Vcs-Git: https://github.com/tlaniapbx/tlania-endpointconfig2.git -b debian13
+
+Package: tlania-endpointconfig2
+Architecture: all
+Depends: ${misc:Depends},
+         nmap,
+         php8.4-mysql,
+         php8.4-xml,
+         python3,
+         python3-daemon,
+         python3-mysqldb,
+         python3-paramiko,
+         python3-tempita,
+         tftpd-hpa,
+         tlania-agenda (>= 5.0.0.14),
+         tlania-config-helpers (>= 5.0.0.10),
+         tlania-framework (>= 5.0.0.31),
+         tlaniapbx (>= 2.12.0.27)
+Recommends: libphp-simplepie
+Description: endpoint configurator of the Tlania web interface
+ Adds the Endpoint Configurator to the PBX menu of the Tlania web
+ interface: it scans the network for IP phones, assigns extensions to
+ them and writes their provisioning files (TFTP and HTTP) for the
+ supported vendors.
+ .
+ The phone files are served by tftpd-hpa from the TFTP root of the
+ platform (/srv/tftp); the phone services (directory, phonebook) are
+ published by Apache without the HTTPS redirect of the interface.

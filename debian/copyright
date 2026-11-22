@@ -1,0 +1,60 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tlania-endpointconfig2
+Upstream-Contact: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Source: https://github.com/tlaniapbx/tlania-endpointconfig2
+Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
+ License of the component (RPM License field kept): GPL-2.0-only; the source headers
+ declare GPL Version 2. Nothing was relicensed: every file keeps its original license
+ and copyright header.
+ Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
+ endorsed by the Debian project.
+
+Files: *
+Copyright: 2026 Evert Daniel Romero Garrido
+           Issabel Foundation and contributors
+           PaloSanto Solutions S.A.
+License: GPL-2.0-only
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License version 2 as published
+ by the Free Software Foundation.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 2 can be found in the /usr/share/common-licenses/GPL-2 file.
+
+Files: modules/endpoint_configurator/themes/default/js/ember-1.5.1.min.js
+Copyright: 2011-2014 Tilde Inc. and contributors
+           2006-2011 Strobe Inc.
+           2008-2011 Apple Inc.
+License: Expat
+Comment: Ember.js 1.5.1 with an Issabel patch (THIRD_PARTY.md).
+
+Files: modules/endpoint_configurator/themes/default/js/handlebars-1.3.0.js
+Copyright: 2011 Yehuda Katz
+License: Expat
+Comment: Handlebars 1.3.0 (THIRD_PARTY.md).
+
+Files: modules/endpoint_configurator/themes/default/js/jquery.liteuploader.js
+       modules/endpoint_configurator/themes/default/js/jquery.liteuploader.LICENSE.txt
+Copyright: 2013-2019 Aaron Burtnyk <aaron@burtdev.net>
+License: Expat
+Comment: liteUploader 1.4.1 with an Issabel patch; upstream license text ships next to it
+ (THIRD_PARTY.md).
+
+License: Expat
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ THE SOFTWARE.

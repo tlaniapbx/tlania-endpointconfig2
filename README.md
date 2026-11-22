@@ -54,6 +54,37 @@ bibliotecas usa `phonesrv`).
 `bash tests/packaging_test.sh`. La capa de docker `endpointconfig` (repositorio de trabajo)
 instala el RPM sobre la imagen de `emailmodule` para probarlo en vivo.
 
+Paquete Debian (Debian 13)
+----
+
+El paquete `tlania-endpointconfig2` (versión `5.0.0.20`, continúa la numeración del RPM
+`5.0.0-19`) se construye desde `debian/` (formato `3.0 (native)`).
+
+Construcción (en Debian 13, desde la raíz del repositorio):
+
+```sh
+sudo apt-get build-dep ./
+dpkg-buildpackage -us -uc -b
+```
+
+Instalación: `sudo apt-get install ./tlania-endpointconfig2_5.0.0.20_all.deb` junto con
+`tlania-framework`, `tlaniapbx` y `tlania-agenda`.
+
+- Menús y base de datos `endpointconfig`: el disparador de `tlania-framework` aplica
+  `module.conf` (el id de menú antiguo `endpointconfig2` se elimina); los datos se borran solo al
+  purgar.
+- La raíz TFTP es la de la capa de plataforma (`/srv/tftp`, `0775 root:asterisk` mediante
+  `tmpfiles.d`). Debian no permite que un paquete instale archivos en `/srv`: los archivos de
+  los teléfonos viajan en `/usr/share/tlania-endpointconfig2/tftp` y la instalación copia, como
+  `asterisk`, los que faltan, sin sobrescribir los cambiados.
+- `tftpd-hpa` sirve `/srv/tftp` con `--secure` con su propio `/etc/default/tftpd-hpa`, que el
+  paquete no toca (`setup/etc/default/tftpd-hpa` documenta esos valores).
+- Plantillas propias del sitio: `/etc/tlania/endpoint-classes/tpl` (antes en `/usr/local`).
+- Pruebas: `bash .github/ci/deb13.sh` (el paquete se construye y se prueba, pero no se instala
+  en la CI porque `tlaniapbx` y `tlania-agenda` vienen de otros repositorios);
+  `tests/deb_lifecycle_test.sh` se ejecuta como root en un contenedor
+  `tlania/base:deb13-clean` con el conjunto completo.
+
 License
 ----
 

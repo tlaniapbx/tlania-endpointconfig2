@@ -1,0 +1,116 @@
+# Builds the .deb packages on Debian 13 and runs the repository tests (.github/ci/deb13.sh).
+# Same file in every Tlania component repository (the deb13 counterpart of el10.yml).
+#
+# Tests that read a sibling repository (../tlania-framework, ../tlania-email_admin, ../tlania-system,
+# ../tlania-config_helpers) get it through a read-only deploy key stored in the secrets
+# TLANIA_FRAMEWORK_DEPLOY_KEY, TLANIA_EMAIL_ADMIN_DEPLOY_KEY,
+# TLANIA_CONFIG_HELPERS_DEPLOY_KEY and TLANIA_SYSTEM_DEPLOY_KEY (only needed while the
+# repositories are private). The
+# sibling is checked out next to this one, as in the workspace, from the same branch name
+# as this run when it exists there, otherwise from main.
+name: Deb13 build and tests
+
+on:
+  push:
+    branches: [main, debian13]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    branches: [main, debian13]
+  workflow_dispatch:
+
+# the jobs only read the repository (the sibling clones use their own deploy keys)
+permissions:
+  contents: read
+
+concurrency:
+  group: deb13-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb13:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:13
+      # some tests isolate root-only checks with unshare (user and mount namespaces),
+      # which the default seccomp profile of the container refuses
+      options: --privileged
+    timeout-minutes: 45
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      FRAMEWORK_KEY: ${{ secrets.TLANIA_FRAMEWORK_DEPLOY_KEY }}
+      EMAIL_ADMIN_KEY: ${{ secrets.TLANIA_EMAIL_ADMIN_DEPLOY_KEY }}
+      CONFIG_HELPERS_KEY: ${{ secrets.TLANIA_CONFIG_HELPERS_DEPLOY_KEY }}
+      SYSTEM_KEY: ${{ secrets.TLANIA_SYSTEM_DEPLOY_KEY }}
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      # without git in the image, checkout downloads a tarball without .git and the tests
+      # that list files with git ls-files find nothing; ca-certificates is only a
+      # Recommends of git, and without it the HTTPS fetch fails ("SSL CA cert")
+      - run: |
+          apt-get -qq update
+          apt-get -y -qq install --no-install-recommends ca-certificates git openssh-client
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: ${{ github.event.repository.name }}
+      - name: Sibling repositories (same branch, else main)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sibling() { # <repo> <key>
+            local repo=$1 key=$2 dir
+            [ "$repo" = "${{ github.event.repository.name }}" ] && return 0
+            if [ -n "$key" ]; then
+              dir=$(mktemp -d); printf '%s\n' "$key" > "$dir/k"; chmod 600 "$dir/k"
+              export GIT_SSH_COMMAND="ssh -i $dir/k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+              url="git@github.com:tlaniapbx/$repo.git"
+            else
+              url="https://github.com/tlaniapbx/$repo.git"   # public repositories
+            fi
+            if git ls-remote --exit-code --heads "$url" "$BRANCH" >/dev/null 2>&1; then ref=$BRANCH; else ref=main; fi
+            git clone -q --depth 1 -b "$ref" "$url" "$repo" || { echo "::warning::$repo not available"; return 0; }
+            echo "$repo from $ref"
+          }
+          sibling tlania-framework "$FRAMEWORK_KEY"
+          sibling tlania-email_admin "$EMAIL_ADMIN_KEY"
+          # the platform layer (D42): tests of every repo load it from ../tlania-config_helpers
+          sibling tlania-config_helpers "$CONFIG_HELPERS_KEY"
+          # backupengine: the migration tests of tlania-framework (tlania-import) load it
+          sibling tlania-system "$SYSTEM_KEY"
+      - name: Build .deb packages and run tests
+        working-directory: ${{ github.event.repository.name }}
+        run: bash .github/ci/deb13.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: success()
+        with:
+          name: debs-${{ github.event.repository.name }}-${{ github.sha }}
+          path: ${{ github.event.repository.name }}/ci-out/*.deb
+          retention-days: 14
+      # on failure: only the build log, the lintian report and the output of the failing
+      # tests (artifact space is small)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: deb13-logs
+          path: |
+            ${{ github.event.repository.name }}/ci-out/
+            !${{ github.event.repository.name }}/ci-out/*.deb
+          retention-days: 7
+          if-no-files-found: ignore
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (whole history, reviewed allowlist in .gitleaks.toml)
+        shell: bash
+        run: |
+          set -euo pipefail
+          V=8.30.1
+          curl -sSLO "https://github.com/gitleaks/gitleaks/releases/download/v$V/gitleaks_${V}_linux_x64.tar.gz"
+          curl -sSLO "https://github.com/gitleaks/gitleaks/releases/download/v$V/gitleaks_${V}_checksums.txt"
+          grep "gitleaks_${V}_linux_x64.tar.gz" "gitleaks_${V}_checksums.txt" | sha256sum -c -
+          tar -xzf "gitleaks_${V}_linux_x64.tar.gz" gitleaks
+          ./gitleaks git . --config .gitleaks.toml --redact --no-banner

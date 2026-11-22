@@ -2,9 +2,9 @@
 # shellcheck disable=SC2015  # pass/fail never fail
 # Files of tlania-endpointconfig2 that sit where the platform layer says (Phase 14: T14.4, T14.5).
 # - TFTP: phones are served by tftpd-hpa, configured by file.tftp_defaults
-#   (/etc/default/tftpd-hpa); the shipped file serves dir.tftp_root with --secure (the -s of
-#   the EL tftp.service drop-in, which is gone); how packaging installs it next to the
-#   debconf-managed file of tftpd-hpa is Phase 15;
+#   (/etc/default/tftpd-hpa); the reference file serves dir.tftp_root with --secure (the -s of
+#   the EL tftp.service drop-in, which is gone); it equals the defaults the tftpd-hpa postinst
+#   writes, so the package does not install it (T15.4f, R6);
 # - the Apache file lives in dir.apache_conf (conf-available, enabled with a2enconf by
 #   packaging) and nothing is left under /etc/httpd; its rules are unchanged: module PHP files
 #   denied, only phonesrv.php and contacts.php granted, no HTTPS redirect for phonesrv;

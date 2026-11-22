@@ -1,0 +1,1 @@
+tests/deb_lifecycle_test.sh  # needs tlaniapbx, tlania-agenda, tlania-asterisk and systemd as PID 1; run in a tlania/base:deb13-clean container

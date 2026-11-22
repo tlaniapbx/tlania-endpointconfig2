@@ -1,0 +1,24 @@
+#!/bin/sh
+# prerm of tlania-endpointconfig2 (R4): remove disables the Apache drop-in (it stays on disk as
+# a conffile until purge); an upgrade changes nothing (D40).
+set -e
+
+case "$1" in
+    remove|deconfigure)
+        if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
+            # shellcheck source=/dev/null
+            . /usr/share/apache2/apache2-maintscript-helper
+            apache2_invoke disconf tlania-endpointconfig || true
+        fi
+        ;;
+    upgrade|failed-upgrade)
+        ;;
+    *)
+        echo "prerm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

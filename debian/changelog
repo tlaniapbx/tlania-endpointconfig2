@@ -1,0 +1,21 @@
+tlania-endpointconfig2 (5.0.0.20) trixie; urgency=medium
+
+  * First Debian package (Phase 15, T15.4f). Version 5.0.0.20 continues the
+    RPM numbering (last RPM: 5.0.0-19, decision D24).
+  * Menus and the endpointconfig database through the tlania-framework dpkg
+    trigger (module.conf, D25); the legacy menu id endpointconfig2 is
+    removed on every apply; data deleted only on purge (D40).
+  * TFTP root from the platform layer (/srv/tftp, T14.5) created 0775
+    root:asterisk by tmpfiles.d. Debian packages may not ship files in /srv,
+    so the phone files travel in /usr/share/tlania-endpointconfig2/tftp and
+    postinst copies the missing ones there as asterisk.
+  * The EL tftp.service drop-in is dropped: the Debian defaults of tftpd-hpa
+    (/etc/default/tftpd-hpa, written by its postinst) already serve /srv/tftp
+    with --secure, so the file is left untouched (R6).
+  * Site templates move from /usr/local/share/tlania/endpoint-classes/tpl to
+    /etc/tlania/endpoint-classes/tpl (R9).
+  * /etc/asterisk/pjsip_notify.conf is created as asterisk when missing and
+    res_pjsip_notify is loaded when Asterisk runs; the SELinux block is
+    dropped (T14.6).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000

@@ -1,0 +1,29 @@
+#!/usr/bin/make -f
+# tlania-endpointconfig2: PHP web module, Python configuration engine and vendor classes,
+# phone files for TFTP; nothing to compile. The repository tests run in CI
+# (.github/ci/deb13.sh), never during the package build.
+
+PKG := debian/tlania-endpointconfig2
+TFTP := $(PKG)/usr/share/tlania-endpointconfig2/tftp
+
+%:
+	dh $@
+
+override_dh_auto_build override_dh_auto_test:
+	:
+
+# Debian packages may not ship files in /srv (lintian dir-or-file-in-srv): the phone files
+# travel in /usr/share and postinst copies them into dir.tftp_root. The firmware zip is
+# unpacked here (BuildRequires unzip of the spec).
+execute_after_dh_install:
+	install -d $(TFTP)
+	cp -R setup/tftpboot/. $(TFTP)/
+	unzip -q -o $(TFTP)/P0S3-08-8-00.zip -d $(TFTP)/
+	rm -f $(TFTP)/P0S3-08-8-00.zip
+	find $(PKG) -name __pycache__ -prune -exec rm -rf {} +
+
+# dh_fixperms keeps stray x bits on data files: only the engine and the root helper run
+execute_after_dh_fixperms:
+	find $(PKG)/var/www/html/modules $(PKG)/usr/share/tlania $(TFTP) \
+		$(PKG)/usr/share/tlania/module_installer -type f -exec chmod 0644 {} +
+	chmod 0755 $(PKG)/usr/bin/tlania-endpointconfig $(PKG)/usr/share/tlania/privileged/detect_endpoints
