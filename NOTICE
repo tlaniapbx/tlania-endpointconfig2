@@ -5,8 +5,8 @@ This component is part of Tlania, which is derived from Issabel,
 Copyright (C) Issabel Foundation and contributors.
 Issabel is derived from Elastix, Copyright (C) PaloSanto Solutions S.A.
 
-Tlania is distributed with packages of AlmaLinux OS 10. Tlania is not AlmaLinux OS
-and is not endorsed by the AlmaLinux OS Foundation.
+Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
+endorsed by the Debian project.
 
 License: GPL-2.0-only
 The source headers declare GPL Version 2 (GPL-2.0-only).
