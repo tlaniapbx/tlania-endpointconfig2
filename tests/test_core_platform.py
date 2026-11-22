@@ -103,6 +103,20 @@ class PlatformReaderTest(unittest.TestCase):
         self.assertEqual(BE.platform_get('z', path=path), '1')
         self.assertEqual(shell_get(path, 'k.x'), (0, 'v=w # kept'))
 
+    def test_one_cr_is_the_line_ending(self):
+        # Phase 14 verifier F4: one CR right before the newline is the line ending (CRLF); any
+        # other CR is data, in Python, platform.sh and TlaniaPlatform alike
+        path = self.write('crlf.key=1\r\ncr2.key=1\r\r\nlf.key=1\n')
+        self.assertEqual(BE.platform_get('crlf.key', path=path), '1')
+        self.assertEqual(BE.platform_get('cr2.key', path=path), '1\r')
+        self.assertEqual(BE.platform_get('lf.key', path=path), '1')
+        for key in ('crlf.key', 'cr2.key', 'lf.key'):
+            self.assertEqual(shell_get(path, key), (0, BE.platform_get(key, path=path)), key)
+        path = self.write('a=1\n\r\r\n')  # two CRs are not a blank line
+        with self.assertRaises(RuntimeError):
+            BE.platform_get('a', path=path)
+        self.assertEqual(shell_get(path, 'a')[0], 2)
+
     def test_root_rule(self):
         ok = self.write('a=1\n', 'ok.conf', 0o644)
         self.assertEqual(BE.platform_get('a', path=ok, euid=1000), '1')

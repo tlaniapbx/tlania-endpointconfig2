@@ -44,8 +44,9 @@ from tlania.ami import AMIError
 
 # Tlania platform layer (tlania-config_helpers): the data file is the platform, there is no
 # OS detection. Same rules as /usr/share/tlania/platform.sh, which this minimal reader mirrors
-# (Python has no shipped twin): "key=value" lines, "#" comment lines, blank lines; key and
-# value trimmed of blanks and tabs; a value may contain "="; no quoting, no expansion; the file
+# (Python has no shipped twin): "key=value" lines, "#" comment lines, blank lines; one CR right
+# before the newline is the line ending (CRLF), any other CR is data; key and value trimmed of
+# blanks and tabs; a value may contain "="; no quoting, no expansion; the file
 # is parsed as text, never executed. Errors: a line without "=", an invalid or duplicate key,
 # an unknown or empty key. TLANIA_PLATFORM_FILE selects another data file only when not
 # running as root; as root the file must be owned by root and not group/world-writable.
