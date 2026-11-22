@@ -43,6 +43,14 @@ span Issabel\.repo  # name of the old Issabel EL8 yum repo file (framework READM
 span issabel-cinco[\w-]* in=**/*.md  # old Issabel EL8 repo ids in docs history (README, docs/modernization). In code they are renamed: repoconfig manages ids by the ^issabel/^tlania prefix and betachannel's BETA_REPO plus tests/time_maint_test.php must change with it
 span Issabel5\.repo  # file name of the Issabel EL8 yum repository found on old systems (docs history, betachannel comment, tests/time_maint_test.php simulates it on an upgraded system)
 span iSsAbEl\.2o17  # old hard-coded MariaDB root password of Issabel (history): commented-out lines in issabel-firstboot.spec:129,148 (dead code, Phase 6 may delete them) and tests/backup_hw_test.php:401, which asserts the literal is gone from backupengine
+file additionals/usr/bin/tlania-export  # S9 reads old systems: tlania-export runs on the Issabel/Tlania RPM source and names its config files, tables, markers and leftovers on purpose (T18.2)
+file tests/fixtures/export/**  # S9 reads old systems: synthetic Issabel source tree for the tlania-export tests (T18.2)
+file tests/tlania_export_test.sh  # S9 reads old systems: asserts the export of the Issabel table and file names (T18.2)
+file additionals/usr/share/tlania/migration/**  # D7/D18: the migration statements rename the Issabel names in persisted data, so they must name them (T18.4)
+file tests/migration_statements_test.sh  # D7/D18: loads fixtures with the old Issabel names and checks they are renamed (T18.4)
+file tests/fixtures/issabel5/**  # S9 reads old systems: synthetic Issabel 5 backup for the restore tests (T18.4)
+file tests/backup_issabel5_restore_test.php  # S9 reads old systems: restore of an Issabel 5 backup (T18.4)
+span extensions_override_issabelpbx\.conf in=setup/usr/share/tlania/privileged/backupengine  # S9 reads old systems: a restored Issabel backup carries this file; backupengine moves its overrides to extensions_override_tlaniapbx.conf (T18.4)
 line s/freepbx_(?:settings|log)/issabelpbx_ in=setup/usr/sbin/{issabel,tlania}_migration.sh  # S9 reads old systems: lines 129-130 convert the table names of an old FreePBX/Issabel dump to the Issabel names the rest of the script expects (Phase 7 adds issabelpbx_* -> tlaniapbx_*)
 line LOCK\x20TABLES.*TABLES\x20`issabelpbx_ in=setup/usr/sbin/{issabel,tlania}_migration.sh  # S9 reads old systems: line 369 filters the tables of the old dump by their Issabel names
 span id="issabelpbx"\x20ver="2\.11 in=setup/usr/sbin/{issabel,tlania}_migration.sh  # S9 reads old systems: check_versions() (lines 264, 274) recognises the versions.xml of an Issabel/Elastix backup by its old program id
