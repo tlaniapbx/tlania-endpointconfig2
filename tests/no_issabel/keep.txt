@@ -51,7 +51,7 @@ file additionals/usr/share/tlania/import/**  # S9 reads old systems: import libr
 file tests/fixtures/import/**  # S9 reads old systems: synthetic Issabel source pieces for the import tests (T18.3)
 file tests/tlania_import_test.sh  # S9 reads old systems: asserts how Issabel source paths are handled on import (T18.3)
 file tests/restore_safety_test.php  # S9 reads old systems: hostile export archives built with Issabel source paths (T18.3)
-line R3:\x20no\x20relation\x20names\x20issabel in=tests/deb_*.sh  # T15: the packaging tests assert that no package relation names issabel/elastix, so they must name them
+line R3:\x20no\x20relation\x20names\x20issabel in=tests/**  # T15: the packaging tests assert that no package relation names issabel/elastix, so they must name them
 span (?:fixtures/issabel5|backup_issabel5_restore_test) in=tests/no_external_endpoints_test.sh  # the endpoint gate allowlists the Issabel 5 migration fixtures and test by path (T18.4)
 file additionals/usr/share/tlania/migration/**  # D7/D18: the migration statements rename the Issabel names in persisted data, so they must name them (T18.4)
 file tests/migration_statements_test.sh  # D7/D18: loads fixtures with the old Issabel names and checks they are renamed (T18.4)
@@ -95,7 +95,7 @@ span (?i:(?:https?://)?issabel\.video\b(?:/[^\s'"<>)]*)?)  # third-party MiroTal
 span (?i:issabel)\[\.\]\((?:org|com|guru)  # the endpoint gate writes the old hosts as a [.] regex too (W4)
 span (?i:issabel)\\\.(?:org|com|guru|video)  # old hosts written as escaped regex in scripts and tests (packetbl %post rbl\.issabel\.guru) (W4)
 span rbl\.issabel%s  # packetbl test fixtures build the old RBL host with printf (W4)
-span (?:Issabel\x20RBL|RBL\x20de\x20Issabel) in={tlania-packetbl.spec,tests/check_spec.sh}  # S9: the %post switches the old Issabel RBL off on upgraded systems (W4)
+span (?:Issabel\x20RBL|RBL\x20de\x20Issabel) in={tlania-packetbl.spec,tests/check_spec.sh,tests/check_deb.sh,debian/changelog}  # S9: the %post switches the old Issabel RBL off on upgraded systems (W4)
 span \.issabel-orig in={setup/usr/lib/tlania-email/tlania-email-config,tests/e1_config_test.sh}  # S9: backups made by issabel-email_admin on installed systems (W5)
 span \x23issabel-disabled: in=tests/e1_config_test.sh  # S9: cyrus.conf marker of the old package (W5)
 line Issabel\x20webmail:\x20written\x20by\x20issabel-webmail-config in={setup/usr/lib/tlania-email/tlania-webmail-config,tests/e1_webmail_config_test.sh}  # S9: old Roundcube config marker (W5)
