@@ -5,10 +5,10 @@
 # ../tlania-config_helpers) get it through a read-only deploy key stored in the secrets
 # TLANIA_FRAMEWORK_DEPLOY_KEY, TLANIA_EMAIL_ADMIN_DEPLOY_KEY,
 # TLANIA_CONFIG_HELPERS_DEPLOY_KEY, TLANIA_SYSTEM_DEPLOY_KEY, TLANIA_TLANIAPBX_DEPLOY_KEY,
-# TLANIA_PBX_DEPLOY_KEY and TLANIA_REPORTS_DEPLOY_KEY (only needed while the repositories are
-# private). The
-# sibling is checked out next to this one, as in the workspace, from the same branch name
-# as this run when it exists there, otherwise from main.
+# TLANIA_PBX_DEPLOY_KEY, TLANIA_REPORTS_DEPLOY_KEY and TLANIA_AGENDA_DEPLOY_KEY (only needed
+# while the repositories are private). The sibling is checked out next to this one, as in
+# the workspace, from the same branch name as this run when it exists there, otherwise from
+# main.
 name: Deb13 build and tests
 
 on:
@@ -45,6 +45,7 @@ jobs:
       TLANIAPBX_KEY: ${{ secrets.TLANIA_TLANIAPBX_DEPLOY_KEY }}
       PBX_KEY: ${{ secrets.TLANIA_PBX_DEPLOY_KEY }}
       REPORTS_KEY: ${{ secrets.TLANIA_REPORTS_DEPLOY_KEY }}
+      AGENDA_KEY: ${{ secrets.TLANIA_AGENDA_DEPLOY_KEY }}
       DEBIAN_FRONTEND: noninteractive
     steps:
       # without git in the image, checkout downloads a tarball without .git and the tests
@@ -85,6 +86,10 @@ jobs:
           sibling tlaniaPBX "$TLANIAPBX_KEY"
           sibling tlania-pbx "$PBX_KEY"
           sibling tlania-reports "$REPORTS_KEY"
+          # tlania-endpointconfig2 Depends on tlania-agenda (its lifecycle test installs it)
+          sibling tlania-agenda "$AGENDA_KEY"
+          # packages this workflow does not build (tlania-asterisk, tlania-asterisk-odbc, which
+          # tlaniapbx Depends on) are empty stand-ins listed in .github/ci/standins
       - name: Build .deb packages and run tests
         working-directory: ${{ github.event.repository.name }}
         run: bash .github/ci/deb13.sh

@@ -14,6 +14,14 @@
 #   .github/ci/prebuild executable that prepares a separate source tree (quilt packages)
 #   .github/ci/noinstall binary packages built and tested but not installed by the install step
 #                     (their dependencies come from other repositories, e.g. a metapackage)
+#   .github/ci/standins packages this CI does not build (e.g. tlania-asterisk, a 45-minute
+#                     build): "<package> [version]  # reason", one per line. An empty stand-in
+#                     .deb (Architecture: all, no files, no dependencies, Description "CI
+#                     stand-in"; default version 9999~ci) is built for each with dpkg-deb and
+#                     installed before the siblings are built, so the Depends of the siblings
+#                     and of this repository resolve. Stand-ins are never linted, never
+#                     installed outside this container and never uploaded (a temporary
+#                     directory outside ci-out/).
 #   .github/ci/asroot tests that run as root ("<path>  # reason"): they check root-only
 #                     behaviour (the runner does not let a regular user use unshare -r)
 # Environment: Debian 13 ships PHP 8.4; a repository whose tests need php declares
@@ -41,6 +49,37 @@ deps=$(nocomment .github/ci/deps | xargs)
 apt-get -y -qq build-dep ./ || die "apt-get build-dep (debian/control)"
 php -v 2>/dev/null | head -1 || echo "php: not installed (no php tests expected)"
 endgroup
+
+# .github/ci/standins (optional): empty stand-in packages for dependencies the CI does not build
+standins=$(nocomment .github/ci/standins)
+if [ -n "$standins" ]; then
+    group "Stand-in packages (.github/ci/standins)"
+    sdir=$(mktemp -d)
+    sdebs=""
+    while read -r spkg sver _; do
+        sver=${sver:-9999~ci}
+        printf '%s\n' "$spkg" | grep -Eqx '[a-z0-9][a-z0-9+.-]+' || die "standins: bad package name '$spkg'"
+        printf '%s\n' "$sver" | grep -Eqx '([0-9]+:)?[0-9][A-Za-z0-9.+~-]*' || die "standins: bad version '$sver' for $spkg"
+        mkdir -p "$sdir/$spkg/DEBIAN"
+        cat > "$sdir/$spkg/DEBIAN/control" <<EOF_STANDIN
+Package: $spkg
+Version: $sver
+Architecture: all
+Maintainer: Tlania CI <ci@invalid>
+Section: misc
+Priority: optional
+Description: CI stand-in for $spkg (not the real package)
+ Empty package built by .github/ci/deb13.sh from .github/ci/standins so that the
+ Depends on $spkg resolve in the CI container. It installs no files.
+EOF_STANDIN
+        dpkg-deb --root-owner-group -Zgzip --build "$sdir/$spkg" "$sdir/${spkg}_${sver#*:}_all.deb" >/dev/null \
+            || die "standins: dpkg-deb $spkg"
+        sdebs="$sdebs $sdir/${spkg}_${sver#*:}_all.deb"
+        echo "stand-in $spkg $sver"
+    done <<< "$standins"
+    apt-get -y -qq install $sdebs || die "install of the stand-in packages"
+    endgroup
+fi
 
 # .github/ci/siblings (optional): sibling repositories (cloned next to this one by the workflow)
 # whose packages this one needs installed (Depends), in build order. They are built first into
