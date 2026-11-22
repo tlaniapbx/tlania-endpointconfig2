@@ -5,6 +5,8 @@ tlania-endpointconfig2 (5.0.0.20) trixie; urgency=medium
   * Menus and the endpointconfig database through the tlania-framework dpkg
     trigger (module.conf, D25); the legacy menu id endpointconfig2 is
     removed on every apply; data deleted only on purge (D40).
+  * Depends on tlania-pbx: it owns pbxconfig, the menu parent of
+    endpoint_configurator.
   * TFTP root from the platform layer (/srv/tftp, T14.5) created 0775
     root:asterisk by tmpfiles.d. Debian packages may not ship files in /srv,
     so the phone files travel in /usr/share/tlania-endpointconfig2/tftp and

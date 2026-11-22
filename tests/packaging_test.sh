@@ -61,8 +61,8 @@ refute "python: no unversioned python shebangs" \
 # Ejecución real 2026-11-16: brp-mangle-shebangs se detuvo con una plantilla Yealink 0755
 if [ -d "$REPO/.git" ] || [ -f "$REPO/.git" ]; then
     execs=$(git -C "$REPO" ls-files -s | awk '$1=="100755"{print $4}' \
-        | grep -vxE 'setup/usr/bin/tlania-endpointconfig|setup/usr/share/tlania/privileged/detect_endpoints')
-    check "git: no executable data files (only the two scripts)" test -z "$execs"
+        | grep -vxE 'debian/rules|setup/usr/bin/tlania-endpointconfig|setup/usr/share/tlania/privileged/detect_endpoints')
+    check "git: no executable data files (only debian/rules and the two scripts)" test -z "$execs"
 fi
 # python-daemon usa por defecto umask 0: las configuraciones generadas serían escribibles por todos
 check "engine daemonizes with umask 022" grep -q 'DaemonContext(umask=0o022)' "$REPO/setup/usr/bin/tlania-endpointconfig"
@@ -124,7 +124,9 @@ deb_check "Rules-Requires-Root: no" 'grep -qx "Rules-Requires-Root: no" "$REPO/d
 deb_check "Build-Depends unzip (firmware zip)" 'grep -Eq "^Build-Depends:.*unzip|^ +unzip" "$REPO/debian/control"'
 deb_check "Architecture: all, Section: comm" '[ "$(field Architecture) $(field Section)" = "all comm" ]'
 dep=$(field Depends)
-for p in tlania-framework tlania-agenda tlaniapbx tlania-config-helpers php8.4-mysql php8.4-xml nmap tftpd-hpa \
+# tlania-pbx: the menu parent pbxconfig of endpoint_configurator (menu.xml); without it the
+# module pass fails ("Requested parent does not exist")
+for p in tlania-framework tlania-agenda tlaniapbx tlania-pbx tlania-config-helpers php8.4-mysql php8.4-xml nmap tftpd-hpa \
          python3 python3-daemon python3-mysqldb python3-paramiko python3-tempita; do
     deb_check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
 done

@@ -25,6 +25,7 @@ Depends: ${misc:Depends},
          tlania-agenda (>= 5.0.0.14),
          tlania-config-helpers (>= 5.0.0.10),
          tlania-framework (>= 5.0.0.31),
+         tlania-pbx,
          tlaniapbx (>= 2.12.0.27)
 Recommends: libphp-simplepie
 Description: endpoint configurator of the Tlania web interface
