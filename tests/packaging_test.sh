@@ -8,8 +8,10 @@ set -u
 REPO=${ENDPOINTCONFIG_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 SPEC=$REPO/tlania-endpointconfig2.spec
 DB=$REPO/setup/db/install/endpointconfig
-HTTPD=$REPO/setup/etc/httpd/conf.d/tlania-endpointconfig.conf
-DROPIN=$REPO/setup/etc/systemd/tftp.service.d/tlania-endpointconfig.conf
+# Debian layout (Phase 14): Apache file in conf-available, tftpd-hpa options file; their
+# platform paths are checked by tests/platform_files_test.sh
+HTTPD=$REPO/setup/etc/apache2/conf-available/tlania-endpointconfig.conf
+TFTPD=$REPO/setup/etc/default/tftpd-hpa
 CLASSES=$REPO/setup/usr/share/tlania/endpoint-classes
 
 fails=0
@@ -111,9 +113,9 @@ check "%files: httpd conf is config(noreplace)" \
 
 # --- setup/etc (S2, S5, S6) ---
 refute "setup: no xinetd tftp file" test -e "$REPO/setup/etc/xinetd.d/tftp"
-check "setup: tftp drop-in exists" test -f "$DROPIN"
-check "drop-in: clears ExecStart" grep -Eq '^ExecStart=$' "$DROPIN"
-check "drop-in: in.tftpd serves /tftpboot" grep -Eq '^ExecStart=/usr/sbin/in\.tftpd -s /tftpboot$' "$DROPIN"
+check "setup: tftpd-hpa options file exists" test -f "$TFTPD"
+refute "setup: no EL tftp.service drop-in" test -e "$REPO/setup/etc/systemd/tftp.service.d"
+check "tftpd-hpa: in.tftpd runs with --secure (as -s on EL)" grep -Eq '^TFTP_OPTIONS="--secure"$' "$TFTPD"
 check "httpd: phonesrv keeps the HTTPS redirect off" grep -q 'RewriteEngine Off' "$HTTPD"
 check "httpd: module PHP files denied" grep -Eq 'Require all denied' "$HTTPD"
 check "httpd: only phonesrv.php and contacts.php granted" grep -Fq '<FilesMatch "^(phonesrv|contacts)\.php$">' "$HTTPD"

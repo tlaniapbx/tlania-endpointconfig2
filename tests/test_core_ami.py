@@ -48,6 +48,9 @@ def install_stubs():
         sys.modules[name] = mod
     if CLASS_DIR not in sys.path:
         sys.path.insert(0, os.path.abspath(CLASS_DIR))
+    # tlania.BaseEndpoint reads the platform layer when imported
+    import platform_sandbox
+    platform_sandbox.install()
 
 
 install_stubs()

@@ -36,14 +36,78 @@ import urllib.error
 from urllib.parse import urlencode
 import errno
 import secrets
+import stat
 from os.path import isfile
 import MySQLdb
 
 from tlania.ami import AMIError
 
+# Tlania platform layer (tlania-config_helpers): the data file is the platform, there is no
+# OS detection. Same rules as /usr/share/tlania/platform.sh, which this minimal reader mirrors
+# (Python has no shipped twin): "key=value" lines, "#" comment lines, blank lines; key and
+# value trimmed of blanks and tabs; a value may contain "="; no quoting, no expansion; the file
+# is parsed as text, never executed. Errors: a line without "=", an invalid or duplicate key,
+# an unknown or empty key. TLANIA_PLATFORM_FILE selects another data file only when not
+# running as root; as root the file must be owned by root and not group/world-writable.
+PLATFORM_FILE = '/usr/share/tlania/platform.d/debian13.conf'
+_PLATFORM_KEY_RE = re.compile(r'\A[A-Za-z0-9_.-]+\Z')
+
+
+def _platform_parse(path, euid):
+    if not os.path.isfile(path) or not os.access(path, os.R_OK):
+        raise RuntimeError('cannot read data file %s' % path)
+    with open(path, 'rb') as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            raise RuntimeError('data file %s is not a regular file' % path)
+        if euid == 0:
+            if st.st_mode & 0o022:
+                raise RuntimeError('data file %s is group- or world-writable' % path)
+            if st.st_uid != 0:
+                raise RuntimeError('data file %s is not owned by root' % path)
+        data = f.read()
+    values = {}
+    for n, raw in enumerate(data.split(b'\n'), 1):
+        line = raw.decode('utf-8', 'surrogateescape')
+        if line.endswith('\r'):
+            line = line[:-1]
+        t = line.strip(' \t')
+        if t == '' or t.startswith('#'):
+            continue
+        if '=' not in line:
+            raise RuntimeError("%s:%d: malformed line (no '=')" % (path, n))
+        k, v = line.split('=', 1)
+        k = k.strip(' \t')
+        if not _PLATFORM_KEY_RE.match(k):
+            raise RuntimeError("%s:%d: invalid key '%s'" % (path, n, k))
+        if k in values:
+            raise RuntimeError("%s:%d: duplicate key '%s'" % (path, n, k))
+        values[k] = v.strip(' \t')
+    return values
+
+
+def platform_get(key, path=None, euid=None):
+    '''Value of a platform key; RuntimeError naming the key when it cannot be read.'''
+    if euid is None:
+        euid = os.geteuid()
+    if path is None:
+        path = PLATFORM_FILE
+        if euid != 0 and os.environ.get('TLANIA_PLATFORM_FILE'):
+            path = os.environ['TLANIA_PLATFORM_FILE']
+    try:
+        values = _platform_parse(path, euid)
+    except (OSError, RuntimeError) as e:
+        raise RuntimeError("platform: key '%s' cannot be read: %s" % (key, e))
+    if key not in values:
+        raise RuntimeError("platform: key '%s' is unknown (%s)" % (key, path))
+    if values[key] == '':
+        raise RuntimeError("platform: key '%s' is empty (%s)" % (key, path))
+    return values[key]
+
+
 ENDPOINT_DIR = '/usr/share/tlania/endpoint-classes'
 ENDPOINT_CUSTOM_DIR = '/usr/local/share/tlania/endpoint-classes'
-TFTP_DIR = '/tftpboot'
+TFTP_DIR = platform_get('dir.tftp_root')
 
 # nombres de evento de sip_notify.conf de chan_sip usados por las clases de fabricante, asignados a
 # la cabecera Event enviada mediante AMI PJSIPNotify. El mismo mapa que tlaniaPBX
@@ -75,7 +139,7 @@ class BaseEndpoint(object):
     def updateGlobalConfig(serveriplist, amipool, endpoints):
         '''Set up global environment for this manufacturer
         
-        Typically this entails creating a directory structure under /tftpboot 
+        Typically this entails creating a directory structure under TFTP_DIR
         and/or creating global configuration files under same directory.
         '''
         return True

@@ -24,5 +24,7 @@ global $arrConfModule;
 global $arrConf;
 $arrConfModule['module_name'] = 'endpoint_configurator';
 $arrConfModule['templates_dir'] = 'themes';
-$arrConfModule['tftpboot_path'] = '/tftpboot';
+// TFTP root of the phones: dir.tftp_root of the platform layer (framework web stub)
+require_once 'libs/TlaniaPlatform.class.php';
+$arrConfModule['tftpboot_path'] = TlaniaPlatform::get('dir.tftp_root');
 ?>

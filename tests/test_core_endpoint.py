@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_core_ami  # noqa: E402  (installs the stubs and the class path)
@@ -140,6 +141,29 @@ class ImportTest(unittest.TestCase):
             for bad in ('eventlet', 'urllib3', 'Asterisk', 'telnetlib', 'asynchat', 'asyncore', 'imp', 'distutils'):
                 self.assertNotIn(bad, names, '%s imports %s' % (mod.__name__, bad))
         self.assertEqual(BE.urllib.request.HTTPBasicAuthHandler.__module__, 'urllib.request')
+
+
+class TftpDirTest(unittest.TestCase):
+
+    def test_endpoint_uses_the_platform_tftp_root(self):
+        # dir.tftp_root of the platform layer (sibling debian13.conf in the tests)
+        self.assertEqual(BE.TFTP_DIR, '/srv/tftp')
+        e, _ = endpoint()
+        self.assertEqual(e._tftpdir, BE.TFTP_DIR)
+
+    def test_delete_content_removes_the_mac_files_of_the_tftp_root(self):
+        d = tempfile.mkdtemp()
+        try:
+            for name in ('001122334455.cfg', '001122334455-x.xml', 'other.cfg'):
+                open(os.path.join(d, name), 'w').close()
+            e, _ = endpoint()
+            with mock.patch.object(BE, 'TFTP_DIR', d):
+                e.deleteContent()
+            self.assertEqual(sorted(os.listdir(d)), ['other.cfg'])
+        finally:
+            for name in os.listdir(d):
+                os.unlink(os.path.join(d, name))
+            os.rmdir(d)
 
 
 class WriteContentTest(unittest.TestCase):
