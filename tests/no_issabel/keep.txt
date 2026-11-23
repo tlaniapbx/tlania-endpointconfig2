@@ -30,7 +30,7 @@ span [\w./:@-]*IssabelFoundation[\w./-]*  # S9: organization handle and the upst
 # --- hosts and URLs: never turned into non-existent tlania.* hosts ---
 span (?i:(?:https?://|ftp://|//)?(?:[\w-]+\.)*issabel\.(?:org|com|guru)\b(?:[:/][^\s'"<>)\]\\]*)?)  # hosts issabel.org, issabel.com, issabel.guru (any subdomain) and the URL path after them
 span (?i:[\w.+-]+@(?:[\w-]+\.)*issabel\.(?:org|com|guru)\b)  # mail addresses at those hosts
-span (?i:issabel)(?=['"]\s*\.\s*['"]\.(?:org|com|guru)\b)  # the same hosts split into concatenated literals: 'www.'.'issabel'.'.org' (libissabelpbx.install.php), 'cloud.issabel'.'.org' (module_repo_offline_test.php, dashboard_test.php)
+span (?i:issabel)(?=['"]\s*\.\s*['"]\.(?:org|com|guru)\b)  # the same hosts split into concatenated literals: 'www.'.'issabel'.'.org' (libtlaniapbx.install.php), 'cloud.issabel'.'.org' (module_repo_offline_test.php, dashboard_test.php)
 span (?i:issabel)\\\.\((?:org|com|guru)  # the same hosts written as a regex (tests/no_external_endpoints_test.sh pat=, dashboard News applet host check): they look for the old hosts
 
 # --- values that would break working installs ---
@@ -42,7 +42,7 @@ span Issabel\x20EL[5-8]\b  # the old Issabel EL8 packages/repositories (README/t
 span Issabel\.repo  # name of the old Issabel EL8 yum repo file (framework README.md:226, spec %changelog, docs)
 span issabel-cinco[\w-]* in=**/*.md  # old Issabel EL8 repo ids in docs history (README, docs/modernization). In code they are renamed: repoconfig manages ids by the ^issabel/^tlania prefix and betachannel's BETA_REPO plus tests/time_maint_test.php must change with it
 span Issabel5\.repo  # file name of the Issabel EL8 yum repository found on old systems (docs history, betachannel comment, tests/time_maint_test.php simulates it on an upgraded system)
-span iSsAbEl\.2o17  # old hard-coded MariaDB root password of Issabel (history): commented-out lines in issabel-firstboot.spec:129,148 (dead code, Phase 6 may delete them) and tests/backup_hw_test.php:401, which asserts the literal is gone from backupengine
+span iSsAbEl\.2o17  # old hard-coded MariaDB root password of Issabel (history): tests/backup_hw_test.php:401 (tlania-system), which asserts the literal is gone from backupengine
 file additionals/usr/bin/tlania-export  # S9 reads old systems: tlania-export runs on the Issabel/Tlania RPM source and names its config files, tables, markers and leftovers on purpose (T18.2)
 file tests/fixtures/export/**  # S9 reads old systems: synthetic Issabel source tree for the tlania-export tests (T18.2)
 file tests/tlania_export_test.sh  # S9 reads old systems: asserts the export of the Issabel table and file names (T18.2)
@@ -66,7 +66,7 @@ span id="issabelpbx"\x20ver="2\.11 in=setup/usr/sbin/{issabel,tlania}_migration.
 # Their only hits are "Issabel: ..." / "Issabel patch" attribution comments (and one private identifier
 # _issabelPlace in bootstrap-datetimepicker.min.js). They stay byte-identical so the sha256 recorded in the
 # VERSION files and tests/js_libs_test.php stays valid. Issabel-authored notes next to them (VERSION,
-# tcpdf/README.issabel) and Issabel code under js/ (hardware_detector jquery2.javascript.js, whose CSS classes
+# tcpdf/README.tlania) and Issabel code under js/ (hardware_detector jquery2.javascript.js, whose CSS classes
 # are shared with the framework) are renamed. Patched vendored files without hits need no entry.
 file framework/html/themes/{tania,tania2,tania3,farsi_rtl}/js/bootstrap.js  # vendored Bootstrap 3 with an Issabel patch (sha256 in themes/*/js/VERSION)
 file framework/html/libs/js/jquery/jquery-upl-colorpicker.js  # vendored colorpicker, Issabel change comment (sha256 in libs/js/jquery/VERSION)
@@ -81,7 +81,7 @@ file modules/backup_restore/themes/default/js/jquery-filestyle.min.js  # vendore
 file modules/dashboard/themes/default/js/2_jquery.flot.js  # vendored Flot, Issabel patch comment
 span (?i:an\x20)?Issabel\x20patch in=**/VERSION  # VERSION notes attribute the patches above to Issabel (history, matches the kept comments)
 
-line (?:Obsoletes|Provides|Conflicts):[^\x23]{0,40}?(?i:issabel|elastix)[\w.+-]* in=**/tests/**  # tests that assert the kept spec Obsoletes/Provides/Conflicts lines (tlania-geoip tests/packaging_test.sh:32) must keep the same old package names
+line (?:Obsoletes|Provides|Conflicts):[^\x23]{0,40}?(?i:issabel|elastix)[\w.+-]* in=**/tests/**  # tests that assert the kept spec Obsoletes/Provides/Conflicts lines (today only tlania-distro rename/tests/test_rename.py) must keep the same old package names
 
 # --- legacy trees ---
 file build/{2.5,4.0,6.0}/**  # S9: legacy build/ spec trees are not edited (build/5.0 is live: tlaniaPBX's spec installs build/5.0/files/issabelpbx.logrotate, so it is renamed)
@@ -92,10 +92,8 @@ file tests/no_issabel_test.sh  # T5.5 source gate: it must name the word it forb
 file tests/no_issabel/**  # T5.5 gate data (copy of this file and the checker)
 # --- added after the Phase 6 writers (2026-11-21), each from a writer report ---
 span (?i:(?:https?://)?issabel\.video\b(?:/[^\s'"<>)]*)?)  # third-party MiroTalk host of Meet (tlania-extras); tlania.video does not exist (W6)
-span (?i:issabel)\[\.\]\((?:org|com|guru)  # the endpoint gate writes the old hosts as a [.] regex too (W4)
-span (?i:issabel)\\\.(?:org|com|guru|video)  # old hosts written as escaped regex in scripts and tests (packetbl %post rbl\.issabel\.guru) (W4)
-span rbl\.issabel%s  # packetbl test fixtures build the old RBL host with printf (W4)
-span (?:Issabel\x20RBL|RBL\x20de\x20Issabel) in={tlania-packetbl.spec,tests/check_spec.sh,tests/check_deb.sh,debian/changelog}  # S9: the %post switches the old Issabel RBL off on upgraded systems (W4)
+span (?i:issabel)\\\.(?:org|com|guru|video)  # old hosts written as escaped regex in scripts and tests (packetbl postinst rbl\.issabel\.guru) (W4)
+span (?:Issabel\x20RBL|RBL\x20de\x20Issabel) in={tests/check_deb.sh,debian/changelog}  # S9: the postinst switches the old Issabel RBL off on upgraded systems (W4)
 span \.issabel-orig in={setup/usr/lib/tlania-email/tlania-email-config,tests/e1_config_test.sh}  # S9: backups made by issabel-email_admin on installed systems (W5)
 span \x23issabel-disabled: in=tests/e1_config_test.sh  # S9: cyrus.conf marker of the old package (W5)
 line Issabel\x20webmail:\x20written\x20by\x20issabel-webmail-config in={setup/usr/lib/tlania-email/tlania-webmail-config,tests/e1_webmail_config_test.sh}  # S9: old Roundcube config marker (W5)
