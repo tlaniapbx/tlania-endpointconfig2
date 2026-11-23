@@ -1,10 +1,10 @@
 #!/bin/bash
 # Deb13 CI for the Tlania component repositories (the same file in every repository).
 #
-# In a debian:13 container: builds the binary .deb packages of the repository with
-# dpkg-buildpackage (build dependencies resolved from debian/control), checks them
-# with lintian (errors fail, warnings are reported), installs the built packages
-# and then runs the repository tests as an unprivileged user:
+# In a debian:13 container: builds the source package and the binary .deb packages of
+# the repository with dpkg-buildpackage (full build; build dependencies resolved from
+# debian/control), checks them with lintian (errors fail, warnings are reported),
+# installs the built packages and then runs the repository tests as an unprivileged user:
 #   *_test.php  *_test.sh  check-*.sh  check_*.sh  test_*.py  *_test.lua
 # Optional per-repository files (same as the EL10 runner):
 #   .github/ci/deps   extra packages the tests need, one per line
@@ -27,8 +27,10 @@
 # Environment: Debian 13 ships PHP 8.4; a repository whose tests need php declares
 #              php-cli (and the extensions) in .github/ci/deps or in debian/control
 #              Build-Depends (apt-get build-dep installs them before the build).
-# Output: ci-out/ (the .deb packages, build log, lintian report and the output of
-#         the tests that fail).
+# Output: ci-out/ (the .deb packages, the source package: .dsc and its tarballs, SHA256SUMS
+#         over those package files (what tlania-distro repo/collect.sh checks), the .changes
+#         and .buildinfo, the build log, the lintian report and the output of the tests that
+#         fail).
 set -uo pipefail
 top=$(pwd)
 out=$top/ci-out
@@ -100,7 +102,7 @@ if [ -n "$sibs" ]; then
     endgroup
 fi
 
-group "Build binary packages"
+group "Build the source and binary packages"
 # .github/ci/prebuild (optional, executable): prepares a source tree that is not the
 # repository itself (a 3.0 (quilt) package with upstream orig tarballs, D41). It gets an
 # empty work directory as $1, may print progress on stderr, and prints on stdout the
@@ -113,11 +115,35 @@ if [ -x .github/ci/prebuild ]; then
     [ -d "$build_dir/debian" ] || die ".github/ci/prebuild: no debian/ in '$build_dir'"
     echo "building in $build_dir (.github/ci/prebuild)"
 fi
-if ! (cd "$build_dir" && dpkg-buildpackage -us -uc -b) > "$out/build.log" 2>&1; then
+# Full build (source + binary): the release (tlania-distro repo/collect.sh) takes the .dsc and
+# its tarballs together with the .deb packages. -sa: the .changes always names the orig
+# tarballs of a 3.0 (quilt) package, also for a later Debian revision. -I: the default
+# dpkg-source exclusions (VCS directories); -Ici-out: this script's output never goes into a
+# native source tarball.
+if ! (cd "$build_dir" && dpkg-buildpackage -us -uc -sa -I -Ici-out) > "$out/build.log" 2>&1; then
     tail -40 "$out/build.log"; endgroup; die "dpkg-buildpackage failed (ci-out/build.log)"
 fi
-cp "$build_dir"/../*.deb "$build_dir"/../*.changes "$build_dir"/../*.buildinfo "$out/"
-ls -1 "$out"/*.deb
+src=$(cd "$build_dir" && dpkg-parsechangelog -S Source) ver=$(cd "$build_dir" && dpkg-parsechangelog -S Version)
+changes=$(ls "$build_dir/../${src}_${ver#*:}_"*.changes 2>/dev/null)
+[ "$(echo "$changes" | wc -w)" = 1 ] || die "expected one ${src}_${ver#*:}_*.changes next to $build_dir: $changes"
+# every file the .changes names (source package, binaries, .buildinfo) and the .changes itself
+for f in $(awk '/^Files:/ {f = 1; next} /^[^ ]/ {f = 0} f && NF == 5 {print $5}' "$changes"); do
+    cp "$build_dir/../$f" "$out/" || die "missing build output $f"
+done
+cp "$changes" "$out/"
+for dsc in "$out"/*.dsc; do # the files the .dsc names (orig and debian tarballs)
+    for f in $(awk '/^Checksums-Sha256:/ {f = 1; next} /^[^ ]/ {f = 0} f && NF == 3 {print $3}' "$dsc"); do
+        [ -f "$out/$f" ] || die "${dsc##*/} names $f, not in the build output"
+    done
+done
+# SHA256SUMS: the package files of this build (.deb, .udeb, .dsc, tarballs), plain names
+pkgfiles=""
+for f in "$out"/*.deb "$out"/*.udeb "$out"/*.dsc "$out"/*.tar.* "$out"/*.diff.gz; do
+    [ -f "$f" ] && pkgfiles="$pkgfiles ${f##*/}"
+done
+(cd "$out" && sha256sum -- $pkgfiles > SHA256SUMS) || die "SHA256SUMS"
+grep -q '\.dsc$' "$out/SHA256SUMS" || die "no .dsc in the build output"
+cat "$out/SHA256SUMS"
 endgroup
 
 group "Lintian (errors fail, warnings are reported)"

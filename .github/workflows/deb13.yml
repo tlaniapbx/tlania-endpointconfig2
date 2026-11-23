@@ -93,11 +93,21 @@ jobs:
       - name: Build .deb packages and run tests
         working-directory: ${{ github.event.repository.name }}
         run: bash .github/ci/deb13.sh
+      # the release input (tlania-distro .github/workflows/release.yml, repo/collect.sh): the
+      # .deb packages, the source package (.dsc + tarballs) and SHA256SUMS over all of them,
+      # flat (no ci-out/siblings/)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: success()
         with:
           name: debs-${{ github.event.repository.name }}-${{ github.sha }}
-          path: ${{ github.event.repository.name }}/ci-out/*.deb
+          path: |
+            ${{ github.event.repository.name }}/ci-out/*.deb
+            ${{ github.event.repository.name }}/ci-out/*.udeb
+            ${{ github.event.repository.name }}/ci-out/*.dsc
+            ${{ github.event.repository.name }}/ci-out/*.tar.*
+            ${{ github.event.repository.name }}/ci-out/*.diff.gz
+            ${{ github.event.repository.name }}/ci-out/SHA256SUMS
+          if-no-files-found: error
           retention-days: 14
       # on failure: only the build log, the lintian report and the output of the failing
       # tests (artifact space is small)
@@ -108,6 +118,11 @@ jobs:
           path: |
             ${{ github.event.repository.name }}/ci-out/
             !${{ github.event.repository.name }}/ci-out/*.deb
+            !${{ github.event.repository.name }}/ci-out/*.udeb
+            !${{ github.event.repository.name }}/ci-out/*.dsc
+            !${{ github.event.repository.name }}/ci-out/*.tar.*
+            !${{ github.event.repository.name }}/ci-out/*.diff.gz
+            !${{ github.event.repository.name }}/ci-out/siblings/
           retention-days: 7
           if-no-files-found: ignore
 
