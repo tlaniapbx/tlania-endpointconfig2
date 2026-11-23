@@ -1,5 +1,5 @@
 # Builds the .deb packages on Debian 13 and runs the repository tests (.github/ci/deb13.sh).
-# Same file in every Tlania component repository (the deb13 counterpart of el10.yml).
+# Same file in every Tlania component repository.
 #
 # Tests that read a sibling repository (../tlania-framework, ../tlania-email_admin, ../tlania-system,
 # ../tlania-config_helpers) get it through a read-only deploy key stored in the secrets

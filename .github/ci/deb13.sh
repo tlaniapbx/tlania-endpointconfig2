@@ -6,7 +6,7 @@
 # debian/control), checks them with lintian (errors fail, warnings are reported),
 # installs the built packages and then runs the repository tests as an unprivileged user:
 #   *_test.php  *_test.sh  check-*.sh  check_*.sh  test_*.py  *_test.lua
-# Optional per-repository files (same as the EL10 runner):
+# Optional per-repository files:
 #   .github/ci/deps   extra packages the tests need, one per line
 #   .github/ci/skip   tests that do not run here: "<path or dir/>  # reason" (they need
 #                     a live PBX, the lab VM or network access)
