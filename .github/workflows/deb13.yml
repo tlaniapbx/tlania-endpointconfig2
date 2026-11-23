@@ -35,7 +35,7 @@ jobs:
       # some tests isolate root-only checks with unshare (user and mount namespaces),
       # which the default seccomp profile of the container refuses
       options: --privileged
-    timeout-minutes: 45
+    timeout-minutes: 150
     env:
       BRANCH: ${{ github.head_ref || github.ref_name }}
       FRAMEWORK_KEY: ${{ secrets.TLANIA_FRAMEWORK_DEPLOY_KEY }}

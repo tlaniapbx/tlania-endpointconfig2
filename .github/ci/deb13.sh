@@ -24,6 +24,10 @@
 #                     directory outside ci-out/).
 #   .github/ci/asroot tests that run as root ("<path>  # reason"): they check root-only
 #                     behaviour (the runner does not let a regular user use unshare -r)
+#   .github/ci/timeouts per-test time limits in seconds: "<path> <seconds>  # reason", one per
+#                     line (path as listed by the test search, with or without ./). A test not
+#                     listed gets the default limit of 600 s; a test over its limit is killed
+#                     and counted as a failure.
 # Environment: Debian 13 ships PHP 8.4; a repository whose tests need php declares
 #              php-cli (and the extensions) in .github/ci/deps or in debian/control
 #              Build-Depends (apt-get build-dep installs them before the build).
@@ -179,6 +183,19 @@ useradd -m ci 2>/dev/null || true
 chown -R ci: "$(dirname "$top")"
 skip=$(nocomment .github/ci/skip | awk '{print $1}')
 asroot=$(nocomment .github/ci/asroot | awk '{print $1}' | xargs)
+# .github/ci/timeouts (optional): "<path> <seconds>" per test, default 600 s
+timeouts=$(nocomment .github/ci/timeouts)
+while read -r tpath tsecs _; do
+    [ -n "$tpath" ] || continue
+    printf '%s\n' "$tsecs" | grep -Eqx '[1-9][0-9]*' || die "timeouts: bad seconds '$tsecs' for $tpath"
+done <<< "$timeouts"
+timeout_of() {
+    local tpath tsecs
+    while read -r tpath tsecs _; do
+        [ "./${tpath#./}" = "$1" ] && { echo "$tsecs"; return; }
+    done <<< "$timeouts"
+    echo 600
+}
 skipped() { local s; for s in $skip; do case "$1" in "./${s%/}"|"./${s%/}/"*) return 0;; esac; done; return 1; }
 tests=$(find . -path ./.git -prune -o -path ./ci-out -prune -o -type f \
     \( -name '*_test.php' -o -name '*_test.sh' -o -name 'check-*.sh' -o -name 'check_*.sh' \
@@ -197,10 +214,13 @@ for t in $tests; do
     log="$out/test-$(echo "${t#./}" | tr '/' '_').log"
     runas="sudo -u ci -H env HOME=/home/ci TLANIA_DEB_DIR=$out"
     case " $asroot " in *" ${t#./} "*) runas="" ;; esac
-    if $runas timeout 600 $cmd > "$log" 2>&1; then
+    limit=$(timeout_of "$t")
+    if $runas timeout "$limit" $cmd > "$log" 2>&1; then
         pass=$((pass+1)); echo "PASS $t"; rm -f "$log"
     else
-        fail=$((fail+1)); failed="$failed $t"; echo "FAIL $t"
+        rc=$?
+        fail=$((fail+1)); failed="$failed $t"
+        if [ "$rc" = 124 ]; then echo "FAIL $t (killed after the ${limit} s limit, .github/ci/timeouts)"; else echo "FAIL $t"; fi
         group "output of $t"; tail -40 "$log"; endgroup
     fi
 done
