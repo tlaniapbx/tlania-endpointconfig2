@@ -1,3 +1,14 @@
+tlania-endpointconfig2 (5.0.0.22) trixie; urgency=medium
+
+  * Purge drops the endpointconfig database: the module now ships
+    setup/db/delete/endpointconfig/1_endpointconfig.sql, which
+    tlania-dbprocess delete runs (it ran nothing before, so a purge left the
+    database and a later install was refused by tlania-module-sync).
+  * Lifecycle test: pjsip_notify.conf may be 0640 or 0660 (tlaniaPBX's
+    chown step adds group write to /etc/asterisk when installed later).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 21:30:00 +0000
+
 tlania-endpointconfig2 (5.0.0.21) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and

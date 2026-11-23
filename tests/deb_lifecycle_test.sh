@@ -62,7 +62,7 @@ check "phone files copied into the TFTP root (asterisk, 0644)" \
     '[ "$(st "$TFTP/XMLDefault.cnf.xml")" = "asterisk:asterisk 644" ] && [ -f "$TFTP/backgrounds/grandstream/gxp21xx.jpg" ] && [ -f "$TFTP/P0S3-08-8-00.sb2" ]'
 check "list of copied files kept for purge" '[ "$(grep -c . /var/lib/tlania-endpointconfig2/tftp-files)" -ge 20 ]'
 check "site template directory /etc/tlania/endpoint-classes/tpl" '[ -d "$TPL" ]'
-check "pjsip_notify.conf 0640 asterisk:asterisk" '[ "$(st "$NOTIFY")" = "asterisk:asterisk 640" ]'
+check "pjsip_notify.conf 0640 (0660 once tlaniaPBX applies g+w to /etc/asterisk) asterisk:asterisk" 'case "$(st "$NOTIFY")" in "asterisk:asterisk 640"|"asterisk:asterisk 660") true ;; *) false ;; esac'
 if as_ast asterisk -rx 'core show version' >/dev/null 2>&1; then
     check "res_pjsip_notify loaded in the running Asterisk" 'as_ast asterisk -rx "module show like res_pjsip_notify" | grep -q "res_pjsip_notify.so.*Running"'
 fi
