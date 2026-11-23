@@ -18,6 +18,7 @@ paths = [
   # Phone provisioning templates with empty password placeholders
   # (old path kept so scans of pre-rename history stay clean)
   '''setup/usr/share/elastix/endpoint-classes/tpl/''',
+  '''setup/usr/share/issabel/endpoint-classes/tpl/''',
   '''setup/usr/share/tlania/endpoint-classes/tpl/''',
   # Vendored oauth-php library and its tests (superfecta)
   '''superfecta/includes/oauth-php/''',
@@ -46,4 +47,13 @@ regexTarget = "match"
 regexes = [
   '''^(TLANIA_SIGNING_KEY_FPR|TLANIA_KEY_FPR|CD_KEY_FPR|TLANIA_SUBKEY)=[0-9A-F]{40}\s*$''',
   '''^SIGNING_SUBKEY: [0-9A-F]{40}\s*$''',
+]
+
+# The two public Tlania archive key fingerprints themselves, wherever a test quotes them
+# (grep -qx '...', printf '...'): only these exact values, as the detected secret.
+[[allowlists]]
+description = "Public Tlania archive key fingerprints (exact values)"
+regexTarget = "secret"
+regexes = [
+  '''^(A6D248297AB2E6CEE70A5C5E755FC7779BC99E1A|F612214267D887A14FCB03FA8FB57350DD0CF4F7)$''',
 ]
