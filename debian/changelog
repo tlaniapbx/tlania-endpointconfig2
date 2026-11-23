@@ -1,3 +1,10 @@
+tlania-endpointconfig2 (5.0.0.21) trixie; urgency=medium
+
+  * Maintainer is the official project identity (FX-51); Homepage, Vcs and
+    Source fields point at github.com/tlaniapbx.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
+
 tlania-endpointconfig2 (5.0.0.20) trixie; urgency=medium
 
   * First Debian package (Phase 15, T15.4f). Version 5.0.0.20 continues the
