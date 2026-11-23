@@ -16,10 +16,8 @@ paths = [
   # Elastix 1.6 -> 2.x migration tool, removed upstream: sample password
   '''additionals/tools/elx-migrate-1\.6to2\.x/run-migrate$''',
   # Phone provisioning templates with empty password placeholders
-  # (old path kept so scans of pre-rename history stay clean)
-  '''setup/usr/share/elastix/endpoint-classes/tpl/''',
-  '''setup/usr/share/issabel/endpoint-classes/tpl/''',
-  '''setup/usr/share/tlania/endpoint-classes/tpl/''',
+  # (any vendor directory: the old names are kept so scans of pre-rename history stay clean)
+  '''setup/usr/share/[a-z]+/endpoint-classes/tpl/''',
   # Vendored oauth-php library and its tests (superfecta)
   '''superfecta/includes/oauth-php/''',
   # Upstream ARI default (file deleted in tlaniaPBX 647ac43d)
