@@ -1,3 +1,11 @@
+tlania-endpointconfig2 (5.0.0.23) trixie; urgency=medium
+
+  * Spanish translations for the endpoint configurator: 4 strings of the
+    GUI and 20 of the phones XML service (phonesrv), which loads no catalog
+    yet. New tests/lang_es_coverage_test.php checks every _tr() string.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:18:19 +0000
+
 tlania-endpointconfig2 (5.0.0.22) trixie; urgency=medium
 
   * Purge drops the endpointconfig database: the module now ships
