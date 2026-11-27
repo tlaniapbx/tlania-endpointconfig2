@@ -1,3 +1,13 @@
+tlania-endpointconfig2 (5.0.0.24) trixie; urgency=medium
+
+  * The phones XML service (phonesrv.php and contacts.php) loads the
+    framework and endpoint_configurator language catalogs for the
+    configured system language (English fallback), after the existing
+    token checks and without a GUI session, so its strings are translated.
+    New tests/web_phonesrv_lang_test.php.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:21:47 +0000
+
 tlania-endpointconfig2 (5.0.0.23) trixie; urgency=medium
 
   * Spanish translations for the endpoint configurator: 4 strings of the

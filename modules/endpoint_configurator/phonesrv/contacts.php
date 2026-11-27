@@ -82,6 +82,9 @@ if (!$pACL->checkPassword($exten, $partes[1]) || (string)$pACL->getUserExtension
      print 'Invalid hash';
      exit;
 } else {
+    // Catálogos del framework y del módulo para el idioma configurado del sistema
+    load_language(TLANIA_BASE);
+    load_language_module('endpoint_configurator', TLANIA_BASE);
     $dsn = generarDSNSistema('asteriskuser', 'endpointconfig', TLANIA_BASE);
     $db = new paloDB($dsn);
     $vendor = new $sManufacturer($db, 'http://'.$_SERVER['SERVER_ADDR'].'/modules/endpoint_configurator/phonesrv/contacts.php/'.$sManufacturer.'/'.$sAuthToken);

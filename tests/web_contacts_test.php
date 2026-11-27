@@ -42,6 +42,8 @@ function check($name, $ok, $detail = '')
 file_put_contents("$scratch/html/libs/misc.lib.php", '<?php
 function load_default_timezone() {}
 function generarDSNSistema($u, $d, $b = "") { return "fake://$d"; }
+function load_language($b = "") {}
+function load_language_module($m, $b = "") {}
 ');
 file_put_contents("$scratch/html/configs/default.conf.php", '<?php $arrConf["tlania_dsn"]["acl"] = "fake://acl";');
 file_put_contents("$scratch/html/libs/paloSantoDB.class.php", '<?php class paloDB { function __construct($dsn) {} }');

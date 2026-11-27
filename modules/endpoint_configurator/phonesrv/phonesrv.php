@@ -110,6 +110,11 @@ if (!$bGlobalScope) {
     $endpoint_id = $tupla['id'];
 }
 
+// Catálogos del framework y del módulo para el idioma configurado del sistema
+// (inglés si no hay traducción); sin sesión: el teléfono no inicia sesión.
+load_language(TLANIA_BASE);
+load_language_module('endpoint_configurator', TLANIA_BASE);
+
 $vendor = new $sManufacturer($db, 'http://'.$_SERVER['SERVER_ADDR'].'/modules/endpoint_configurator/phonesrv/phonesrv.php/'.$sManufacturer.'/'.$sAuthToken);
 $vendor->setGlobalScope($bGlobalScope);
 $vendor->handle($endpoint_id, $pathList);
