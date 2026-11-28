@@ -14,3 +14,8 @@ Nothing was relicensed: every file keeps its original license and copyright head
 License text: LICENSE.
 Third-party components bundled in this repository and their licenses:
 THIRD_PARTY.md.
+
+Acknowledgements:
+This component builds on the work of the Issabel Foundation, PaloSanto Solutions, Elastix, FreePBX and Asterisk contributors, and bundles third-party components by their authors: Ember.js (Tilde Inc. and contributors; Strobe Inc.; Apple Inc.); Handlebars (Yehuda Katz); liteUploader (Aaron Burtnyk) (see THIRD_PARTY.md).
+
+Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.

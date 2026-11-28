@@ -1,0 +1,1 @@
+License not determined; see docs/legal/PROVENANCE.md and the incident register in tlania-distro/reports/license-audit/unresolved-licenses.csv; no license is granted or implied by this placeholder.
