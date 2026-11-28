@@ -112,7 +112,7 @@ Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de c�
 Este repositorio conserva las licencias y los avisos de copyright del software original.
 
 Tlania es desarrollada por **Evert Daniel Romero Garrido**
-([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+([tlaniapbx@gmail.com](mailto:tlaniapbx@gmail.com)).
 
 Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
 **Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma

@@ -1,7 +1,7 @@
 Source: tlania-endpointconfig2
 Section: comm
 Priority: optional
-Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Maintainer: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Build-Depends: debhelper-compat (= 13),
                unzip
 Standards-Version: 4.7.2

@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tlania-endpointconfig2
-Upstream-Contact: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Upstream-Contact: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-endpointconfig2
 Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
  License of the component: GPL-2.0-only; the source headers

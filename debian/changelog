@@ -6,7 +6,7 @@ tlania-endpointconfig2 (5.0.0.24) trixie; urgency=medium
     token checks and without a GUI session, so its strings are translated.
     New tests/web_phonesrv_lang_test.php.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:21:47 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:21:47 +0000
 
 tlania-endpointconfig2 (5.0.0.23) trixie; urgency=medium
 
@@ -14,7 +14,7 @@ tlania-endpointconfig2 (5.0.0.23) trixie; urgency=medium
     GUI and 20 of the phones XML service (phonesrv), which loads no catalog
     yet. New tests/lang_es_coverage_test.php checks every _tr() string.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:18:19 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:18:19 +0000
 
 tlania-endpointconfig2 (5.0.0.22) trixie; urgency=medium
 
@@ -25,14 +25,14 @@ tlania-endpointconfig2 (5.0.0.22) trixie; urgency=medium
   * Lifecycle test: pjsip_notify.conf may be 0640 or 0660 (tlaniaPBX's
     chown step adds group write to /etc/asterisk when installed later).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 21:30:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 21:30:00 +0000
 
 tlania-endpointconfig2 (5.0.0.21) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
     Source fields point at github.com/tlaniapbx.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:19 +0000
 
 tlania-endpointconfig2 (5.0.0.20) trixie; urgency=medium
 
@@ -56,4 +56,4 @@ tlania-endpointconfig2 (5.0.0.20) trixie; urgency=medium
     res_pjsip_notify is loaded when Asterisk runs; the SELinux block is
     dropped (T14.6).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 12:00:00 +0000
