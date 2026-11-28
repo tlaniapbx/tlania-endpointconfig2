@@ -103,3 +103,4 @@ span issabelbackup(?=[-)]) in={README.md,modules/backup_restore/libs/backupFiles
 span issabel-known-phones in={setup/usr/share/tlania/privileged/dhcpconfig,tests/network_dhcp_test.php}  # S9: reader of the ISC dhcpd.conf written by Issabel on EL8 (W3)
 span issabel456 in=tests/backupengine_fixes_test.php  # the test asserts the old default admin password is gone (W3)
 span no[_-]issabel  # the name of the T5.5 source gate (tests/no_issabel_test.sh, tests/no_issabel/) wherever other files refer to it
+line (?i:issabel) in={COPYRIGHT.md,docs/legal/PROVENANCE.md,REUSE.toml}  # license compliance: provenance and copyright documents must name the upstream project and original holders (GPLv2 section 2, S1/S5); not renamed
