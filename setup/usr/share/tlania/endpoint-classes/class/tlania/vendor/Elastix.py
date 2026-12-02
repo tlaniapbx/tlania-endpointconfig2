@@ -43,8 +43,8 @@ class Endpoint(tlania.vendor.Grandstream.Endpoint):
         self._language = 'es'
 
     def probeModel(self):
-        ''' Probe specific model of Elastix phone. This method should only be
-            entered on non-Grandstream models (LXP-180) '''
+        ''' Sondea el modelo específico del teléfono Elastix. Este método solo debe
+            ejecutarse en modelos que no son Grandstream (LXP-180) '''
         sModel = None
         htmlbody = ''
         try:
@@ -196,22 +196,22 @@ class Endpoint(tlania.vendor.Grandstream.Endpoint):
     
     # TODO: consolidar con mismo método de RCA
     def _doAuthPostIP160s(self, urlpath, postvars):
-        '''Send a POST request to the IP160s phone, in the special way required.
-        
-        The IP160s firmware has a shoddy implementation for processing of POST
-        requests. When processing a POST request, the firmware expects each of
-        the form variables to appear in a specific position in the encoding
-        string sent by the browser, rather than relying on the key/value 
-        structure that is implied by the encoding protocol. This firmware happens
-        to work with ordinary web browsers because they, by lucky chance, send
-        the variables in form order. However, if urllib is used to encode an
-        ordinary dictionary of variables, there is no ordering guarantee (in 
-        Python 2.4) and the variables get sent out of order. The firwmare will
-        then set the variables according to the received position, which results
-        in a broken setup.
-        
-        An OrderedDict would be ideal for this, but for now I will manually build
-        an array of 2-tuples and use that to encode the POST data.
+        '''Envía una petición POST al teléfono IP160s, de la forma especial que requiere.
+
+        El firmware del IP160s tiene una implementación deficiente del procesamiento de
+        peticiones POST. Al procesar una petición POST, el firmware espera que cada una de
+        las variables del formulario aparezca en una posición específica de la cadena
+        de codificación que envía el navegador, en lugar de apoyarse en la estructura
+        clave/valor que implica el protocolo de codificación. Este firmware funciona
+        con los navegadores web ordinarios porque, por pura casualidad, envían
+        las variables en el orden del formulario. Sin embargo, si se usa urllib para codificar un
+        diccionario ordinario de variables, no hay garantía de orden (en
+        Python 2.4) y las variables se envían desordenadas. El firmware
+        establece entonces las variables según la posición recibida, lo que resulta
+        en una configuración dañada.
+
+        Un OrderedDict sería ideal para esto, pero por ahora se construye manualmente
+        un arreglo de tuplas de 2 elementos y se usa para codificar los datos del POST.
         '''
         postdata = []
         for tuple in postvars:
@@ -219,18 +219,18 @@ class Endpoint(tlania.vendor.Grandstream.Endpoint):
         return self._doAuthPost(urlpath, '&'.join(postdata))
 
     def _getAuthOpener_LXP150(self, http_user, http_pass):
-        ''' Create an authenticated opener for the LXPx50 series.
-        
-        The LXPx50 HTTP authentication is again weird. First, a request must be
-        sent to the phone with a Cookie with a SessionId set to a random number
-        between 0 and 99999. Sending 0 works just as well. The first request must
-        be a GET that asks the phone to calculate a hash for a specified username
-        and password. The hash is embedded inside a HTML fragment in the response.
-        Next the hash must be sent as a new Cookie in a POST request that also
-        includes the original SessionId number and the UserName as cookies. A
-        successful login returns a response with the phone status, including the
-        phone model. Additionally, the response after a successful login includes
-        a brand new SessionId that must be replaced in the opener cookie.
+        ''' Crea un abridor (opener) autenticado para la serie LXPx50.
+
+        La autenticación HTTP del LXPx50 vuelve a ser extraña. Primero debe enviarse una petición
+        al teléfono con una Cookie con un SessionId establecido en un número aleatorio
+        entre 0 y 99999. Enviar 0 funciona igual de bien. La primera petición debe
+        ser un GET que pida al teléfono calcular un hash para un nombre de usuario y
+        una contraseña específicos. El hash está incrustado dentro de un fragmento HTML de la respuesta.
+        Después, el hash debe enviarse como una nueva Cookie en una petición POST que también
+        incluya el número SessionId original y el UserName como cookies. Un
+        inicio de sesión exitoso devuelve una respuesta con el estado del teléfono, incluido el
+        modelo del teléfono. Además, la respuesta tras un inicio de sesión exitoso incluye
+        un nuevo SessionId que debe reemplazarse en la cookie del abridor.
         '''
         cookiejar = http.cookiejar.CookieJar(http.cookiejar.DefaultCookiePolicy(rfc2965=True))
         sesscookie = http.cookiejar.Cookie(None, 'SessionId', '0', None, False,

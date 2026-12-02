@@ -23,7 +23,7 @@
 /*
  * Prueba de regresión de PHP 8.5 para el módulo endpoint_configurator.
  *
- * Covered:
+ * Cubre:
  *  - Descarga/subida CSV (EndpointFile_Nested, EndpointFile_Legacy): escape
  *    RFC 4180 explícito (sin escape con barra invertida), ida y vuelta de un valor que termina en
  *    una barra invertida, líneas en blanco/comentario/cortas analizadas sin avisos.
@@ -32,7 +32,7 @@
  *    estilo PHP4 nunca se llaman en PHP 8).
  *  - EndpointManager_Standard::guardarDetalles(): cuentas ordenadas y
  *    renumeradas en cada llamada, IP estática con salto de línea final rechazada.
- *  - RSS (D6): sin SimplePie el lector de feeds devuelve un aviso, sin fatal.
+ *  - RSS: sin SimplePie el lector de feeds devuelve un aviso, sin fatal.
  *  - Sin archivo de depuración fijo en /tmp en la clase del flujo de eventos.
  *
  * Las bibliotecas del framework, paloDB y la libreta de direcciones se reemplazan por simulaciones
@@ -82,7 +82,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* ----------------------------------------------------------------- fakes */
+/* ----------------------------------------------------------------- simulaciones */
 
 $docroot = "$scratch/html/";
 foreach (array('libs', 'configs', 'modules/address_book/libs', 'modules/address_book/configs') as $d)

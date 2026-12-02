@@ -44,10 +44,10 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of Damall phone
-        
-        The Damall web admin interface uses Basic authentication for access 
-        control. The authentication realm exposes the phone model like this:
+        '''Sondea el modelo específico del teléfono Damall
+
+        La interfaz web de administración de Damall usa autenticación Basic para el control
+        de acceso. El realm de autenticación expone el modelo del teléfono así:
         
         HTTP/1.1 401 Unauthorized
         Server: Damall-WebServer
@@ -72,13 +72,13 @@ class Endpoint(BaseEndpoint):
         if sModel != None: self._saveModel(sModel)
     
     def updateLocalConfig(self):
-        '''Configuration for Damall endpoints (local)
-        
-        The file XXXXXXXXXXXX.cfg contains the plaintext SIP configuration. Here
-        XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify reboot-yealink {$IP}. Verified with Damall D-3310.
+        '''Configuración de los endpoints Damall (local)
+
+        El archivo XXXXXXXXXXXX.cfg contiene la configuración SIP en texto plano. Aquí
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify reboot-yealink {$IP}. Verificado con Damall D-3310.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

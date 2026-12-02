@@ -18,18 +18,18 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Source gate of the Tlania rename (T5.5, S8): fails when a tracked file name or file content
-# contains `issabel` (any case) outside the allowlist keep.txt.
+# Compuerta de código fuente del renombrado de Tlania: falla cuando el nombre o el contenido de un archivo rastreado
+# contiene `issabel` (en cualquier capitalización) fuera de la lista de excepciones keep.txt.
 #
-# Usage: bash no_issabel_test.sh [REPO_DIR]   (default: the git repository this script lives in)
+# Uso: bash no_issabel_test.sh [DIR_DEL_REPOSITORIO]   (por omisión, el repositorio git donde reside este script)
 #
-# Layout: the checker and the allowlist travel with the script, so the gate runs in every component
-# repo's CI without the tlania-distro umbrella checked out:
+# Estructura: el verificador y la lista de excepciones viajan con el script, de modo que la compuerta se ejecuta en la CI de cada repositorio de componente
+# sin necesidad de tener descargado el repositorio general tlania-distro:
 #   component repos  tests/no_issabel_test.sh + tests/no_issabel/{keep.txt,no_issabel_check.py}
 #   tlania-distro    rename/gate/no_issabel_test.sh + rename/gate/{keep.txt,no_issabel_check.py}
-# keep.txt and no_issabel_check.py are generated copies of rename/keep.txt and rename/tlania-rename
-# (`tlania-rename --export-gate DIR`); never edit the copies.
-# Exit: 0 clean, 1 hits found, 2 setup error. Needs bash, git and python3 (stdlib only).
+# keep.txt y no_issabel_check.py son copias generadas de rename/keep.txt y rename/tlania-rename
+# (`tlania-rename --export-gate DIR`); nunca edite las copias.
+# Salida: 0 limpio, 1 se encontraron coincidencias, 2 error de configuración. Requiere bash, git y python3 (solo biblioteca estándar).
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 data=$here/no_issabel

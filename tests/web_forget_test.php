@@ -26,7 +26,7 @@
  * en la red (sin last_known_ipv4) no podía olvidarse, porque
  * --clearconfig se ejecutaba siempre y falla cuando ningún endpoint seleccionado tiene IP.
  *
- * Covered:
+ * Cubre:
  *  - selección sin endpoint detectado: sin --clearconfig, filas eliminadas;
  *  - selección con un endpoint detectado: --clearconfig sigue ejecutándose primero y un
  *    fallo conserva las filas (aquí el programa no está instalado, así que falla).

@@ -18,10 +18,10 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Tests for the provisioning core: tlania.BaseEndpoint and tlania.Extension.
+'''Pruebas del núcleo de aprovisionamiento: tlania.BaseEndpoint y tlania.Extension.
 
-Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
-MySQLdb, tempita and AMI are replaced by in-process fakes.
+Ejecutar: python3 -m unittest discover -s tests -p 'test_core_*.py'
+MySQLdb, tempita y AMI se reemplazan por simulaciones dentro del proceso.
 '''
 import sys
 sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
@@ -37,7 +37,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import test_core_ami  # noqa: E402  (installs the stubs and the class path)
+import test_core_ami  # noqa: E402  (instala los stubs y la ruta de clases)
 
 import tlania  # noqa: E402
 
@@ -89,7 +89,7 @@ class FakePool(object):
 
 
 class FakeCursor(object):
-    '''Answers SQL by regex; records every statement.'''
+    '''Responde SQL por expresión regular; registra cada sentencia.'''
     def __init__(self, rules):
         self.rules = rules
         self.executed = []
@@ -166,7 +166,7 @@ class ImportTest(unittest.TestCase):
 class TftpDirTest(unittest.TestCase):
 
     def test_endpoint_uses_the_platform_tftp_root(self):
-        # dir.tftp_root of the platform layer (sibling debian13.conf in the tests)
+        # dir.tftp_root de la capa de plataforma (debian13.conf hermano en las pruebas)
         self.assertEqual(BE.TFTP_DIR, '/srv/tftp')
         e, _ = endpoint()
         self.assertEqual(e._tftpdir, BE.TFTP_DIR)
@@ -390,7 +390,7 @@ class ThreadConnectionPoolTest(unittest.TestCase):
 
 
 class ReadSettingTest(unittest.TestCase):
-    '''A missing {tech}settings table falls back to the channel default port'''
+    '''Una tabla {tech}settings ausente recurre al puerto predeterminado del canal'''
 
     def test_missing_table_uses_default(self):
         class Cursor(object):

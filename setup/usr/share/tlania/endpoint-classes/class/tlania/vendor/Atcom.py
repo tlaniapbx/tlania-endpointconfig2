@@ -52,12 +52,12 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of the Atcom phone
+        '''Sondea el modelo específico del teléfono Atcom
 
-        To probe for the specific model, a telnet session is started. If the
-        first thing the phone asks is 'Password:', it is an AT320. Otherwise,
-        we log in with the default credentials, and check the prompt. The default
-        prompt contains the phone model.
+        Para sondear el modelo específico se inicia una sesión telnet. Si lo primero
+        que pregunta el teléfono es 'Password:', es un AT320. De lo contrario,
+        se inicia sesión con las credenciales predeterminadas y se revisa el indicador. El indicador
+        predeterminado contiene el modelo del teléfono.
         '''
         telnet = None
         try:
@@ -121,18 +121,18 @@ class Endpoint(BaseEndpoint):
         if sModel != None: self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        '''Configuration for ATCOM endpoints
+        '''Configuración de los endpoints ATCOM
 
-        For model AT320, it is necessary to connect to the phone via telnet, and
-        issue a series of commands to set the registration address.
+        Para el modelo AT320 es necesario conectarse al teléfono por telnet y
+        emitir una serie de comandos para establecer la dirección de registro.
 
-        For models AT530 and later, a file should be created in the platform TFTP
-        directory (dir.tftp_root), named atcXXXXXXXXXXXX.cfg where XXXXXXXXXXXX is the lowercase
-        MAC address of the phone Ethernet interface. This file contains the phone
-        connection parameters. There is a version string at the beginning of the
-        file, which must be set to a value greater than the version string stored
-        in the phone. To fetch the current version string, it is necessary to
-        issue a series of HTTP requests to the phone.'''
+        Para los modelos AT530 y posteriores debe crearse un archivo en el directorio TFTP
+        de la plataforma (dir.tftp_root), llamado atcXXXXXXXXXXXX.cfg, donde XXXXXXXXXXXX es la
+        dirección MAC en minúsculas de la interfaz Ethernet del teléfono. Este archivo contiene los parámetros
+        de conexión del teléfono. Hay una cadena de versión al inicio del
+        archivo, que debe establecerse en un valor mayor que la cadena de versión almacenada
+        en el teléfono. Para obtener la cadena de versión actual es necesario
+        emitir una serie de peticiones HTTP al teléfono.'''
 
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
@@ -255,31 +255,31 @@ class Endpoint(BaseEndpoint):
         return True
 
     def _updateLocalConfig_AT530(self):
-        ''' Local configuration for AT530 and later
-        The AT530 and later uses a web server that only understands HTTP/1.1, not
-        HTTP/1.0. Additionally, the server needs the Connection: keep-alive
-        header (even though keep-alive is supposed to be the HTTP/1.1 default),
-        and all of the requests must be performed on the same TCP connection, if
-        at all possible. Failure to follow these rules will result in truncated
-        output.
+        ''' Configuración local para el AT530 y posteriores
+        El AT530 y posteriores usan un servidor web que solo entiende HTTP/1.1, no
+        HTTP/1.0. Además, el servidor necesita el encabezado Connection: keep-alive
+        (aunque se supone que keep-alive es el valor predeterminado de HTTP/1.1),
+        y todas las peticiones deben realizarse en la misma conexión TCP, si
+        es posible. No seguir estas reglas produce una salida
+        truncada.
 
-        In some versions of the AT610 firmware, if the phone has been already
-        configured before, and an attempt is made to fetch the config.txt to
-        query the current version number, the request will hang for a very long
-        time (more than 5 minutes). Since all we need is the version number, not
-        the complete configuration, we attempt to fetch some known pages that
-        expose the current version number, which do not hang, before falling back
-        to the config.txt file.
+        En algunas versiones del firmware del AT610, si el teléfono ya se ha
+        configurado antes y se intenta obtener config.txt para
+        consultar el número de versión actual, la petición se queda colgada durante mucho
+        tiempo (más de 5 minutos). Como solo se necesita el número de versión, no
+        la configuración completa, se intenta obtener algunas páginas conocidas que
+        exponen el número de versión actual, que no se cuelgan, antes de recurrir
+        al archivo config.txt.
 
-        Additionally, in old versions of the AT610 firmware (2011 or earlier),
-        the phone will sometimes refuse to apply a configuration file, even
-        though it has a version number greater than the one announced by the
-        phone. This problem occurs intermittently and is a known firmware bug.
-        The only solution for this bug is a firmware update.
+        Además, en versiones antiguas del firmware del AT610 (2011 o anteriores),
+        el teléfono a veces se niega a aplicar un archivo de configuración, aunque
+        tenga un número de versión mayor que el que anunció el
+        teléfono. Este problema ocurre de forma intermitente y es un error conocido del firmware.
+        La única solución para este error es una actualización del firmware.
 
-        Very old versions of the AT530 firmware use a slightly different config
-        format from the newer versions. Old firmware can be identified because
-        it exposes the nonce in /right.htm instead of /.
+        Las versiones muy antiguas del firmware del AT530 usan un formato de configuración
+        ligeramente distinto al de las versiones más nuevas. El firmware antiguo se puede identificar porque
+        expone el nonce en /right.htm en lugar de en /.
         '''
         configVersion = self._fetchOldConfigVersion()
         if configVersion == None: return False
@@ -298,7 +298,7 @@ class Endpoint(BaseEndpoint):
         return self._transferConfig2Phone(sConfigFile)
 
     def _transferConfig2Phone(self, sConfigFile):
-        '''Transfer configuration file to Atcom phone (AT530 or later) '''
+        '''Transfiere el archivo de configuración al teléfono Atcom (AT530 o posterior) '''
         try:
             telnet = TelnetClient()
             telnet.open(self._ip, timeout=10)
@@ -353,7 +353,7 @@ class Endpoint(BaseEndpoint):
             return False
 
     def _fetchOldConfigVersion(self, customList = None):
-        '''Open connection to web interface to fetch current configuration '''
+        '''Abre una conexión a la interfaz web para obtener la configuración actual '''
         # Probar la siguiente URL donde podría encontrarse la versión de la configuración
         if customList == None:
             listaConfigVersion = (
@@ -385,10 +385,10 @@ class Endpoint(BaseEndpoint):
         return m.group(2)
 
     def _fetchAtcomCookies(self):
-        '''GET / in a separate request and return the cookies it sets.
+        '''Hace GET / en una petición aparte y devuelve las cookies que establece.
 
-        Newer firmware hands out the login nonce as an "auth" cookie instead
-        of a hidden form field.
+        El firmware más nuevo entrega el nonce de inicio de sesión como una cookie "auth" en lugar
+        de un campo oculto de formulario.
         '''
         cookiejar = http.cookiejar.CookieJar()
         try:
@@ -484,7 +484,7 @@ class Endpoint(BaseEndpoint):
         return True
 
     def _fetchAtcomAuthenticatedPage(self, urlsProbe):
-        '''Fetch the first page from the list of URLs under authentication '''
+        '''Obtiene la primera página de la lista de URL bajo autenticación '''
         htmlres = None
         try:
             http, nonce = self._setupAtcomAuthentication()
@@ -534,11 +534,11 @@ class Endpoint(BaseEndpoint):
         self._writeTemplate(sTemplate, vars, sConfigPath)
 
     def _updateLocalConfig_AT800(self):
-        ''' Local configuration for AT800
-        The AT800 uses a XML configuration file. For this phone, it is enough
-        to generate the XML content, then POST it through a special URL on the
-        phone, with no authentication. If successful, the phone reboots
-        immediately.
+        ''' Configuración local para el AT800
+        El AT800 usa un archivo de configuración XML. Para este teléfono basta
+        con generar el contenido XML y luego enviarlo con POST a una URL especial del
+        teléfono, sin autenticación. Si tiene éxito, el teléfono se reinicia
+        de inmediato.
         '''
         xmlcontent = self._getAtcom800Template()
         try:

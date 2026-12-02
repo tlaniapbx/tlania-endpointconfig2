@@ -1,6 +1,6 @@
 #!/bin/sh
-# prerm of tlania-endpointconfig2 (R4): remove disables the Apache drop-in (it stays on disk as
-# a conffile until purge); an upgrade changes nothing (D40).
+# prerm de tlania-endpointconfig2: remove deshabilita el complemento (drop-in) de Apache (permanece en disco como
+# un conffile hasta purge); una actualización no cambia nada.
 set -e
 
 case "$1" in

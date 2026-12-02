@@ -19,16 +19,16 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 # shellcheck disable=SC2015  # pass/fail never fail
-# Files of tlania-endpointconfig2 that sit where the platform layer says (Phase 14: T14.4, T14.5).
-# - TFTP: phones are served by tftpd-hpa, configured by file.tftp_defaults
-#   (/etc/default/tftpd-hpa); the reference file serves dir.tftp_root with --secure (the -s of
-#   the EL tftp.service drop-in, which is gone); it equals the defaults the tftpd-hpa postinst
-#   writes, so the package does not install it (T15.4f, R6);
-# - the Apache file lives in dir.apache_conf (conf-available, enabled with a2enconf by
-#   packaging) and nothing is left under /etc/httpd; its rules are unchanged: module PHP files
-#   denied, only phonesrv.php and contacts.php granted, no HTTPS redirect for phonesrv;
-# - when apache2 is installed, the Apache file parses on its own, with and without mod_rewrite.
-# The platform data comes from the sibling checkout ../tlania-config_helpers (required).
+# Archivos de tlania-endpointconfig2 que se ubican donde indica la capa de plataforma.
+# - TFTP: los teléfonos los sirve tftpd-hpa, configurado por file.tftp_defaults
+#   (/etc/default/tftpd-hpa); el archivo de referencia sirve dir.tftp_root con --secure (el -s del
+#   complemento (drop-in) tftp.service de EL, que ya no existe); es igual a los valores predeterminados que escribe el postinst de
+#   tftpd-hpa, por lo que el paquete no lo instala;
+# - el archivo de Apache reside en dir.apache_conf (conf-available, habilitado con a2enconf por el
+#   empaquetado) y no queda nada bajo /etc/httpd; sus reglas no cambian: archivos PHP del módulo
+#   denegados, solo se conceden phonesrv.php y contacts.php, sin redirección HTTPS para phonesrv;
+# - cuando apache2 está instalado, el archivo de Apache se analiza por sí solo, con y sin mod_rewrite.
+# Los datos de plataforma provienen del clon hermano ../tlania-config_helpers (obligatorio).
 # Usage: sh tests/platform_files_test.sh
 top=$(cd "$(dirname "$0")/.." && pwd)
 layer=$(dirname "$top")/tlania-config_helpers/platform
@@ -48,7 +48,7 @@ if [ ! -f "$layer/platform.sh" ] || [ ! -f "$layer/platform.d/debian13.conf" ]; 
 fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-# a copy owned by whoever runs the test: as root the layer refuses a file root does not own
+# una copia propiedad de quien ejecuta la prueba: como root la capa rechaza un archivo que root no posee
 cp "$layer/platform.d/debian13.conf" "$tmp/debian13.conf"
 chmod 644 "$tmp/debian13.conf"
 TLANIA_PLATFORM_FILE=$tmp/debian13.conf
@@ -74,13 +74,13 @@ if [ -f "$TFTP" ]; then
     n=$(grep -Evc '^[[:space:]]*(#|$)' "$TFTP")
     [ "$n" = 4 ] && pass "tftpd-hpa: only the four variables of the Debian file" \
         || fail "tftpd-hpa: only the four variables of the Debian file" "$n active lines"
-    # the file is shell-sourced by the init script: only VAR="value" lines, no expansion
+    # el script de inicio incluye el archivo con source: solo líneas VAR="valor", sin expansión
     grep -Ev '^[[:space:]]*(#|$)' "$TFTP" | grep -Evq '^TFTP_[A-Z]+="[^"$`\\]*"$' \
         && fail "tftpd-hpa: plain VAR=\"value\" lines only" || pass "tftpd-hpa: plain VAR=\"value\" lines only"
     grep -q '/tftpboot' "$TFTP" && fail "tftpd-hpa: no EL path /tftpboot" || pass "tftpd-hpa: no EL path /tftpboot"
 fi
 
-# --- Apache file in dir.apache_conf ---
+# --- archivo de Apache en dir.apache_conf ---
 AP=$top/setup$(get dir.apache_conf)/tlania-endpointconfig.conf
 [ -f "$AP" ] && pass "tlania-endpointconfig.conf in dir.apache_conf (${AP#"$top"/})" \
     || fail "tlania-endpointconfig.conf in dir.apache_conf" "${AP#"$top"/} missing"
@@ -99,7 +99,7 @@ if [ -f "$AP" ]; then
         || pass "apache: no User/Group directive"
 fi
 
-# --- Apache parse in isolation (only where apache2 is installed, e.g. tlania/base:deb13) ---
+# --- análisis de Apache de forma aislada (solo donde apache2 está instalado, p. ej. tlania/base:deb13) ---
 APACHE2=/usr/sbin/apache2
 MODS=/usr/lib/apache2/modules
 if [ -x "$APACHE2" ] && [ -d "$MODS" ] && [ -f "$AP" ]; then

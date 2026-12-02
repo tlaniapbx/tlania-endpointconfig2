@@ -1,10 +1,10 @@
 #!/bin/sh
-# postinst of tlania-endpointconfig2 (R4-R8; T15.4f, D26). Nothing here edits a file of
-# another package: /etc/default/tftpd-hpa (written by the tftpd-hpa postinst) already serves
-# dir.tftp_root with --secure. Menus and the endpointconfig database: tlania-framework trigger
-# (module.conf, R5).
-# Root-safety rule 1: dir.tftp_root and /etc/asterisk are writable by asterisk, so this script
-# never writes there as root: the phone files and pjsip_notify.conf are created as asterisk.
+# postinst de tlania-endpointconfig2. Nada aquí edita un archivo de
+# otro paquete: /etc/default/tftpd-hpa (escrito por el postinst de tftpd-hpa) ya sirve
+# dir.tftp_root con --secure. Menús y base de datos de endpointconfig: disparador (trigger) de tlania-framework
+# (module.conf).
+# Regla de seguridad de root: dir.tftp_root y /etc/asterisk son escribibles por asterisk, por lo que este script
+# nunca escribe allí como root: los archivos de los teléfonos y pjsip_notify.conf se crean como asterisk.
 set -e
 
 SHARE=/usr/share/tlania-endpointconfig2
@@ -17,16 +17,16 @@ case "$1" in
         tftp=$(platform_get dir.tftp_root)
         ast_user=$(platform_get user.php)
 
-        # drop-in of this package (D26); the helper respects what the administrator disabled
+        # complemento (drop-in) de este paquete; el auxiliar respeta lo que el administrador deshabilitó
         if [ -e /usr/share/apache2/apache2-maintscript-helper ]; then
             # shellcheck source=/dev/null
             . /usr/share/apache2/apache2-maintscript-helper
             apache2_invoke enconf tlania-endpointconfig
         fi
 
-        # TFTP root 0775 root:asterisk (tmpfiles.d of this package; debhelper applies it again
-        # after this script) and the phone files that are missing there, copied as asterisk
-        # without overwriting a file the configurator or the administrator changed
+        # raíz TFTP 0775 root:asterisk (tmpfiles.d de este paquete; debhelper lo aplica de nuevo
+        # después de este script) y los archivos de teléfonos que faltan allí, copiados como asterisk
+        # sin sobrescribir un archivo que el configurador o el administrador cambiaron
         if command -v systemd-tmpfiles >/dev/null; then
             systemd-tmpfiles --create tlania-endpointconfig2.conf >/dev/null 2>&1 || true
         fi
@@ -38,14 +38,14 @@ case "$1" in
             fi
         fi
 
-        # Phone reboot uses AMI PJSIPNotify: res_pjsip_notify needs pjsip_notify.conf (an empty
-        # file is enough). Created as asterisk with noclobber, 0640, never through a link.
+        # El reinicio de teléfonos usa AMI PJSIPNotify: res_pjsip_notify necesita pjsip_notify.conf (un archivo
+        # vacío basta). Se crea como asterisk con noclobber, 0640, nunca a través de un enlace.
         if [ -d /etc/asterisk ] && getent passwd "$ast_user" >/dev/null; then
             if [ ! -e /etc/asterisk/pjsip_notify.conf ] && [ ! -L /etc/asterisk/pjsip_notify.conf ]; then
                 runuser -u "$ast_user" -- sh -c 'set -C; umask 0137; : > /etc/asterisk/pjsip_notify.conf' \
                     2>/dev/null || echo "tlania-endpointconfig2: could not create /etc/asterisk/pjsip_notify.conf" >&2
             fi
-            # only when Asterisk is running (the remote console answers)
+            # solo cuando Asterisk está en ejecución (la consola remota responde)
             if runuser -u "$ast_user" -- asterisk -rx 'core show version' >/dev/null 2>&1; then
                 runuser -u "$ast_user" -- asterisk -rx 'module load res_pjsip_notify.so' >/dev/null 2>&1 || true
             fi

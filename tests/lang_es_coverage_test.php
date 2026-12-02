@@ -21,26 +21,26 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Spanish coverage of the endpoint configurator (Tlania 0.1.0 alpha targets Spanish-speaking
- * users). Every literal string that its files pass to _tr() must have a non-empty Spanish entry
- * in the catalogs that load_language_module() merges for them: the module's lang/es.lang (plus
- * the dialog's own lang/es.lang for dialogs/<name>/) over the framework catalog lang/es.lang.
- * The translation keeps the printf conversions of the key, in the same order. PHP comments are
- * ignored (examples in docblocks are not shown to anybody). phonesrv/ (the XML service the
- * phones browse) does not load any catalog yet; its strings are checked so the module catalog is
- * ready when it does.
+ * Cobertura en español del configurador de endpoints (Tlania 0.1.0 alpha está dirigido a usuarios
+ * hispanohablantes). Cada cadena literal que sus archivos pasan a _tr() debe tener una entrada
+ * en español no vacía en los catálogos que load_language_module() fusiona para ellos: el lang/es.lang
+ * del módulo (más el lang/es.lang propio del diálogo para dialogs/<nombre>/) sobre el catálogo lang/es.lang del
+ * framework. La traducción conserva las conversiones printf de la clave, en el mismo orden. Los
+ * comentarios de PHP se ignoran (los ejemplos en docblocks no se muestran a nadie). phonesrv/ (el
+ * servicio XML que consultan los teléfonos) todavía no carga ningún catálogo; sus cadenas se verifican para que el catálogo
+ * del módulo esté listo cuando lo cargue.
  *
- * The framework catalog is looked up in this repository, in the sibling clone ../tlania-framework
- * and in the installed /var/www/html/lang/es.lang; when none exists, a string missing from the
- * page's own catalogs is reported as SKIP instead of FAIL.
+ * El catálogo del framework se busca en este repositorio, en el clon hermano ../tlania-framework
+ * y en el /var/www/html/lang/es.lang instalado; cuando no existe ninguno, una cadena ausente de
+ * los catálogos propios de la página se reporta como SKIP en lugar de FAIL.
  *
- * Usage: php tests/lang_es_coverage_test.php   (exit 1 on any FAIL)
+ * Uso: php tests/lang_es_coverage_test.php   (termina con 1 ante cualquier FAIL)
  */
 error_reporting(E_ALL);
 
-/* scan: file, directory or glob of the page (relative to the repository);
-   catalogs: directories whose lang/es.lang the page loads, most specific first;
-   exclude: path prefixes not scanned (other pages, vendored code) */
+/* scan: archivo, directorio o glob de la página (relativo al repositorio);
+   catalogs: directorios cuyo lang/es.lang carga la página, del más específico al menos específico;
+   exclude: prefijos de ruta que no se escanean (otras páginas, código incluido de terceros) */
 $PAGES = array(
     array('scan' => 'modules/endpoint_configurator', 'catalogs' => array('{SCAN}'),
           'exclude' => array('modules/endpoint_configurator/dialogs')),
@@ -60,7 +60,7 @@ function check($name, $ok, $detail = '')
 
 $top = dirname(__DIR__);
 
-/* key => translation of a lang/*.lang file ($arrLang or $arrLangModule) */
+/* clave => traducción de un archivo lang/*.lang ($arrLang o $arrLangModule) */
 function lang_entries($file)
 {
     if (!is_file($file)) return array();
@@ -89,7 +89,7 @@ function strip_php_comments($src)
     return $out;
 }
 
-/* literal first arguments of _tr('...') / _tr("...") (no interpolation) */
+/* primeros argumentos literales de _tr('...') / _tr("...") (sin interpolación) */
 function tr_literals($src)
 {
     preg_match_all('/(?<![A-Za-z0-9_>:$\\\\])_tr\(\s*(\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\$]|\\\\.)*")\s*[\),]/', $src, $m);

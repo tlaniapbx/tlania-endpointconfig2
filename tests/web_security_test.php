@@ -23,7 +23,7 @@
 /*
  * Prueba de regresión de las correcciones de seguridad web de endpoint_configurator.
  *
- * Covered:
+ * Cubre:
  *  - CSRF: toda acción que cambia el estado (scanStart, scanCancel, configStart,
  *    forgetSelected, setEndpointModel, upload, standard_saveDetails, acciones
  *    desconocidas) necesita POST y el token de sesión; las acciones de solo lectura pasan; los
@@ -84,7 +84,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* ----------------------------------------------------------------- fakes */
+/* ----------------------------------------------------------------- simulaciones */
 
 // Docroot de Tlania simulado: bibliotecas del framework y el módulo de libreta de direcciones
 $docroot = "$scratch/html/";

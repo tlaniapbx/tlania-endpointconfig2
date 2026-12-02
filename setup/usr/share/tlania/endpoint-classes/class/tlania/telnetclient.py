@@ -18,23 +18,23 @@
 # | compliance with the License. You may obtain a copy of the License at |
 # | http://www.opensource.org/licenses/gpl-license.php                   |
 # +----------------------------------------------------------------------+
-'''Minimal telnet client used by the vendor classes to talk to phones.
+'''Cliente telnet mínimo que usan las clases de fabricantes para comunicarse con los teléfonos.
 
-telnetlib was removed from the standard library in Python 3.13. The phones
-only need a line-oriented session: connect, wait for a prompt, send a command,
-wait for the next prompt. This module implements exactly that on top of a
-plain socket:
+telnetlib se eliminó de la biblioteca estándar en Python 3.13. Los teléfonos
+solo necesitan una sesión orientada a líneas: conectar, esperar un indicador, enviar un comando
+y esperar el siguiente indicador. Este módulo implementa exactamente eso sobre un
+socket simple:
 
-- every option the peer offers or requests is refused (DO -> WONT,
-  WILL -> DONT), subnegotiations are discarded, IAC IAC is a literal 0xFF;
-- received data is decoded as latin-1 (lossless), so callers work with str
-  and str regular expressions;
-- write() accepts str (encoded as latin-1, the phones are ASCII-only) or bytes;
-- expect() and read_until() return what was read so far when the timeout
-  expires, like telnetlib did. A connection closed by the peer before any
-  data arrives raises ConnectionError (an OSError, so the existing
-  "except socket.error" handlers of the vendor classes catch it), where
-  telnetlib raised EOFError.
+- se rechaza toda opción que el otro extremo ofrece o solicita (DO -> WONT,
+  WILL -> DONT), las subnegociaciones se descartan y IAC IAC es un 0xFF literal;
+- los datos recibidos se decodifican como latin-1 (sin pérdida), de modo que los llamadores trabajan con str
+  y con expresiones regulares de str;
+- write() acepta str (codificado como latin-1, los teléfonos solo usan ASCII) o bytes;
+- expect() y read_until() devuelven lo leído hasta el momento cuando se agota el tiempo de espera,
+  como hacía telnetlib. Una conexión cerrada por el otro extremo antes de que llegue algún
+  dato lanza ConnectionError (un OSError, de modo que los manejadores existentes de
+  "except socket.error" de las clases de fabricantes la capturan), donde
+  telnetlib lanzaba EOFError.
 '''
 import re
 import socket
@@ -60,13 +60,13 @@ class TelnetClient(object):
         self.timeout = timeout
         self._buffer = ''       # datos decodificados que el llamador aún no ha consumido
         self._pending = b''     # bytes en bruto que contienen una secuencia IAC incompleta
-        self._insb = False      # inside a subnegotiation (IAC SB ... IAC SE)
+        self._insb = False      # dentro de una subnegociación (IAC SB ... IAC SE)
         self.eof = False
         if host is not None:
             self.open(host, port, timeout)
 
     def open(self, host, port=DEFAULT_PORT, timeout=DEFAULT_TIMEOUT):
-        '''Connect to host:port. Raises socket.timeout / OSError on failure.'''
+        '''Se conecta a host:puerto. Lanza socket.timeout / OSError si falla.'''
         self.timeout = timeout
         self.eof = False
         self._buffer = ''
@@ -97,7 +97,7 @@ class TelnetClient(object):
         self.close()
 
     def write(self, data):
-        '''Send data to the peer. A literal 0xFF byte is escaped as IAC IAC.'''
+        '''Envía datos al otro extremo. Un byte 0xFF literal se escapa como IAC IAC.'''
         if isinstance(data, str):
             data = data.encode(_ENCODING)
         if self.sock is None:
@@ -112,7 +112,7 @@ class TelnetClient(object):
         # DONT/WONT no necesitan respuesta: la opción ya está desactivada de nuestro lado
 
     def _process(self, raw):
-        '''Strip telnet commands from raw, answer negotiations, return text.'''
+        '''Elimina los comandos telnet de raw, responde las negociaciones y devuelve el texto.'''
         data = self._pending + raw
         self._pending = b''
         out = bytearray()
@@ -151,7 +151,7 @@ class TelnetClient(object):
         return bytes(out).decode(_ENCODING)
 
     def _fill(self, deadline):
-        '''Read more data into the buffer. Returns False on timeout or EOF.'''
+        '''Lee más datos hacia el búfer. Devuelve False ante un tiempo de espera agotado o EOF.'''
         if self.eof or self.sock is None:
             return False
         if deadline is None:
@@ -191,10 +191,10 @@ class TelnetClient(object):
             raise ConnectionError('telnet connection closed by peer')
 
     def read_until(self, match, timeout=None):
-        '''Read until the string match is seen or timeout expires.
+        '''Lee hasta ver la cadena match o hasta que expire el tiempo de espera.
 
-        Returns everything read up to and including match; on timeout or EOF
-        returns whatever was read (possibly an empty string).
+        Devuelve todo lo leído hasta incluir match; ante un tiempo de espera agotado o EOF
+        devuelve lo que se haya leído (posiblemente una cadena vacía).
         '''
         if isinstance(match, bytes):
             match = match.decode(_ENCODING)
@@ -208,11 +208,11 @@ class TelnetClient(object):
                 return self._take(len(self._buffer))
 
     def expect(self, patterns, timeout=None):
-        '''Wait until one of the regular expressions in patterns matches.
+        '''Espera hasta que coincida una de las expresiones regulares de patterns.
 
-        Returns (index, match, text) like telnetlib: index is the position of
-        the first pattern that matched, text is everything read up to the end
-        of the match. On timeout or EOF returns (-1, None, text_read_so_far).
+        Devuelve (índice, coincidencia, texto) como telnetlib: el índice es la posición del
+        primer patrón que coincidió y el texto es todo lo leído hasta el final
+        de la coincidencia. Ante un tiempo de espera agotado o EOF devuelve (-1, None, texto_leído_hasta_ahora).
         '''
         compiled = []
         for p in patterns:
@@ -232,10 +232,10 @@ class TelnetClient(object):
                 return (-1, None, self._take(len(self._buffer)))
 
     def read_all(self):
-        '''Read until the peer closes the connection.
+        '''Lee hasta que el otro extremo cierre la conexión.
 
-        Raises socket.timeout if the socket timeout expires first, as
-        telnetlib did when its socket had a timeout set.
+        Lanza socket.timeout si el tiempo de espera del socket expira primero, como
+        hacía telnetlib cuando su socket tenía un tiempo de espera definido.
         '''
         while not self.eof and self.sock is not None:
             raw = self.sock.recv(4096)

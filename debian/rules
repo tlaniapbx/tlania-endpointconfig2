@@ -1,7 +1,7 @@
 #!/usr/bin/make -f
-# tlania-endpointconfig2: PHP web module, Python configuration engine and vendor classes,
-# phone files for TFTP; nothing to compile. The repository tests run in CI
-# (.github/ci/deb13.sh), never during the package build.
+# tlania-endpointconfig2: módulo web PHP, motor de configuración en Python y clases de fabricantes,
+# archivos de teléfonos para TFTP; no hay nada que compilar. Las pruebas del repositorio se ejecutan en CI
+# (.github/ci/deb13.sh), nunca durante la construcción del paquete.
 
 PKG := debian/tlania-endpointconfig2
 TFTP := $(PKG)/usr/share/tlania-endpointconfig2/tftp
@@ -12,9 +12,9 @@ TFTP := $(PKG)/usr/share/tlania-endpointconfig2/tftp
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# Debian packages may not ship files in /srv (lintian dir-or-file-in-srv): the phone files
-# travel in /usr/share and postinst copies them into dir.tftp_root. The firmware zip is
-# unpacked here (BuildRequires unzip of the spec).
+# Los paquetes Debian no pueden incluir archivos en /srv (lintian dir-or-file-in-srv): los archivos de los teléfonos
+# viajan en /usr/share y postinst los copia a dir.tftp_root. El zip del firmware se
+# desempaqueta aquí (BuildRequires unzip del spec).
 execute_after_dh_install:
 	install -d $(TFTP)
 	cp -R setup/tftpboot/. $(TFTP)/
@@ -22,7 +22,7 @@ execute_after_dh_install:
 	rm -f $(TFTP)/P0S3-08-8-00.zip
 	find $(PKG) -name __pycache__ -prune -exec rm -rf {} +
 
-# dh_fixperms keeps stray x bits on data files: only the engine and the root helper run
+# dh_fixperms conserva bits de ejecución sobrantes en archivos de datos: solo el motor y el auxiliar de root se ejecutan
 execute_after_dh_fixperms:
 	find $(PKG)/var/www/html/modules $(PKG)/usr/share/tlania $(TFTP) \
 		$(PKG)/usr/share/tlania/module_installer -type f -exec chmod 0644 {} +

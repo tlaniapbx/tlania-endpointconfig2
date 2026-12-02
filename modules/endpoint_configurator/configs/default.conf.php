@@ -38,7 +38,7 @@ global $arrConfModule;
 global $arrConf;
 $arrConfModule['module_name'] = 'endpoint_configurator';
 $arrConfModule['templates_dir'] = 'themes';
-// TFTP root of the phones: dir.tftp_root of the platform layer (framework web stub)
+// raíz TFTP de los teléfonos: dir.tftp_root de la capa de plataforma (stub web del framework)
 require_once 'libs/TlaniaPlatform.class.php';
 $arrConfModule['tftpboot_path'] = TlaniaPlatform::get('dir.tftp_root');
 ?>

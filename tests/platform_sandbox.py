@@ -18,13 +18,13 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Platform layer for the Python tests (Sandbox pattern; not a test module itself).
+'''Capa de plataforma para las pruebas de Python (patrón de entorno aislado; no es un módulo de pruebas por sí mismo).
 
-tlania.BaseEndpoint reads dir.tftp_root from the platform data file when it is imported. On a
-test host the installed file (/usr/share/tlania/platform.d/debian13.conf) is absent, so the
-tests point TLANIA_PLATFORM_FILE (honoured only when not running as root, as in
-/usr/share/tlania/platform.sh) at a private copy of the sibling checkout's data file:
-../tlania-config_helpers/platform/platform.d/debian13.conf. The copy is removed at exit.
+tlania.BaseEndpoint lee dir.tftp_root del archivo de datos de la plataforma al importarse. En un
+equipo de pruebas el archivo instalado (/usr/share/tlania/platform.d/debian13.conf) no existe, por lo que las
+pruebas apuntan TLANIA_PLATFORM_FILE (respetado solo cuando no se ejecuta como root, como en
+/usr/share/tlania/platform.sh) a una copia privada del archivo de datos del clon hermano:
+../tlania-config_helpers/platform/platform.d/debian13.conf. La copia se elimina al salir.
 '''
 import atexit
 import os
@@ -42,7 +42,7 @@ _scratch = []
 
 
 def require_layer():
-    '''Exit with a clear message when the sibling checkout is missing.'''
+    '''Termina con un mensaje claro cuando falta el clon hermano.'''
     data = os.path.join(DATA_DIR, 'debian13.conf')
     if not (os.path.isfile(data) and os.path.isfile(PLATFORM_SH)):
         sys.stderr.write(
@@ -54,7 +54,7 @@ def require_layer():
 
 
 def private_copy(path):
-    '''Copy of a data file owned by whoever runs the tests, in a private directory.'''
+    '''Copia de un archivo de datos propiedad de quien ejecuta las pruebas, en un directorio privado.'''
     if not _scratch:
         _scratch.append(tempfile.mkdtemp(prefix='ec-platform-'))
         atexit.register(shutil.rmtree, _scratch[0], True)
@@ -65,7 +65,7 @@ def private_copy(path):
 
 
 def install():
-    '''Point the reader at the sibling debian13.conf before tlania.BaseEndpoint is imported.'''
+    '''Apunta el lector al debian13.conf hermano antes de importar tlania.BaseEndpoint.'''
     data = require_layer()
     if os.geteuid() == 0 and not os.path.isfile('/usr/share/tlania/platform.d/debian13.conf'):
         sys.stderr.write('FAIL: run the Python tests as a non-root user: as root the platform '

@@ -42,10 +42,10 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of the LG-Ericsson phone
-        
-        To probe for the specific model, a telnet session is tried. The 
-        login banner exposes the phone model.
+        '''Sondea el modelo específico del teléfono LG-Ericsson
+
+        Para sondear el modelo específico se intenta una sesión telnet. El 
+        banner de inicio de sesión expone el modelo del teléfono.
         '''
         try:
             telnet = TelnetClient()
@@ -76,13 +76,13 @@ class Endpoint(BaseEndpoint):
         if sModel != None: self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        '''Configuration for LG-ERICSSON endpoints (local):
-        
-        The file XXXXXXXXXXXX (with no extension) contains the SIP configuration.
-        Here XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify reboot-yealink {$EXTENSION}. Verified with IP8802A.
+        '''Configuración de los endpoints LG-ERICSSON (local):
+
+        El archivo XXXXXXXXXXXX (sin extensión) contiene la configuración SIP.
+        Aquí XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify reboot-yealink {$EXTENSION}. Verificado con IP8802A.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
@@ -119,7 +119,7 @@ class Endpoint(BaseEndpoint):
         return True
 
     def _rebootbytelnet(self):
-        '''Start reboot of LG-Ericsson phone by telnet'''
+        '''Inicia el reinicio del teléfono LG-Ericsson mediante telnet'''
         try:
             telnet = TelnetClient()
             telnet.open(self._ip, 6000, timeout=10)

@@ -25,7 +25,7 @@
 
 require_once 'vendor/Grandstream.class.php';
 
-// An Elastix LXP200 phone is a rebranded Grandstream 140x.
+// Un teléfono Elastix LXP200 es un Grandstream 140x con otra marca.
 class Elastix extends Grandstream
 {
     function handle($id_endpoint, $pathList)

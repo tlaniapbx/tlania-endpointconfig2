@@ -209,7 +209,7 @@ class BaseVendorResource
     protected function listarCanalesRSS()
     {
         // TODO: leer esta lista de una base de datos
-        // Tlania T3.5: sin los canales de noticias y eventos de Tlania
+        // Tlania: sin los canales de noticias y eventos de Tlania
         $rssfeeds = array(
             'wsjonline'         =>  array(
                 "What's News - US",

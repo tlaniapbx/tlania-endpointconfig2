@@ -47,16 +47,16 @@ class Endpoint(BaseEndpoint):
 
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
-        '''Configuration for Polycom endpoints (global):
-        
-        Paths are relative to the platform TFTP directory (dir.tftp_root).
-        Server definition goes in server.cfg
-        Sip global definition goes in sip.cfg
-        Requires directories polycom/{logs,overrides,contacts}
+        '''Configuración de los endpoints Polycom (global):
+
+        Las rutas son relativas al directorio TFTP de la plataforma (dir.tftp_root).
+        La definición del servidor va en server.cfg
+        La definición SIP global va en sip.cfg
+        Requiere los directorios polycom/{logs,overrides,contacts}
         '''
         for sDir in ('/polycom/logs', '/polycom/overrides', '/polycom/contacts'):
             try:
-                # Sin permiso de escritura para todos (S6): el teléfono escribe solo en los archivos de registro y
+                # Sin permiso de escritura para todos: el teléfono escribe solo en los archivos de registro y
                 # de override creados previamente más abajo con modo 0o666.
                 os.makedirs(tlania.BaseEndpoint.TFTP_DIR + sDir, 0o775)
             except OSError as e:
@@ -83,15 +83,15 @@ class Endpoint(BaseEndpoint):
         return True
 
     def updateLocalConfig(self):
-        '''Configuration for Polycom endpoints (local):
-        
-        Two files should be created for each endpoint. The file XXXXXXXXXXXX.cfg
-        references server.cfg, sip.cfg, and the detailed configuration, which is
-        written to XXXXXXXXXXXXreg.cfg. Here XXXXXXXXXXXX is replaced by the
-        lowercase MAC address of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify polycom-check-cfg {$IP}. Verified with IP 330.
+        '''Configuración de los endpoints Polycom (local):
+
+        Deben crearse dos archivos por cada endpoint. El archivo XXXXXXXXXXXX.cfg
+        hace referencia a server.cfg, sip.cfg y a la configuración detallada, que se
+        escribe en XXXXXXXXXXXXreg.cfg. Aquí XXXXXXXXXXXX se reemplaza por la
+        dirección MAC del teléfono en minúsculas.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify polycom-check-cfg {$IP}. Verificado con IP 330.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

@@ -34,12 +34,12 @@ class Endpoint(BaseEndpoint):
         BaseEndpoint.__init__(self, 'Xorcom', amipool, dbpool, sServerIP, sIP, mac)
 
     def updateLocalConfig(self):
-        '''Configuration for Xorcom endpoints (local):
-        
-        The file XXXXXXXXXXXX.cfg  contains the SIP configuration.
-        Here XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
+        '''Configuración de los endpoints Xorcom (local):
+
+        El archivo XXXXXXXXXXXX.cfg  contiene la configuración SIP.
+        Aquí XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
         sip notify reboot-yealink {$IP}
         '''
         # Verificar que haya al menos una cuenta para configurar

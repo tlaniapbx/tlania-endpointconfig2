@@ -18,19 +18,19 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Gate (Tlania D12, T3.0): no shipped file may point at the upstream servers
-# (issabel.org, issabel.com, issabel.guru) nor at third-party endpoints the code used
-# to call (ipwhois.app) or advertise (patreon.com). A Tlania server must not phone home.
-# The same file lives in every Tlania component repository.
+# Compuerta: ningún archivo distribuido puede apuntar a los servidores del origen
+# (issabel.org, issabel.com, issabel.guru) ni a servicios de terceros que el código llegó a
+# consultar (ipwhois.app) o a promocionar (patreon.com). Un servidor de Tlania no debe enviar datos a terceros (phone-home).
+# El mismo archivo existe en todos los repositorios de componentes de Tlania.
 #
-# Allowed on purpose (S9): license/copyright header comment blocks (the first comment
-# block of a file), the %changelog of a spec, the credits sentence ("basada en Issabel",
-# "based on Issabel") and the translators' "Language-Team:" credit of .po files,
-# LICENSE/COPYING/NOTICE/AUTHORS/THIRD_PARTY.md, the legacy build/ trees and vendored
-# third-party code (including npm lock files, which list upstream funding links).
+# Se permite de forma intencional: los bloques de comentarios de encabezado de licencia o copyright (el primer bloque
+# de comentarios de un archivo), el %changelog de un spec, la frase de créditos ("basada en Issabel",
+# "based on Issabel") y el crédito "Language-Team:" de los traductores en archivos .po,
+# LICENSE/COPYING/NOTICE/AUTHORS/THIRD_PARTY.md, los árboles heredados build/ y el código
+# de terceros incluido (incluidos los archivos lock de npm, que listan enlaces de financiamiento del origen).
 #
-# Usage: bash tests/no_external_endpoints_test.sh [repo-root]
-# Exit 0 when clean; 1 and one "path:line: text" per offending line otherwise.
+# Uso: bash tests/no_external_endpoints_test.sh [raíz-del-repositorio]
+# Termina con 0 cuando todo está limpio; de lo contrario, 1 y una línea "ruta:línea: texto" por cada línea que infringe.
 set -uo pipefail
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$root" || { echo "FAIL: cannot enter $root"; exit 2; }
@@ -48,10 +48,10 @@ list_files() {
 allowed_path() {
     case "$1" in
         "$self"|build/*|ci-out/*) return 0 ;;
-        # data of the no-issabel source gate: it lists the kept upstream hosts on purpose
+        # datos de la compuerta de código fuente no-issabel: lista a propósito los hosts de origen conservados
         tests/no_issabel_test.sh|tests/no_issabel/*) return 0 ;;
-        # migration readers: they match the old upstream URLs of the source system in order to
-        # remove them (D12, no phone-home) or read the RPM source system (T18.2, T18.4)
+        # lectores de migración: coinciden con las URL antiguas del sistema de origen para
+        # eliminarlas (sin phone-home) o para leer el sistema de origen basado en RPM
         additionals/usr/bin/tlania-export|additionals/usr/share/tlania/migration/*) return 0 ;;
         tests/tlania_export_test.sh|tests/migration_statements_test.sh|tests/backup_issabel5_restore_test.php) return 0 ;;
         tests/fixtures/export/*|tests/fixtures/issabel5/*) return 0 ;;
@@ -64,14 +64,14 @@ allowed_path() {
     return 1
 }
 
-# Prints the offending lines of one file. The header is the leading run of blank lines,
-# PHP/XML/shebang openers and comments (line comments and /* */, <!-- -->, {* *} blocks).
+# Imprime las líneas que infringen de un archivo. El encabezado es la secuencia inicial de líneas en blanco,
+# aperturas de PHP/XML/shebang y comentarios (comentarios de línea y bloques /* */, <!-- -->, {* *}).
 offending_lines() {
-    # pat goes through the environment: awk -v would process its backslashes
+    # pat se pasa por el entorno: awk -v procesaría sus barras invertidas
     PAT=$pat LC_ALL=C awk -v f="$1" '
     BEGIN { pat = ENVIRON["PAT"]; header = 1; block = ""; changelog = 0; spec = (f ~ /\.spec$/) }
     {
-        line = $0; if (NR == 1) sub(/^\357\273\277/, "", line)   # UTF-8 BOM
+        line = $0; if (NR == 1) sub(/^\357\273\277/, "", line)   # BOM de UTF-8
         low = tolower(line); comment = 0
         if (block != "") {
             comment = 1

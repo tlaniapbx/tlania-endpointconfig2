@@ -49,11 +49,11 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of the AudioCodes phone
-        
-        The phone is a small Linux system. The telnet login, if successful, 
-        drops into a busybox shell prompt. The grep command is available, and
-        the phone configuration file is at /phone/etc/main.cfg
+        '''Sondea el modelo específico del teléfono AudioCodes
+
+        El teléfono es un pequeño sistema Linux. El inicio de sesión por telnet, si tiene éxito,
+        deja en un indicador de shell de busybox. El comando grep está disponible y
+        el archivo de configuración del teléfono está en /phone/etc/main.cfg
         '''
         try:
             telnet = TelnetClient()
@@ -96,14 +96,14 @@ class Endpoint(BaseEndpoint):
         if sModel != None: self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        '''Configuration for AudioCodes endpoints (local):
-        
-        The file XXXXXXXXXXXX.cfg contains the SIP configuration. Here 
-        XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify polycom-check-cfg {$IP}. Yes, this can also reboot an 
-        AudioCodes phone. Tested with a 310HD.
+        '''Configuración de los endpoints AudioCodes (local):
+
+        El archivo XXXXXXXXXXXX.cfg contiene la configuración SIP. Aquí
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify polycom-check-cfg {$IP}. Sí, esto también puede reiniciar un
+        teléfono AudioCodes. Probado con un 310HD.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

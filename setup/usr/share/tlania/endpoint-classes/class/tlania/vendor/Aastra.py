@@ -47,10 +47,10 @@ class Endpoint(BaseEndpoint):
                 (Endpoint._global_serverip, sIP, sServerIP))
 
     def probeModel(self):
-        '''Probe specific model of Aastra phone
-        
-        The Aastra web admin interface uses Basic authentication for access 
-        control. The authentication realm exposes the phone model like this:
+        '''Sondea el modelo específico del teléfono Aastra
+
+        La interfaz web de administración de Aastra usa autenticación Basic para el control
+        de acceso. El realm de autenticación expone el modelo del teléfono así:
         
         HTTP/1.1 401 Unauthorized
         Server: Aragorn
@@ -93,13 +93,13 @@ class Endpoint(BaseEndpoint):
 
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
-        '''Configuration for Aastra endpoints (global)
-        
-        SIP global definition goes in aastra.cfg of the platform TFTP directory
-        (dir.tftp_root). Even though its 
-        contents are very similar to the per-phone config, and it also defines
-        a SIP server, this file must exist and have a "valid" (even if redundant)
-        configuration, or the phone will refuse to boot.
+        '''Configuración de los endpoints Aastra (global)
+
+        La definición SIP global va en aastra.cfg del directorio TFTP de la plataforma
+        (dir.tftp_root). Aunque su
+        contenido es muy parecido a la configuración de cada teléfono y también define
+        un servidor SIP, este archivo debe existir y tener una configuración "válida" (aunque redundante),
+        o el teléfono se negará a arrancar.
         '''
         vars = {'server_ip' : Endpoint._global_serverip}
         try:
@@ -112,13 +112,13 @@ class Endpoint(BaseEndpoint):
             return False
         
     def updateLocalConfig(self):
-        '''Configuration for Aastra endpoints (local)
-        
-        The file XXXXXXXXXXXX.cfg contains the plaintext SIP configuration. Here
-        XXXXXXXXXXXX is replaced by the UPPERCASE MAC address of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify aastra-check-cfg {$IP}. Verified with Aastra 57i and 6757i.
+        '''Configuración de los endpoints Aastra (local)
+
+        El archivo XXXXXXXXXXXX.cfg contiene la configuración SIP en texto plano. Aquí
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en MAYÚSCULAS.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify aastra-check-cfg {$IP}. Verificado con Aastra 57i y 6757i.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
@@ -164,7 +164,7 @@ class Endpoint(BaseEndpoint):
         if not self._doAuthGet('/sysinfo.html'):
             return False
 
-        # Set the Elastix server as the provisioning server
+        # Establecer el servidor Elastix como el servidor de aprovisionamiento
         postvars = {
             'protocol'      :   'TFTP',
             'tftp'          :   self._serverip,

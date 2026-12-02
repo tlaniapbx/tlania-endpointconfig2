@@ -54,14 +54,14 @@ import MySQLdb
 
 from tlania.ami import AMIError
 
-# Tlania platform layer (tlania-config_helpers): the data file is the platform, there is no
-# OS detection. Same rules as /usr/share/tlania/platform.sh, which this minimal reader mirrors
-# (Python has no shipped twin): "key=value" lines, "#" comment lines, blank lines; one CR right
-# before the newline is the line ending (CRLF), any other CR is data; key and value trimmed of
-# blanks and tabs; a value may contain "="; no quoting, no expansion; the file
-# is parsed as text, never executed. Errors: a line without "=", an invalid or duplicate key,
-# an unknown or empty key. TLANIA_PLATFORM_FILE selects another data file only when not
-# running as root; as root the file must be owned by root and not group/world-writable.
+# Capa de plataforma de Tlania (tlania-config_helpers): el archivo de datos es la plataforma, no hay
+# detección del sistema operativo. Las mismas reglas que /usr/share/tlania/platform.sh, que este lector mínimo replica
+# (Python no tiene un equivalente distribuido): líneas "clave=valor", líneas de comentario "#", líneas en blanco; un CR justo
+# antes del salto de línea es el fin de línea (CRLF), cualquier otro CR es dato; la clave y el valor se recortan de
+# espacios y tabuladores; un valor puede contener "="; sin comillas ni expansión; el archivo
+# se analiza como texto, nunca se ejecuta. Errores: una línea sin "=", una clave no válida o duplicada,
+# una clave desconocida o vacía. TLANIA_PLATFORM_FILE selecciona otro archivo de datos solo cuando no se
+# ejecuta como root; como root el archivo debe pertenecer a root y no ser escribible por grupo ni por otros.
 PLATFORM_FILE = '/usr/share/tlania/platform.d/debian13.conf'
 _PLATFORM_KEY_RE = re.compile(r'\A[A-Za-z0-9_.-]+\Z')
 
@@ -100,7 +100,7 @@ def _platform_parse(path, euid):
 
 
 def platform_get(key, path=None, euid=None):
-    '''Value of a platform key; RuntimeError naming the key when it cannot be read.'''
+    '''Valor de una clave de plataforma; RuntimeError que nombra la clave cuando no se puede leer.'''
     if euid is None:
         euid = os.geteuid()
     if path is None:
@@ -139,9 +139,9 @@ PJSIP_NOTIFY_EVENTS = {
 SIP_TECHS = ('sip', 'pjsip')
 
 def generateAuthToken():
-    '''Per-endpoint phonesrv token: 40 hex chars from the OS CSPRNG.
+    '''Token de phonesrv por endpoint: 40 caracteres hexadecimales del CSPRNG del sistema operativo.
 
-    Same length as the former SHA1 hex digest stored in
+    La misma longitud que el resumen hexadecimal SHA1 anterior almacenado en
     endpoint.authtoken_sha1.
     '''
     return secrets.token_hex(20)
@@ -150,16 +150,16 @@ class BaseEndpoint(object):
     
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
-        '''Set up global environment for this manufacturer
-        
-        Typically this entails creating a directory structure under TFTP_DIR
-        and/or creating global configuration files under same directory.
+        '''Prepara el entorno global de este fabricante
+
+        Normalmente esto implica crear una estructura de directorios bajo TFTP_DIR
+        y/o crear archivos de configuración globales bajo el mismo directorio.
         '''
         return True
 
     @staticmethod
     def chooseServerIP(iplist, endpointIp):
-        '''Choose a server IP whose network matches the one of the endpoint'''
+        '''Elige una IP del servidor cuya red coincide con la del endpoint'''
         defaultip = None
         ip = endpointIp.split('.')
         ipval = (int(ip[0]) << 24) | (int(ip[1]) << 16) | (int(ip[2]) << 8) | int(ip[3])
@@ -171,7 +171,7 @@ class BaseEndpoint(object):
         return defaultip
     
     def __init__(self, sVendorName, amipool, dbpool, sServerIP, sIP, mac):
-        '''Base class constructor for an endpoint. '''
+        '''Constructor de la clase base de un endpoint. '''
         self._vendorname = str(sVendorName)
         self._amipool = amipool
         self._dbpool = dbpool
@@ -205,24 +205,24 @@ class BaseEndpoint(object):
         return self._ip
     
     def setModel(self, sModel):
-        '''Assign a model for an endpoint vendor
-        
-        Should override - default implementation assigns any model without any check.
+        '''Asigna un modelo a un fabricante de endpoints
+
+        Debe sobrescribirse: la implementación predeterminada asigna cualquier modelo sin ninguna verificación.
         '''
         self._model = str(sModel)
         return True
     
     def probeModel(self):
-        '''Attempt to probe the phone model
-        
-        Should override - default implementation does not probe anything.
+        '''Intenta sondear el modelo del teléfono
+
+        Debe sobrescribirse: la implementación predeterminada no sondea nada.
         '''
         pass
     
     def setExtraParameters(self, param):
-        '''Assign extra parameters for the endpoint 
+        '''Asigna parámetros adicionales para el endpoint 
         
-        The default implementation knows about the following keywords:
+        La implementación predeterminada reconoce las siguientes palabras clave:
         max_sip_accounts
         max_iax2_accounts
         http_username
@@ -238,7 +238,7 @@ class BaseEndpoint(object):
         static_dns1
         static_dns2
         
-        This method should be extended to store extra parameters beyond these 
+        Este método debe extenderse para almacenar parámetros adicionales más allá de estos 
         '''
         baseparam = ('max_sip_accounts', 'max_iax2_accounts', 'http_username',
             'http_password', 'telnet_username', 'telnet_password', 'dhcp',
@@ -278,10 +278,10 @@ class BaseEndpoint(object):
         return True
     
     def setAccountList(self, accountlist):
-        '''Assign the list of accounts to configure on this endpoint
-        
-        This implementation will warn if the list contains more accounts than
-        supported by the particular model
+        '''Asigna la lista de cuentas por configurar en este endpoint
+
+        Esta implementación advierte si la lista contiene más cuentas de las
+        que admite el modelo en particular
         '''
         totaltech = {'sip' : 0, 'iax2': 0}
         total= 0
@@ -311,14 +311,14 @@ class BaseEndpoint(object):
         return False
     
     def _amireboot(self, sNotify):
-        '''Send a SIP NOTIFY through AMI PJSIPNotify to reboot/resync a phone
+        '''Envía un SIP NOTIFY mediante AMI PJSIPNotify para reiniciar o resincronizar un teléfono
 
-        sNotify is the historical chan_sip sip_notify.conf name (for example
-        'reboot-yealink'); it is translated with PJSIP_NOTIFY_EVENTS, so no
-        pjsip_notify.conf entry is needed. The NOTIFY goes to the first
-        registered SIP/PJSIP account of the phone (by endpoint name), else
-        directly to the phone IP (URI: sip:<ip>). Unknown names are logged
-        and ignored. Returns True when Asterisk accepted the NOTIFY.
+        sNotify es el nombre histórico de sip_notify.conf de chan_sip (por ejemplo
+        'reboot-yealink'); se traduce con PJSIP_NOTIFY_EVENTS, por lo que no se necesita
+        ninguna entrada de pjsip_notify.conf. El NOTIFY va a la primera
+        cuenta SIP/PJSIP registrada del teléfono (por nombre de endpoint) o, si no,
+        directamente a la IP del teléfono (URI: sip:<ip>). Los nombres desconocidos se registran
+        y se ignoran. Devuelve True cuando Asterisk aceptó el NOTIFY.
         '''
         event = PJSIP_NOTIFY_EVENTS.get(sNotify)
         if event is None:
@@ -345,22 +345,22 @@ class BaseEndpoint(object):
         return True
 
     def _hasRegisteredExtension(self):
-        '''Returns True if at least one configured SIP/PJSIP account is registered'''
+        '''Devuelve True si al menos una cuenta SIP/PJSIP configurada está registrada'''
         for endpoint in self._accounts:
             if endpoint.tech in SIP_TECHS and endpoint.registered:
                 return True
         return False
 
     def _unregister(self):
-        '''Force unregistration
+        '''Fuerza la baja del registro
 
-        Method to force unregistration of the registered endpoint as the final
-        step while rebooting the phone.
+        Método para forzar la baja del registro del endpoint registrado como paso
+        final al reiniciar el teléfono.
 
-        PJSIP has no AMI/CLI action that drops an inbound registration
-        (PJSIPUnregister only affects outbound registrations of trunks), so
-        SIP/PJSIP accounts are left alone: the rebooted phone replaces its
-        contact when it registers again. IAX2 peers keep "iax2 unregister".
+        PJSIP no tiene ninguna acción de AMI/CLI que elimine un registro
+        entrante (PJSIPUnregister solo afecta los registros salientes de troncales), por lo que
+        las cuentas SIP/PJSIP se dejan intactas: el teléfono reiniciado reemplaza su
+        contacto cuando se registra de nuevo. Los peers IAX2 conservan "iax2 unregister".
         '''
         ami = None
         for account in self._accounts:
@@ -382,9 +382,9 @@ class BaseEndpoint(object):
             self._amipool.put(ami)
     
     def _saveVendor(self, sVendor):
-        '''Forces a vendor different from the class default.
-        
-        This should be done during model probe only. Otherwise behavior is undefined.
+        '''Fuerza un fabricante distinto del predeterminado de la clase.
+
+        Esto debe hacerse solo durante el sondeo del modelo. De lo contrario el comportamiento no está definido.
         '''
         if self._vendorname == sVendor: return
         
@@ -411,7 +411,7 @@ class BaseEndpoint(object):
             if dbconn != None: self._dbpool.put(dbconn)
     
     def _saveModel(self, sModel):
-        '''Save a probed model identification to database '''
+        '''Guarda en la base de datos la identificación de un modelo sondeado '''
         dbconn = None
         try:
             dbconn = self._dbpool.get()
@@ -466,7 +466,7 @@ class BaseEndpoint(object):
                 self._dbpool.put(dbconn)
     
     def _prepareVarList(self):
-        '''Prepare list of common variables to substitute in template '''
+        '''Prepara la lista de variables comunes que se sustituyen en la plantilla '''
         self._authtoken_sha1 = generateAuthToken()
         
         vars = {
@@ -511,17 +511,17 @@ class BaseEndpoint(object):
         return vars
     
     def _doAuthGet(self, urlpath):
-        '''Perform an HTTP GET on a particular URL using the HTTP credentials
-        
-        Implemented using _doAuthPost
+        '''Realiza un HTTP GET sobre una URL en particular usando las credenciales HTTP
+
+        Implementado con _doAuthPost
         '''
         return self._doAuthPost(urlpath, None)
     
     def _doAuthPost(self, urlpath, postvars):
-        '''Perform an HTTP POST on a particular URL using the HTTP credentials
-        
-        This method is frequently used to make the phone use the Elastix server
-        as the TFTP source for autoprovisioning.
+        '''Realiza un HTTP POST sobre una URL en particular usando las credenciales HTTP
+
+        Este método se usa con frecuencia para hacer que el teléfono use el servidor Elastix
+        como fuente TFTP para el autoaprovisionamiento.
         ''' 
         password_manager = urllib.request.HTTPPasswordMgrWithDefaultRealm()
         password_manager.add_password(None, 'http://' + self._ip + '/',
@@ -569,7 +569,7 @@ class BaseEndpoint(object):
 
     @staticmethod
     def _writeContent(filepath, content):
-        '''Write content (str, encoded as UTF-8, or bytes) to filepath'''
+        '''Escribe el contenido (str, codificado como UTF-8, o bytes) en filepath'''
         if isinstance(content, str):
             content = content.encode('utf-8')
         # Eliminar antes de sobrescribir para manejar la restauración de Backup/Restore como root

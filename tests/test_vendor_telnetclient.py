@@ -18,11 +18,11 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Tests for tlania.telnetclient (the telnetlib replacement) and the vendor
-telnet flows that use it.
+'''Pruebas de tlania.telnetclient (el reemplazo de telnetlib) y de los flujos telnet de los
+fabricantes que lo usan.
 
-Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
-A fake telnet server on 127.0.0.1 plays the phone side; no network is used.
+Ejecutar: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
+Un servidor telnet falso en 127.0.0.1 hace el papel del teléfono; no se usa red.
 '''
 import sys
 sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
@@ -42,9 +42,9 @@ from tlania.telnetclient import TelnetClient, IAC, DO, DONT, WILL, WONT, SB, SE 
 
 
 class FakeTelnetServer(object):
-    '''One-connection server running script(conn, server) in a thread.
+    '''Servidor de una conexión que ejecuta script(conn, server) en un hilo.
 
-    Everything the client sends is accumulated in self.received (bytes).
+    Todo lo que envía el cliente se acumula en self.received (bytes).
     '''
 
     def __init__(self, script):
@@ -181,7 +181,7 @@ class TelnetClientTest(unittest.TestCase):
 
 
 def redirecting_client(port):
-    '''TelnetClient class whose open() goes to the fake server port.'''
+    '''Clase TelnetClient cuyo open() va al puerto del servidor falso.'''
     class Redirect(TelnetClient):
         def open(self, host, port_=telnetclient.DEFAULT_PORT, timeout=telnetclient.DEFAULT_TIMEOUT):
             TelnetClient.open(self, '127.0.0.1', port, timeout)

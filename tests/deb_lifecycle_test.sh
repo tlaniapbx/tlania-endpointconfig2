@@ -18,21 +18,21 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016  # check() evaluates its condition text later, in eval
-# Installed state and dpkg lifecycle of the built tlania-endpointconfig2 (T15.4f; R4-R7, D25,
-# D40, root-safety rule 1). Runs as root on a system where the package and its dependencies
-# (tlania-framework, tlaniapbx, tlania-agenda, tlania-asterisk) are installed and MariaDB runs
-# (a tlania/base:deb13-clean systemd container); leaves the package installed.
-#   install state: menu row, record, endpointconfig database, Apache drop-in enabled, TFTP
-#   root 0775 root:asterisk with the phone files, /etc/default/tftpd-hpa byte-identical,
+# shellcheck disable=SC2016  # check() evalúa el texto de su condición más tarde, con eval
+# Estado instalado y ciclo de vida de dpkg del tlania-endpointconfig2 construido. Se ejecuta como root en un
+# sistema donde el paquete y sus dependencias
+# (tlania-framework, tlaniapbx, tlania-agenda, tlania-asterisk) están instalados y MariaDB está en ejecución
+# (un contenedor systemd tlania/base:deb13-clean); deja el paquete instalado.
+#   estado tras install: fila de menú, registro, base de datos endpointconfig, complemento (drop-in) de Apache habilitado, raíz
+#   TFTP 0775 root:asterisk con los archivos de teléfonos, /etc/default/tftpd-hpa idéntico byte a byte,
 #   pjsip_notify.conf 0640 asterisk;
-#   reinstall: a changed phone file is kept, links planted by asterisk in /srv/tftp and
-#   /etc/asterisk are never followed by root;
-#   remove: menu gone, database and files kept; reinstall: "update", never "install";
-#   purge: database and record gone, copied phone files gone, generated phone files and site
-#   templates kept.
-# Packages: $TLANIA_DEB_DIR. Listed in .github/ci/skip: the GitHub job cannot install the
-# dependencies (tlaniapbx, tlania-agenda come from repositories the workflow does not clone).
+#   reinstalación: un archivo de teléfono modificado se conserva, root nunca sigue los enlaces plantados por asterisk en /srv/tftp y
+#   /etc/asterisk;
+#   remove: el menú desaparece, la base de datos y los archivos se conservan; reinstalación: "update", nunca "install";
+#   purge: la base de datos y el registro desaparecen, los archivos de teléfonos copiados desaparecen, los archivos de teléfonos generados y las
+#   plantillas del sitio se conservan.
+# Paquetes: $TLANIA_DEB_DIR. Listada en .github/ci/skip: el trabajo de GitHub no puede instalar las
+# dependencias (tlaniapbx y tlania-agenda provienen de repositorios que el flujo de trabajo no clona).
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -59,8 +59,8 @@ db_has() { [ -n "$(mariadb -N -e "SHOW DATABASES LIKE '$1'" 2>/dev/null)" ]; }
 as_ast() { runuser -u asterisk -- "$@"; }
 lines()  { wc -l < "$LOG"; }
 
-# tlania-menuremove deletes from acl_user_profile, a table of tlania-system (framework
-# defect of T15.2): created as tlania-system does when it is not installed
+# tlania-menuremove elimina de acl_user_profile, una tabla de tlania-system (defecto del
+# framework): se crea como lo hace tlania-system cuando no está instalado
 if [ -z "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name='acl_user_profile'")" ]; then
     as_ast sqlite3 /var/www/db/acl.db "CREATE TABLE IF NOT EXISTS acl_profile_properties (id_profile INTEGER NOT NULL,
         property VARCHAR(32) NOT NULL, value VARCHAR(256), PRIMARY KEY (id_profile, property));
@@ -68,7 +68,7 @@ if [ -z "$(sqlite3 /var/www/db/acl.db "select name from sqlite_master where name
         id_resource INTEGER NOT NULL, profile VARCHAR(32) NOT NULL, PRIMARY KEY (id_profile));"
 fi
 
-# --- installed state -----------------------------------------------------------------------
+# --- estado instalado -----------------------------------------------------------------------
 check "package installed" '[ "$(status)" = installed ]'
 check "menu endpoint_configurator present" '[ "$(menu endpoint_configurator)" = 1 ]'
 check "legacy menu endpointconfig2 absent" '[ "$(menu endpointconfig2)" = 0 ]'
@@ -88,7 +88,7 @@ fi
 check "tftpd-hpa serves dir.tftp_root with --secure (its own defaults file)" \
     'grep -qx "TFTP_DIRECTORY=\"/srv/tftp\"" /etc/default/tftpd-hpa && grep -q "\-\-secure" /etc/default/tftpd-hpa'
 
-# --- reinstall: admin changes kept, no link followed as root --------------------------------
+# --- reinstalación: se conservan los cambios del administrador, root no sigue ningún enlace --------------------------------
 defaults_sum=$(md5sum < /etc/default/tftpd-hpa)
 echo "local change" | as_ast tee "$TFTP/dialplan.xml" >/dev/null
 as_ast rm -f "$TFTP/syncinfo.xml" "$NOTIFY"
@@ -106,7 +106,7 @@ as_ast rm -f "$TFTP/syncinfo.xml" "$NOTIFY"
 dpkg -i "$deb" > "$T/repair.log" 2>&1
 check "next configure restores the missing files" '[ -f "$TFTP/syncinfo.xml" ] && [ "$(st "$NOTIFY")" = "asterisk:asterisk 640" ]'
 
-# --- remove keeps data; reinstall updates ---------------------------------------------------
+# --- remove conserva los datos; la reinstalación actualiza ---------------------------------------------------
 mariadb endpointconfig -e "INSERT INTO mac_prefix (mac_prefix, description, id_manufacturer) VALUES ('W6:00:00', 'w6 seed', 1)" 2>/dev/null
 echo "generated" | as_ast tee "$TFTP/SEP001122334455.cnf.xml" >/dev/null
 echo "site template" > "$TPL/w6-site.tpl"
@@ -122,7 +122,7 @@ check "reinstall after remove: update, never install" 'tail -n +$((n + 1)) "$LOG
 check "reinstall after remove: menu back, seeded row intact" \
     '[ "$(menu endpoint_configurator)" = 1 ] && [ "$(mariadb -N endpointconfig -e "select count(*) from mac_prefix where mac_prefix='"'"'W6:00:00'"'"'" 2>/dev/null)" = 1 ]'
 
-# --- purge ----------------------------------------------------------------------------------
+# --- purga ----------------------------------------------------------------------------------
 dpkg --purge "$P" > "$T/purge.log" 2>&1
 rc=$?
 check "purge exits 0" '[ "$rc" = 0 ] && [ -z "$(status)" ]'
@@ -136,7 +136,7 @@ check "purge: state directory gone" '[ ! -e /var/lib/tlania-endpointconfig2 ]'
 check "purge: Apache drop-in gone" '[ ! -e /etc/apache2/conf-available/tlania-endpointconfig.conf ]'
 rm -f "$TFTP/SEP001122334455.cnf.xml" "$TPL/w6-site.tpl"
 
-# --- fresh install, left installed ---------------------------------------------------------
+# --- instalación nueva, se deja instalado ---------------------------------------------------------
 n=$(lines)
 dpkg -i "$deb" > "$T/fresh.log" 2>&1
 check "fresh install after purge: install ok, menu back" \

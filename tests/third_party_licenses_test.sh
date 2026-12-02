@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Licensing check (Tlania T6.11): every third-party component listed in THIRD_PARTY.md has
-# a known license (no "not stated" in the License column), and every upstream license text
-# shipped next to a vendored copy (<name>.LICENSE.txt) holds a license and is listed in
-# THIRD_PARTY.md. The same file lives in several Tlania component repositories.
+# Verificación de licencias: cada componente de terceros listado en THIRD_PARTY.md tiene
+# una licencia conocida (sin "not stated" en la columna License), y cada texto de licencia del origen
+# distribuido junto a una copia incluida (<nombre>.LICENSE.txt) contiene una licencia y está listado en
+# THIRD_PARTY.md. El mismo archivo existe en varios repositorios de componentes de Tlania.
 #
-# Usage: bash tests/third_party_licenses_test.sh [repo-root]
-# Exit 0 when clean; 1 and one line per problem otherwise.
+# Uso: bash tests/third_party_licenses_test.sh [raíz-del-repositorio]
+# Termina con 0 cuando todo está limpio; de lo contrario, 1 y una línea por cada problema.
 set -uo pipefail
 root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$root" || { echo "FAIL: cannot enter $root"; exit 2; }

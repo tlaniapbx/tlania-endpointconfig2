@@ -1,40 +1,40 @@
 #!/bin/bash
-# Deb13 CI for the Tlania component repositories (the same file in every repository).
+# CI de Deb13 para los repositorios de componentes de Tlania (el mismo archivo en cada repositorio).
 #
-# In a debian:13 container: builds the source package and the binary .deb packages of
-# the repository with dpkg-buildpackage (full build; build dependencies resolved from
-# debian/control), checks them with lintian (errors fail, warnings are reported),
-# installs the built packages and then runs the repository tests as an unprivileged user:
+# En un contenedor debian:13: construye el paquete fuente y los paquetes binarios .deb del
+# repositorio con dpkg-buildpackage (construcción completa; las dependencias de construcción se resuelven desde
+# debian/control), los revisa con lintian (los errores hacen fallar, las advertencias se reportan),
+# instala los paquetes construidos y después ejecuta las pruebas del repositorio como usuario sin privilegios:
 #   *_test.php  *_test.sh  check-*.sh  check_*.sh  test_*.py  *_test.lua
-# Optional per-repository files:
-#   .github/ci/deps   extra packages the tests need, one per line
-#   .github/ci/skip   tests that do not run here: "<path or dir/>  # reason" (they need
-#                     a live PBX, the lab VM or network access)
-#   .github/ci/siblings sibling repositories whose packages are built and installed first
-#   .github/ci/prebuild executable that prepares a separate source tree (quilt packages)
-#   .github/ci/noinstall binary packages built and tested but not installed by the install step
-#                     (their dependencies come from other repositories, e.g. a metapackage)
-#   .github/ci/standins packages this CI does not build (e.g. tlania-asterisk, a 45-minute
-#                     build): "<package> [version]  # reason", one per line. An empty stand-in
-#                     .deb (Architecture: all, no files, no dependencies, Description "CI
-#                     stand-in"; default version 9999~ci) is built for each with dpkg-deb and
-#                     installed before the siblings are built, so the Depends of the siblings
-#                     and of this repository resolve. Stand-ins are never linted, never
-#                     installed outside this container and never uploaded (a temporary
-#                     directory outside ci-out/).
-#   .github/ci/asroot tests that run as root ("<path>  # reason"): they check root-only
-#                     behaviour (the runner does not let a regular user use unshare -r)
-#   .github/ci/timeouts per-test time limits in seconds: "<path> <seconds>  # reason", one per
-#                     line (path as listed by the test search, with or without ./). A test not
-#                     listed gets the default limit of 600 s; a test over its limit is killed
-#                     and counted as a failure.
-# Environment: Debian 13 ships PHP 8.4; a repository whose tests need php declares
-#              php-cli (and the extensions) in .github/ci/deps or in debian/control
-#              Build-Depends (apt-get build-dep installs them before the build).
-# Output: ci-out/ (the .deb packages, the source package: .dsc and its tarballs, SHA256SUMS
-#         over those package files (what tlania-distro repo/collect.sh checks), the .changes
-#         and .buildinfo, the build log, the lintian report and the output of the tests that
-#         fail).
+# Archivos opcionales por repositorio:
+#   .github/ci/deps   paquetes adicionales que necesitan las pruebas, uno por línea
+#   .github/ci/skip   pruebas que no se ejecutan aquí: "<ruta o dir/>  # motivo" (requieren
+#                     una PBX activa, la máquina virtual de laboratorio o acceso a la red)
+#   .github/ci/siblings repositorios hermanos cuyos paquetes se construyen e instalan primero
+#   .github/ci/prebuild ejecutable que prepara un árbol de código fuente separado (paquetes quilt)
+#   .github/ci/noinstall paquetes binarios construidos y probados pero que el paso de instalación no instala
+#                     (sus dependencias provienen de otros repositorios, p. ej. un metapaquete)
+#   .github/ci/standins paquetes que esta CI no construye (p. ej. tlania-asterisk, una
+#                     construcción de 45 minutos): "<paquete> [versión]  # motivo", uno por línea. Para cada uno se construye con dpkg-deb un
+#                     .deb de sustitución vacío (Architecture: all, sin archivos, sin dependencias, Description "CI
+#                     stand-in"; versión predeterminada 9999~ci) y se
+#                     instala antes de construir los hermanos, de modo que las dependencias (Depends) de los hermanos
+#                     y de este repositorio se resuelvan. Los paquetes de sustitución nunca se revisan con lintian, nunca se
+#                     instalan fuera de este contenedor y nunca se suben (se crean en un directorio
+#                     temporal fuera de ci-out/).
+#   .github/ci/asroot pruebas que se ejecutan como root ("<ruta>  # motivo"): verifican
+#                     comportamiento exclusivo de root (el runner no permite a un usuario normal usar unshare -r)
+#   .github/ci/timeouts límites de tiempo por prueba, en segundos: "<ruta> <segundos>  # motivo", uno por
+#                     línea (ruta tal como la lista la búsqueda de pruebas, con o sin ./). Una prueba que no
+#                     aparece en la lista recibe el límite predeterminado de 600 s; una prueba que lo excede se termina
+#                     y se cuenta como falla.
+# Entorno: Debian 13 incluye PHP 8.4; un repositorio cuyas pruebas necesitan php declara
+#          php-cli (y las extensiones) en .github/ci/deps o en las Build-Depends de debian/control
+#          (apt-get build-dep las instala antes de la construcción).
+# Salida: ci-out/ (los paquetes .deb, el paquete fuente: .dsc y sus tarballs, SHA256SUMS
+#         de esos archivos de paquete (lo que verifica repo/collect.sh de tlania-distro), los .changes
+#         y .buildinfo, la bitácora de construcción, el reporte de lintian y la salida de las pruebas que
+#         fallan).
 set -uo pipefail
 top=$(pwd)
 out=$top/ci-out
@@ -56,7 +56,7 @@ apt-get -y -qq build-dep ./ || die "apt-get build-dep (debian/control)"
 php -v 2>/dev/null | head -1 || echo "php: not installed (no php tests expected)"
 endgroup
 
-# .github/ci/standins (optional): empty stand-in packages for dependencies the CI does not build
+# .github/ci/standins (opcional): paquetes de sustitución vacíos para las dependencias que la CI no construye
 standins=$(nocomment .github/ci/standins)
 if [ -n "$standins" ]; then
     group "Stand-in packages (.github/ci/standins)"
@@ -87,9 +87,9 @@ EOF_STANDIN
     endgroup
 fi
 
-# .github/ci/siblings (optional): sibling repositories (cloned next to this one by the workflow)
-# whose packages this one needs installed (Depends), in build order. They are built first into
-# ci-out/siblings/, installed together with this repository's packages and not linted here.
+# .github/ci/siblings (opcional): repositorios hermanos (clonados junto a este por el flujo de trabajo)
+# cuyos paquetes necesita este repositorio instalados (Depends), en orden de construcción. Se construyen primero en
+# ci-out/siblings/, se instalan junto con los paquetes de este repositorio y aquí no se revisan con lintian.
 sibs=$(nocomment .github/ci/siblings | awk '{print $1}' | xargs)
 if [ -n "$sibs" ]; then
     group "Sibling packages"
@@ -107,10 +107,10 @@ if [ -n "$sibs" ]; then
 fi
 
 group "Build the source and binary packages"
-# .github/ci/prebuild (optional, executable): prepares a source tree that is not the
-# repository itself (a 3.0 (quilt) package with upstream orig tarballs, D41). It gets an
-# empty work directory as $1, may print progress on stderr, and prints on stdout the
-# directory to build in, which must hold debian/.
+# .github/ci/prebuild (opcional, ejecutable): prepara un árbol de código fuente que no es el
+# repositorio mismo (un paquete 3.0 (quilt) con tarballs orig del origen). Recibe un
+# directorio de trabajo vacío como $1, puede imprimir el avance en stderr e imprime en stdout el
+# directorio donde construir, que debe contener debian/.
 build_dir=$top
 if [ -x .github/ci/prebuild ]; then
     work=$(dirname "$top")/ci-src
@@ -119,28 +119,28 @@ if [ -x .github/ci/prebuild ]; then
     [ -d "$build_dir/debian" ] || die ".github/ci/prebuild: no debian/ in '$build_dir'"
     echo "building in $build_dir (.github/ci/prebuild)"
 fi
-# Full build (source + binary): the release (tlania-distro repo/collect.sh) takes the .dsc and
-# its tarballs together with the .deb packages. -sa: the .changes always names the orig
-# tarballs of a 3.0 (quilt) package, also for a later Debian revision. -I: the default
-# dpkg-source exclusions (VCS directories); -Ici-out: this script's output never goes into a
-# native source tarball.
+# Construcción completa (fuente + binario): la publicación (repo/collect.sh de tlania-distro) toma el .dsc y
+# sus tarballs junto con los paquetes .deb. -sa: el .changes siempre nombra los tarballs orig
+# de un paquete 3.0 (quilt), también para una revisión posterior de Debian. -I: las exclusiones
+# predeterminadas de dpkg-source (directorios de control de versiones); -Ici-out: la salida de este script nunca entra en un
+# tarball fuente nativo.
 if ! (cd "$build_dir" && dpkg-buildpackage -us -uc -sa -I -Ici-out) > "$out/build.log" 2>&1; then
     tail -40 "$out/build.log"; endgroup; die "dpkg-buildpackage failed (ci-out/build.log)"
 fi
 src=$(cd "$build_dir" && dpkg-parsechangelog -S Source) ver=$(cd "$build_dir" && dpkg-parsechangelog -S Version)
 changes=$(ls "$build_dir/../${src}_${ver#*:}_"*.changes 2>/dev/null)
 [ "$(echo "$changes" | wc -w)" = 1 ] || die "expected one ${src}_${ver#*:}_*.changes next to $build_dir: $changes"
-# every file the .changes names (source package, binaries, .buildinfo) and the .changes itself
+# todos los archivos que nombra el .changes (paquete fuente, binarios, .buildinfo) y el propio .changes
 for f in $(awk '/^Files:/ {f = 1; next} /^[^ ]/ {f = 0} f && NF == 5 {print $5}' "$changes"); do
     cp "$build_dir/../$f" "$out/" || die "missing build output $f"
 done
 cp "$changes" "$out/"
-for dsc in "$out"/*.dsc; do # the files the .dsc names (orig and debian tarballs)
+for dsc in "$out"/*.dsc; do # los archivos que nombra el .dsc (tarballs orig y debian)
     for f in $(awk '/^Checksums-Sha256:/ {f = 1; next} /^[^ ]/ {f = 0} f && NF == 3 {print $3}' "$dsc"); do
         [ -f "$out/$f" ] || die "${dsc##*/} names $f, not in the build output"
     done
 done
-# SHA256SUMS: the package files of this build (.deb, .udeb, .dsc, tarballs), plain names
+# SHA256SUMS: los archivos de paquete de esta construcción (.deb, .udeb, .dsc, tarballs), con nombres simples
 pkgfiles=""
 for f in "$out"/*.deb "$out"/*.udeb "$out"/*.dsc "$out"/*.tar.* "$out"/*.diff.gz; do
     [ -f "$f" ] && pkgfiles="$pkgfiles ${f##*/}"
@@ -159,8 +159,8 @@ endgroup
 
 group "Install the built packages"
 for deb in "$out"/*.deb; do echo "installing $(basename "$deb")"; done
-# .github/ci/noinstall: binary packages built and tested but not installed here (their
-# dependencies come from other repositories, e.g. a metapackage)
+# .github/ci/noinstall: paquetes binarios construidos y probados pero no instalados aquí (sus
+# dependencias provienen de otros repositorios, p. ej. un metapaquete)
 noinst=$(nocomment .github/ci/noinstall | awk '{print $1}' | xargs)
 debs=""
 for deb in "$out"/*.deb; do
@@ -177,13 +177,13 @@ for deb in $debs; do
 done
 endgroup
 
-# the tests run as a regular user, as on a development machine
+# las pruebas se ejecutan como usuario normal, igual que en una máquina de desarrollo
 useradd -m ci 2>/dev/null || true
-# the workspace: this repository and the sibling clones next to it
+# el espacio de trabajo: este repositorio y los clones hermanos junto a él
 chown -R ci: "$(dirname "$top")"
 skip=$(nocomment .github/ci/skip | awk '{print $1}')
 asroot=$(nocomment .github/ci/asroot | awk '{print $1}' | xargs)
-# .github/ci/timeouts (optional): "<path> <seconds>" per test, default 600 s
+# .github/ci/timeouts (opcional): "<ruta> <segundos>" por prueba, predeterminado 600 s
 timeouts=$(nocomment .github/ci/timeouts)
 while read -r tpath tsecs _; do
     [ -n "$tpath" ] || continue
@@ -200,7 +200,7 @@ skipped() { local s; for s in $skip; do case "$1" in "./${s%/}"|"./${s%/}/"*) re
 tests=$(find . -path ./.git -prune -o -path ./ci-out -prune -o -type f \
     \( -name '*_test.php' -o -name '*_test.sh' -o -name 'check-*.sh' -o -name 'check_*.sh' \
        -o -name 'test_*.py' -o -name '*_test.lua' \) -print | sort)
-# the built packages, for tests that inspect them (dpkg-deb -c / -I, objdump)
+# los paquetes construidos, para las pruebas que los inspeccionan (dpkg-deb -c / -I, objdump)
 export TLANIA_DEB_DIR=$out
 pass=0; fail=0; nskip=0; failed=""
 for t in $tests; do

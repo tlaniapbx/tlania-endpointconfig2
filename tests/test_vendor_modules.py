@@ -18,13 +18,13 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Tests for the phone vendor classes (endpoint-classes/class/tlania/vendor).
+'''Pruebas de las clases de fabricantes de teléfonos (endpoint-classes/class/tlania/vendor).
 
-Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
-No network, database or Asterisk is used: MySQLdb, the AMI pool and the
-phone HTTP interfaces are replaced by in-process fakes. Missing EL10 packages
-(tempita, MySQLdb, paramiko) are stubbed so the modules can still be imported
-on a development host.
+Ejecutar: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
+No se usa red, base de datos ni Asterisk: MySQLdb, el pool de AMI y las
+interfaces HTTP de los teléfonos se reemplazan por simulaciones dentro del proceso. Los paquetes
+faltantes de EL10 (tempita, MySQLdb, paramiko) se simulan para que los módulos aún puedan importarse
+en un equipo de desarrollo.
 '''
 import sys
 sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
@@ -47,7 +47,7 @@ TPL_DIR = os.path.abspath(os.path.join(CLASS_DIR, '..', 'tpl'))
 
 
 def install_stubs():
-    '''Stand-ins for EL10 packages missing on the test host.'''
+    '''Sustitutos de los paquetes de EL10 que faltan en el equipo de pruebas.'''
     for name in ('tempita', 'MySQLdb', 'paramiko'):
         try:
             __import__(name)
@@ -75,7 +75,7 @@ def install_stubs():
         sys.modules[name] = mod
     if CLASS_DIR not in sys.path:
         sys.path.insert(0, CLASS_DIR)
-    # tlania.BaseEndpoint reads the platform layer when imported
+    # tlania.BaseEndpoint lee la capa de plataforma al importarse
     import platform_sandbox
     platform_sandbox.install()
 
@@ -87,7 +87,7 @@ def vendor_names():
 
 
 def load_vendor(name):
-    '''Import a vendor the way tlania-endpointconfig does.'''
+    '''Importa un fabricante como lo hace tlania-endpointconfig.'''
     pkg = 'tlania.vendor.' + name
     return __import__(pkg, {}, {}, pkg.split('.')[:-1])
 
@@ -126,7 +126,7 @@ class FakeConnection(object):
 
 
 class FakePool(object):
-    '''Pool returning one fake object; used for both the DB and the AMI pool.'''
+    '''Pool que devuelve un objeto falso; se usa tanto para el pool de BD como para el de AMI.'''
     def __init__(self, item=None):
         self.item = item if item is not None else FakeConnection()
 
@@ -145,7 +145,7 @@ def make_account(n, tech='pjsip', server_port='5060', registered=False):
 
 def make_endpoint(vendor, model=None, accounts=(), tftpdir=None, ip='192.0.2.10',
                   mac='00:11:22:AA:BB:CC', params=None):
-    '''Build a vendor Endpoint with fake pools and network side effects disabled.'''
+    '''Construye un Endpoint de fabricante con pools falsos y los efectos secundarios de red deshabilitados.'''
     module = load_vendor(vendor)
     ep = module.Endpoint(FakePool(), FakePool(), '192.0.2.1', ip, mac)
     if model is not None:
@@ -283,9 +283,9 @@ class SipTechTest(unittest.TestCase):
 
 
 class GrandstreamFailoverTest(unittest.TestCase):
-    """A phone moved from another PBX kept that PBX as its failover SIP server
-    (P2312/P2412): it registered it through the Tlania outbound proxy, the
-    extra registration failed and fail2ban banned the phone (real GXP1610)."""
+    """Un teléfono movido desde otra PBX conservó esa PBX como su servidor SIP de respaldo
+    (P2312/P2412): lo registraba a través del proxy saliente de Tlania, el
+    registro adicional fallaba y fail2ban bloqueaba el teléfono (GXP1610 real)."""
 
     def test_failover_servers_cleared(self):
         with tempfile.TemporaryDirectory() as tftp:
@@ -306,9 +306,9 @@ class GrandstreamFailoverTest(unittest.TestCase):
 
 
 class GrandstreamJsonLoginTest(unittest.TestCase):
-    """Current GXP16xx firmware (GXP1610 1.0.7.13, real phone) answers 403 to
-    /cgi-bin/dologin and /cgi-bin/api.values.post without a same-site Referer:
-    configuration failed with "HTTP Error 403: Forbidden"."""
+    """El firmware actual de GXP16xx (GXP1610 1.0.7.13, teléfono real) responde 403 a
+    /cgi-bin/dologin y /cgi-bin/api.values.post sin un Referer del mismo sitio:
+    la configuración fallaba con "HTTP Error 403: Forbidden"."""
 
     def test_gxp140x_json_sends_referer(self):
         import http.server, json as _json, threading, urllib.parse

@@ -1,3 +1,3 @@
-# TFTP root of the platform (dir.tftp_root, T14.5): the configurator (user asterisk) writes
-# the phone files, tftpd-hpa (user tftp, --secure) reads them; never world-writable.
+# Raíz TFTP de la plataforma (dir.tftp_root): el configurador (usuario asterisk) escribe
+# los archivos de los teléfonos, tftpd-hpa (usuario tftp, --secure) los lee; nunca es escribible por todos.
 d /srv/tftp 0775 root asterisk -

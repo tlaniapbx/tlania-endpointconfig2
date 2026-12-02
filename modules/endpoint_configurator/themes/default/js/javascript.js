@@ -2,7 +2,7 @@
 if (!Function.prototype.bind) {
 	Function.prototype.bind = function (oThis) {
 		if (typeof this !== "function") {
-			// closest thing possible to the ECMAScript 5 internal IsCallable function
+			// lo más cercano posible a la función interna IsCallable de ECMAScript 5
 			throw new TypeError("Function.prototype.bind - what is trying to be bound is not callable");
 		}
 
@@ -29,7 +29,7 @@ var App = null;
 // Arreglo asociativo de funciones de inicialización de diálogos
 var endpointConfigDlgInit = {};
 
-// Session token (CSRF) sent with every same-origin AJAX request
+// Token de sesión (CSRF) enviado con cada petición AJAX del mismo origen
 if (typeof endpointconfig_csrf == 'undefined') var endpointconfig_csrf = null;
 if (typeof endpointconfig_stream == 'undefined') var endpointconfig_stream = null;
 $.ajaxPrefilter(function(options, originalOptions, jqXHR) {
@@ -833,23 +833,23 @@ $(document).ready(function() {
 
 function initializeJQueryUIViews()
 {
-	// Put jQuery UI inside its own namespace
+	// Colocar jQuery UI dentro de su propio espacio de nombres
 	JQ = {};
 
-	// Create a new mixin for jQuery UI widgets using the Ember
-	// mixin syntax.
+	// Crear un nuevo mixin para los widgets de jQuery UI con la sintaxis
+	// de mixins de Ember.
 	JQ.Widget = Em.Mixin.create({
-	  // When Ember creates the view's DOM element, it will call this
-	  // method.
+	  // Cuando Ember crea el elemento DOM de la vista, llamará a este
+	  // método.
 	  didInsertElement: function() {
-		// Make jQuery UI options available as Ember properties
+		// Hacer que las opciones de jQuery UI estén disponibles como propiedades de Ember
 	    var options = this._gatherOptions();
 
-	    // Make sure that jQuery UI events trigger methods on this view.
+	    // Asegurar que los eventos de jQuery UI activen métodos en esta vista.
 	    this._gatherEvents(options);
 
-	    // Create a new instance of the jQuery UI widget based on its `uiType`
-	    // and the current element.
+	    // Crear una nueva instancia del widget de jQuery UI a partir de su `uiType`
+	    // y del elemento actual.
 	    //var ui = jQuery.ui[this.get('uiType')](options, this.get('element'));
 	    var uiType = this.get('uiType');
 	    var ui = this.$();
@@ -861,18 +861,18 @@ function initializeJQueryUIViews()
 	    	ui = ui[uiType](options);
 	    }
 
-	    // Save off the instance of the jQuery UI widget as the `ui` property
-	    // on this Ember view.
+	    // Guardar la instancia del widget de jQuery UI como la propiedad `ui`
+	    // de esta vista de Ember.
 	    this.set('ui', ui);
 	  },
 
-	  // When Ember tears down the view's DOM element, it will call
-	  // this method.
+	  // Cuando Ember desmonta el elemento DOM de la vista, llamará a
+	  // este método.
 	  willDestroyElement: function() {
 		var ui = this.get('ui');
 	    if (ui) {
-	      // Tear down any observers that were created to make jQuery UI
-	      // options available as Ember properties.
+	      // Desmontar los observadores que se crearon para que las opciones de jQuery UI
+	      // estén disponibles como propiedades de Ember.
 	      var observers = this._observers;
 	      for (var prop in observers) {
 	        if (observers.hasOwnProperty(prop)) {
@@ -890,22 +890,22 @@ function initializeJQueryUIViews()
 	    }
 	  },
 
-	  // Each jQuery UI widget has a series of options that can be configured.
-	  // For instance, to disable a button, you call
-	  // `button.options('disabled', true)` in jQuery UI. To make this compatible
-	  // with Ember bindings, any time the Ember property for a
-	  // given jQuery UI option changes, we update the jQuery UI widget.
+	  // Cada widget de jQuery UI tiene una serie de opciones que se pueden configurar.
+	  // Por ejemplo, para deshabilitar un botón, se llama a
+	  // `button.options('disabled', true)` en jQuery UI. Para que esto sea compatible
+	  // con los enlaces (bindings) de Ember, cada vez que la propiedad de Ember de una
+	  // opción dada de jQuery UI cambia, se actualiza el widget de jQuery UI.
 	  _gatherOptions: function() {
 	    var uiOptions = this.get('uiOptions'), options = {};
 
-	    // The view can specify a list of jQuery UI options that should be treated
-	    // as Ember properties.
+	    // La vista puede especificar una lista de opciones de jQuery UI que deben tratarse
+	    // como propiedades de Ember.
 	    if (uiOptions != null) uiOptions.forEach(function(key) {
 	      options[key] = this.get(key);
 
-	      // Set up an observer on the Ember property. When it changes,
-	      // call jQuery UI's `setOption` method to reflect the property onto
-	      // the jQuery UI widget.
+	      // Configurar un observador sobre la propiedad de Ember. Cuando cambia,
+	      // se llama al método `setOption` de jQuery UI para reflejar la propiedad en
+	      // el widget de jQuery UI.
 	      var observer = function() {
 	        var value = this.get(key);
 	        var uiType = this.get('uiType');
@@ -915,7 +915,7 @@ function initializeJQueryUIViews()
 
 	      this.addObserver(key, observer);
 
-	      // Insert the observer in a Hash so we can remove it later.
+	      // Insertar el observador en un Hash para poder eliminarlo después.
 	      this._observers = this._observers || {};
 	      this._observers[key] = observer;
 	    }, this);
@@ -923,12 +923,12 @@ function initializeJQueryUIViews()
 	    return options;
 	  },
 
-	  // Each jQuery UI widget has a number of custom events that they can
-	  // trigger. For instance, the progressbar widget triggers a `complete`
-	  // event when the progress bar finishes. Make these events behave like
-	  // normal Ember events. For instance, a subclass of JQ.ProgressBar
-	  // could implement the `complete` method to be notified when the jQuery
-	  // UI widget triggered the event.
+	  // Cada widget de jQuery UI tiene varios eventos personalizados que pueden
+	  // dispararse. Por ejemplo, el widget progressbar dispara un evento `complete`
+	  // cuando la barra de progreso termina. Hacer que estos eventos se comporten como
+	  // eventos normales de Ember. Por ejemplo, una subclase de JQ.ProgressBar
+	  // podría implementar el método `complete` para ser notificada cuando el
+	  // widget de jQuery UI disparó el evento.
 	  _gatherEvents: function(options) {
 	    var uiEvents = this.get('uiEvents') || [], self = this;
 
@@ -936,16 +936,16 @@ function initializeJQueryUIViews()
 	      var callback = self[event];
 
 	      if (callback) {
-	        // You can register a handler for a jQuery UI event by passing
-	        // it in along with the creation options. Update the options hash
-	        // to include any event callbacks.
+	        // Se puede registrar un manejador para un evento de jQuery UI pasándolo
+	        // junto con las opciones de creación. Se actualiza el hash de opciones
+	        // para incluir cualquier función de retorno de eventos.
 	        options[event] = function(event, ui) { return callback.call(self, event, ui); };
 	      }
 	    });
 	  }
 	});
 
-	// Create a new Ember view for the jQuery UI Button widget
+	// Crear una nueva vista de Ember para el widget Button de jQuery UI
 	JQ.Button = Em.View.extend(JQ.Widget, {
 	  uiType: 'button',
 	  uiOptions: ['label', 'disabled'],
@@ -953,9 +953,9 @@ function initializeJQueryUIViews()
 	  tagName: 'button'
 	});
 	
-	// Create a new Ember view for a set of radio/checkbox buttons. jQuery UI
-	// 1.12 replaced the buttonset widget with controlgroup (+ checkboxradio) and
-	// 1.14 removed buttonset; keep buttonset only for an older jQuery UI.
+	// Crear una nueva vista de Ember para un conjunto de botones de radio/casilla. jQuery UI
+	// 1.12 reemplazó el widget buttonset por controlgroup (+ checkboxradio) y
+	// 1.14 eliminó buttonset; se conserva buttonset solo para un jQuery UI más antiguo.
 	JQ.ButtonSet = Em.View.extend(JQ.Widget, {
 	  uiType: ($.fn.controlgroup ? 'controlgroup' : 'buttonset'),
 	  refreshButtons: function() {
@@ -967,7 +967,7 @@ function initializeJQueryUIViews()
 	  }
 	  //uiOptions: ['label', 'disabled']
 	});
-	// Create a new Ember view for the jQuery UI Progress Bar widget
+	// Crear una nueva vista de Ember para el widget Progress Bar de jQuery UI
 	JQ.ProgressBar = Em.View.extend(JQ.Widget, {
 	  uiType: 'progressbar',
 	  uiOptions: ['value', 'max'],
@@ -990,16 +990,16 @@ function initializeJQueryUIViews()
 	    didInsertElement: function() {
 			var appdiv = this.get('forceroot');
 
-			// These nodes are the metamorph tags that delimit the outlet
+			// Estos nodos son las etiquetas metamorph que delimitan el outlet
 			var prevbefore = this.$().prev();
 			var nextbefore = this.$().next();
 			
 	    	this._super();
 		    
-		    /* Some widgets, notably Dialog, uproot the target node from its current
-		     * position, and paste it at the end of the document. Since Ember.js will
-		     * only handle events inside its own rootElement, this behavior results
-		     * in broken bindings unless corrected here. */
+		    /* Algunos widgets, en particular Dialog, desarraigan el nodo de destino de su posición
+		     * actual y lo pegan al final del documento. Como Ember.js solo
+		     * maneja eventos dentro de su propio rootElement, este comportamiento provoca
+		     * enlaces (bindings) rotos si no se corrige aquí. */
 		    if (appdiv != null) {
 		    	/*
 		    	this.$().parent().insertBefore(prevbefore);
@@ -1007,9 +1007,9 @@ function initializeJQueryUIViews()
 		    	this.$().after(nextbefore);
 		    	*/
 		    	
-		    	/* Stick the entire div and its parent decoration inside the 
-		    	 * metamorph tags. At destroy time, this will remove all 
-		    	 * decoration inside the tags. */
+		    	/* Colocar todo el div y su decoración padre dentro de las etiquetas
+		    	 * metamorph. Al destruirse, esto eliminará toda la
+		    	 * decoración dentro de las etiquetas. */
 		    	this.$().parent().insertAfter(prevbefore);
 		    }
 	    }

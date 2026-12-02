@@ -21,14 +21,14 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * modules/endpoint_configurator/configs/default.conf.php: tftpboot_path is the platform
- * layer's dir.tftp_root (Phase 14, T14.5), read through the framework's web stub
- * libs/TlaniaPlatform.class.php, never an EL literal.
+ * modules/endpoint_configurator/configs/default.conf.php: tftpboot_path es el dir.tftp_root
+ * de la capa de plataforma, leído mediante el stub web del framework
+ * libs/TlaniaPlatform.class.php, nunca un literal de EL.
  *
- * The configuration is included the way index.php includes it (current directory = the
- * document root), from a temporary document root whose libs/TlaniaPlatform.class.php loads the
- * class of the sibling checkout ../tlania-config_helpers (Sandbox pattern). The other module
- * settings keep their values.
+ * La configuración se incluye como la incluye index.php (directorio actual = la
+ * raíz de documentos), desde una raíz de documentos temporal cuyo libs/TlaniaPlatform.class.php carga la
+ * clase del clon hermano ../tlania-config_helpers (patrón de entorno aislado). El resto de los ajustes del
+ * módulo conservan sus valores.
  *
  * Uso: php tests/platform_config_test.php
  *        EPC_REPO=<otra copia> php tests/platform_config_test.php
@@ -64,10 +64,10 @@ if (!is_file($class) || !is_file($debian) || !is_file($el10)) {
 $scratch = rtrim(sys_get_temp_dir(), '/').'/epc-platform-'.bin2hex(random_bytes(6));
 mkdir("$scratch/html/libs", 0700, TRUE);
 register_shutdown_function(function () use ($scratch) { exec('rm -rf '.escapeshellarg($scratch)); });
-// the framework's one-line web stub, pointing at the sibling class instead of /usr/share/tlania
+// el stub web de una línea del framework, que apunta a la clase hermana en lugar de /usr/share/tlania
 file_put_contents("$scratch/html/libs/TlaniaPlatform.class.php",
     '<?php require_once '.var_export($class, TRUE).';');
-// copies owned by whoever runs the test (as root the class refuses a file root does not own)
+// copias propiedad de quien ejecuta la prueba (como root la clase rechaza un archivo que root no posee)
 copy($debian, "$scratch/debian13.conf");
 copy($el10, "$scratch/test-el10.conf");
 chmod("$scratch/debian13.conf", 0644);
@@ -91,7 +91,7 @@ check('no EL literal /tftpboot', strpos($src, '/tftpboot') === FALSE);
 check('loads the class through the web stub libs/TlaniaPlatform.class.php',
     preg_match("~^require_once 'libs/TlaniaPlatform\\.class\\.php';$~m", $src) === 1);
 
-// the data file of the layer (non-root: TLANIA_PLATFORM_FILE selects the copy)
+// el archivo de datos de la capa (sin ser root: TLANIA_PLATFORM_FILE selecciona la copia)
 $GLOBALS['TLANIA_PLATFORM_FILE'] = "$scratch/debian13.conf";
 $c = load_config($config, array());
 check('Debian data file: tftpboot_path = /srv/tftp', ($c['tftpboot_path'] ?? NULL) === '/srv/tftp',
@@ -99,17 +99,17 @@ check('Debian data file: tftpboot_path = /srv/tftp', ($c['tftpboot_path'] ?? NUL
 check('other settings unchanged', ($c['module_name'] ?? NULL) === 'endpoint_configurator'
     && ($c['templates_dir'] ?? NULL) === 'themes');
 
-// the EL10 fixture gives the EL value: the value comes from the data, not from the code
+// el dato de prueba de EL10 da el valor de EL: el valor proviene de los datos, no del código
 $GLOBALS['TLANIA_PLATFORM_FILE'] = "$scratch/test-el10.conf";
 $c = load_config($config, array());
 check('EL10 fixture: tftpboot_path = /tftpboot', ($c['tftpboot_path'] ?? NULL) === '/tftpboot',
     var_export($c['tftpboot_path'] ?? NULL, TRUE));
 
-// in-process override of the key wins (the tests' injection rule of the layer)
+// la sustitución de la clave dentro del proceso prevalece (la regla de inyección de las pruebas de la capa)
 $c = load_config($config, array('dir.tftp_root' => '/srv/elsewhere'));
 check('override dir.tftp_root wins', ($c['tftpboot_path'] ?? NULL) === '/srv/elsewhere');
 
-// a missing key is an error, not a silent literal
+// una clave ausente es un error, no un literal silencioso
 $GLOBALS['TLANIA_PLATFORM_FILE'] = "$scratch/absent.conf";
 $err = NULL;
 try {

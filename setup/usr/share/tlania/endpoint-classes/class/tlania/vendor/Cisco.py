@@ -65,10 +65,10 @@ class Endpoint(BaseEndpoint):
 
 
     def probeModel(self):
-        ''' Probe specific model of the Cisco phone
-        
-        This probe first tries to get the model using telnet. If that fails, 
-        it falls back to extracting the model from the web page.
+        ''' Sondea el modelo específico del teléfono Cisco
+
+        Este sondeo intenta primero obtener el modelo mediante telnet. Si eso falla,
+        recurre a extraer el modelo de la página web.
         '''
         sModel = None
         
@@ -82,7 +82,7 @@ class Endpoint(BaseEndpoint):
 
 
     def _probeModelTelnet(self):
-        '''Probe specific model of the Cisco phone using telnet'''
+        '''Sondea el modelo específico del teléfono Cisco mediante telnet'''
         sModel = None
         telnet = TelnetClient()
         try:
@@ -117,7 +117,7 @@ class Endpoint(BaseEndpoint):
 
     
     def _probeModelWeb(self):
-        '''Probe specific model of the Cisco phone from its web page'''
+        '''Sondea el modelo específico del teléfono Cisco desde su página web'''
         sModel = None
         try:
             response = _webclient.urlopen('http://' + self._ip + '/')
@@ -137,12 +137,12 @@ class Endpoint(BaseEndpoint):
 
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
-        '''Configuration for Cisco endpoints (global)
-        
-        SIP global definition goes in SIPDefault.cnf of the platform TFTP directory
-        (dir.tftp_root) and has a 
-        reference to a firmware file P0S*.sb2. If there are several files, the
-        higher version is selected.
+        '''Configuración de los endpoints Cisco (global)
+
+        La definición SIP global va en SIPDefault.cnf del directorio TFTP de la plataforma
+        (dir.tftp_root) y tiene una
+        referencia a un archivo de firmware P0S*.sb2. Si hay varios archivos, se
+        selecciona la versión más alta.
         '''
         sFirmwareVersion = None
         for sPathName in glob.glob(tlania.BaseEndpoint.TFTP_DIR + '/P0S*.sb2'):
@@ -168,18 +168,18 @@ class Endpoint(BaseEndpoint):
 
 
     def updateLocalConfig(self):
-        '''Update local configuration for Cisco endpoints
+        '''Actualiza la configuración local de los endpoints Cisco
 
-        The function generates the configuration file for Cisco endpoints based on the phone's MAC address.
-        
-        For XML compatible models, the configuration file is named SEPXXXXXXXXXXXX.cnf.xml,
-        where XXXXXXXXXXXX is the UPPERCASE MAC address of the phone.
-        
-        For XML incompatible models, the configuration file is named SIPXXXXXXXXXXXX.cnf,
-        following the same MAC address format.
+        La función genera el archivo de configuración de los endpoints Cisco según la dirección MAC del teléfono.
 
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify cisco-check-cfg {$EXTENSION}. Verified with Cisco 7960.
+        Para los modelos compatibles con XML, el archivo de configuración se llama SEPXXXXXXXXXXXX.cnf.xml,
+        donde XXXXXXXXXXXX es la dirección MAC del teléfono en MAYÚSCULAS.
+
+        Para los modelos no compatibles con XML, el archivo de configuración se llama SIPXXXXXXXXXXXX.cnf,
+        con el mismo formato de dirección MAC.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify cisco-check-cfg {$EXTENSION}. Verificado con Cisco 7960.
         '''
         try:
             # Verificar que haya al menos una cuenta para configurar
@@ -238,7 +238,7 @@ class Endpoint(BaseEndpoint):
         return False 
 
     def _rebootbytelnet(self):
-        '''Start reboot of Cisco phone by telnet'''
+        '''Inicia el reinicio del teléfono Cisco mediante telnet'''
         try:
             telnet = TelnetClient()
             telnet.open(self._ip, timeout=10)
