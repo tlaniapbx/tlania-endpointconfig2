@@ -1,4 +1,4 @@
-# Copyright - tlania-endpointconfig2
+# Copyright
 
 Este documento no constituye asesoría legal ni una certificación de cumplimiento legal. Los datos
 provienen de las cabeceras de los archivos, de `git log`, de `THIRD_PARTY.md`, de `NOTICE` y de
