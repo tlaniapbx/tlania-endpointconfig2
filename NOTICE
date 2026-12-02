@@ -1,21 +1,24 @@
 Tlania - tlania-endpointconfig2
-Copyright (C) 2026 Evert Daniel Romero Garrido (modernization and Tlania distribution)
+Copyright (C) 2026 Evert Daniel Romero Garrido (modernización y distribución de Tlania)
 
-This component is part of Tlania, which is derived from Issabel,
+Este componente forma parte de Tlania, que deriva de Issabel,
 Copyright (C) Issabel Foundation and contributors.
-Issabel is derived from Elastix, Copyright (C) PaloSanto Solutions S.A.
+Issabel deriva de Elastix, Copyright (C) PaloSanto Solutions S.A.
 
 Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
 endorsed by the Debian project.
 
 License: GPL-2.0-only
-The source headers declare GPL Version 2 (GPL-2.0-only).
-Nothing was relicensed: every file keeps its original license and copyright header.
-License text: LICENSE.
-Third-party components bundled in this repository and their licenses:
+Los encabezados de las fuentes declaran GPL Version 2 (GPL-2.0-only).
+No se relicenció ningún archivo: cada archivo conserva su licencia y su cabecera de copyright
+originales.
+Texto de la licencia: LICENSE.
+Los componentes de terceros incluidos en este repositorio y sus licencias están en:
 THIRD_PARTY.md.
 
-Acknowledgements:
-This component builds on the work of the Issabel Foundation, PaloSanto Solutions, Elastix, FreePBX and Asterisk contributors, and bundles third-party components by their authors: Ember.js (Tilde Inc. and contributors; Strobe Inc.; Apple Inc.); Handlebars (Yehuda Katz); liteUploader (Aaron Burtnyk) (see THIRD_PARTY.md).
+Agradecimientos:
+Este componente se apoya en el trabajo de Issabel Foundation, PaloSanto Solutions S.A. (Elastix), el proyecto FreePBX y el proyecto Asterisk, y en los componentes de terceros que incluye, de sus autores: Ember.js (Tilde Inc. and contributors; Strobe Inc.; Apple Inc.); Handlebars (Yehuda Katz); liteUploader (Aaron Burtnyk) (ver THIRD_PARTY.md).
 
-Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.
+Tlania PBX es un proyecto independiente de código abierto basado en Issabel 5. No está afiliado
+a Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian ni a los demás proyectos de
+origen, ni es patrocinado o respaldado por ellos.
