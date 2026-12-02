@@ -41,9 +41,9 @@ class Endpoint(tlania.vendor.Atcom.Endpoint):
         self._timeZone = stdtimeZone * 4
 
     def probeModel(self):
-        '''Probe specific model of the Fanvil phone
+        '''Sondea el modelo específico del teléfono Fanvil
 
-        Attempt to fetch /title.htm . This contains the phone model
+        Intenta obtener /title.htm . Contiene el modelo del teléfono
         '''
         self._http_username = 'admin'
         self._http_password = 'admin'
@@ -83,11 +83,11 @@ class Endpoint(tlania.vendor.Atcom.Endpoint):
         return (self._model in ('X1', 'X3', 'X3P', 'X4', 'X4P', 'X5', 'X5P', 'X6', 'X6P', 'C400', 'C400P', 'C600', 'C600P', 'D900','i20S', 'H5'))
 
     def updateLocalConfig(self):
-        '''Configuration for Fanvil endpoints
+        '''Configuración de los endpoints Fanvil
 
-        This phone is essentially a rebranded Atcom AT530+ with slightly
-        different configuration directives. Apart from the template, the
-        network-level interaction is identical to the AT530.
+        Este teléfono es esencialmente un Atcom AT530+ con otra marca y directivas de
+        configuración ligeramente distintas. Aparte de la plantilla, la
+        interacción a nivel de red es idéntica a la del AT530.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

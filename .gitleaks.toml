@@ -1,6 +1,6 @@
-# gitleaks configuration shared by every Tlania repository (same file in all of them).
-# Each allowlisted path is a reviewed false positive or test fixture (T1.1 triage, 2026-11-21);
-# no real secret is allowlisted. Add new entries only with a reason.
+# Configuración de gitleaks compartida por todos los repositorios de Tlania (el mismo archivo en todos ellos).
+# Cada ruta en la lista de excepciones es un falso positivo revisado o un archivo de prueba (fixture);
+# ningún secreto real está en la lista de excepciones. Agregue entradas nuevas solo con una justificación.
 title = "Tlania gitleaks configuration"
 
 [extend]
@@ -9,20 +9,20 @@ useDefault = true
 [[allowlists]]
 description = "Reviewed fixtures, documentation examples and minified third-party code"
 paths = [
-  # Ember 1.5.1 minified: '_dependentKeys' matches generic-api-key
+  # Ember 1.5.1 minificado: '_dependentKeys' coincide con generic-api-key
   '''(^|/)ember-1\.5\.1\.min\.js$''',
-  # pbxapi README: example requests with expired sample tokens
+  # README de pbxapi: ejemplos de solicitudes con tokens de muestra vencidos
   '''framework/html/pbxapi/README\.md$''',
-  # Elastix 1.6 -> 2.x migration tool, removed upstream: sample password
+  # Herramienta de migración de Elastix 1.6 -> 2.x, eliminada en el origen: contraseña de ejemplo
   '''additionals/tools/elx-migrate-1\.6to2\.x/run-migrate$''',
-  # Phone provisioning templates with empty password placeholders
-  # (any vendor directory: the old names are kept so scans of pre-rename history stay clean)
+  # Plantillas de aprovisionamiento de teléfonos con marcadores de contraseña vacíos
+  # (cualquier directorio de fabricante: se conservan los nombres antiguos para que los análisis del historial previo al renombrado sigan limpios)
   '''setup/usr/share/[a-z]+/endpoint-classes/tpl/''',
-  # Vendored oauth-php library and its tests (superfecta)
+  # Biblioteca oauth-php incluida de terceros y sus pruebas (superfecta)
   '''superfecta/includes/oauth-php/''',
-  # Upstream ARI default (file deleted in tlaniaPBX 647ac43d)
+  # Valor predeterminado de ARI en el origen (archivo eliminado en tlaniaPBX 647ac43d)
   '''fw_ari/htdocs_ari/includes/main\.conf\.php$''',
-  # Test fixtures
+  # Archivos de prueba (fixtures)
   '''(^|/)tests/upgrade/seed\.php$''',
   '''(^|/)framework/tests/sip2pjsip_test\.php$''',
   '''(^|/)tests/helpers_privileged_test\.php$''',
@@ -30,15 +30,15 @@ paths = [
   '''(^|/)tests/update_test\.sh$''',
   '''(^|/)docker/tests/gui_functional_b\.sh$''',
 ]
-# Upstream default JWT key of pbxapi (public in IssabelFoundation/framework since 38ab9fb5;
-# replaced by pbxapijwtsecret from /etc/tlania.conf in b97dbaf)
+# Llave JWT predeterminada del origen para pbxapi (pública en IssabelFoundation/framework desde 38ab9fb5;
+# sustituida por pbxapijwtsecret de /etc/tlania.conf en b97dbaf)
 commits = ["38ab9fb595798c6c80b3547839e67b04cf68c786"]
-# tlania-import item name list ('geoip-key', 'fail2ban-ignoreip', ...): an identifier, not a key
+# lista de nombres de elementos de tlania-import ('geoip-key', 'fail2ban-ignoreip', ...): es un identificador, no una llave
 regexes = ['''^fail2ban-ignoreip$''']
 
-# Public OpenPGP fingerprints (Tlania archive signing key and subkey, Debian CD signing key):
-# public by design, they match generic-api-key. Only these variable names followed by exactly
-# 40 upper-case hex digits are allowed; any other value or name is still reported.
+# Huellas digitales públicas de OpenPGP (llave de firma del archivo de Tlania y su subllave, llave de firma de los CD de Debian):
+# son públicas por diseño y coinciden con generic-api-key. Solo se permiten estos nombres de variable seguidos de exactamente
+# 40 dígitos hexadecimales en mayúsculas; cualquier otro valor o nombre se sigue reportando.
 [[allowlists]]
 description = "Public OpenPGP key fingerprints"
 regexTarget = "match"
@@ -47,8 +47,8 @@ regexes = [
   '''^SIGNING_SUBKEY: [0-9A-F]{40}\s*$''',
 ]
 
-# The two public Tlania archive key fingerprints themselves, wherever a test quotes them
-# (grep -qx '...', printf '...'): only these exact values, as the detected secret.
+# Las dos huellas digitales públicas de la llave del archivo de Tlania, dondequiera que una prueba las cite
+# (grep -qx '...', printf '...'): solo estos valores exactos, como el secreto detectado.
 [[allowlists]]
 description = "Public Tlania archive key fingerprints (exact values)"
 regexTarget = "secret"

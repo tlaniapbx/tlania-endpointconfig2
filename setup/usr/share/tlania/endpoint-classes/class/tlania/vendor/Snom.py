@@ -65,10 +65,10 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of the Snom phone
-        
-        The Snom phone displays the phone model in the title screen, which is 
-        unsecured by default.
+        '''Sondea el modelo específico del teléfono Snom
+
+        El teléfono Snom muestra el modelo del teléfono en la pantalla de título, que está
+        sin protección por omisión.
         '''
         sModel = None
         try:
@@ -89,10 +89,10 @@ class Endpoint(BaseEndpoint):
 
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
-        '''Configuration for Snom endpoints (global):
-        
-        SIP global definition goes in snom{300|320|360}.htm of the platform TFTP
-        directory (dir.tftp_root)
+        '''Configuración de los endpoints Snom (global):
+
+        La definición SIP global va en snom{300|320|360}.htm del directorio TFTP
+        de la plataforma (dir.tftp_root)
         '''
         vars = {'server_ip' : Endpoint._global_serverip}
         
@@ -131,17 +131,17 @@ class Endpoint(BaseEndpoint):
         return success
 
     def _updateLocalConfig_V1(self):
-        '''Configuration for Snom endpoints (local):
-        
-        The file snomMMM-XXXXXXXXXXXX.htm contains the SIP configuration. Here 
-        XXXXXXXXXXXX is replaced by the UPPERCASE MAC address of the phone, and
-        MMM is replaced by the specific model of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify reboot-snom {$EXTENSION}. Alternatively the phone can be 
-        rebooted by requesting the URL 
+        '''Configuración de los endpoints Snom (local):
+
+        El archivo snomMMM-XXXXXXXXXXXX.htm contiene la configuración SIP. Aquí 
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en MAYÚSCULAS y
+        MMM se reemplaza por el modelo específico del teléfono.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify reboot-snom {$EXTENSION}. Como alternativa, el teléfono puede 
+        reiniciarse solicitando la URL 
         "http://{$this->_ip}/advanced_network.htm?reboot=Reboot".
-        Verified with Snom 300.
+        Verificado con Snom 300.
         '''
         # Es necesario calcular la versión en MAYÚSCULAS de la dirección MAC sin dos puntos
         sConfigFile = 'snom' + self._model + '-' + (self._mac.replace(':', '').upper()) + '.htm'
@@ -173,15 +173,15 @@ class Endpoint(BaseEndpoint):
         return True
     
     def _updateLocalConfig_V2(self):
-        '''Configuration for Snom endpoints, new versions (local):
-        
-        The file snom-MMM-XXXXXXXXXXXX.xml contains the SIP configuration. Here 
-        XXXXXXXXXXXX is replaced by the UPPERCASE MAC address of the phone, and
-        MMM is replaced by the specific model of the phone.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify cisco-check-cfg {$EXTENSION}. Alternatively the phone can be 
-        rebooted by POSTING to /update.htm with Reboot=reboot.Verified with 
+        '''Configuración de los endpoints Snom, versiones nuevas (local):
+
+        El archivo snom-MMM-XXXXXXXXXXXX.xml contiene la configuración SIP. Aquí 
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en MAYÚSCULAS y
+        MMM se reemplaza por el modelo específico del teléfono.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify cisco-check-cfg {$EXTENSION}. Como alternativa, el teléfono puede 
+        reiniciarse haciendo un POST a /update.htm con Reboot=reboot. Verificado con 
         Snom m9.
         '''
         # Es necesario calcular la versión en MAYÚSCULAS de la dirección MAC sin dos puntos

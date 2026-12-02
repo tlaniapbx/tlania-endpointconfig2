@@ -18,8 +18,8 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Tests for setup/usr/bin/tlania-endpointconfig and
-setup/usr/share/tlania/privileged/detect_endpoints (loaded as modules).
+'''Pruebas de setup/usr/bin/tlania-endpointconfig y
+setup/usr/share/tlania/privileged/detect_endpoints (cargados como módulos).
 
 Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
 '''
@@ -38,7 +38,7 @@ import threading
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import test_core_ami  # noqa: E402  (installs the stubs and the class path)
+import test_core_ami  # noqa: E402  (instala los stubs y la ruta de clases)
 from tlania import ami  # noqa: E402
 
 

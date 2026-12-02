@@ -63,14 +63,14 @@ class Endpoint(BaseEndpoint):
 
 
     def updateLocalConfig(self):
-        '''Configuration for Linksys endpoints (local):
+        '''Configuración de los endpoints Linksys (local):
 
-        A file called spaXXXXXXXXXXXX.cfg should be created with the XML
-        configuration for the endpoint. The XXXXXXXXXXXX should be replaced with
-        the lowercase version of the MAC address of the endpoint. To reboot and
-        refresh the configuration, an HTTP GET request is performed to the URL:
-        http://{$IP}/admin/resync?{$SERVER_IP}/spaXXXXXXXXXXXX.cfg, again
-        replacing XXXXXXXXXXXX with the MAC address.
+        Debe crearse un archivo llamado spaXXXXXXXXXXXX.cfg con la configuración XML
+        del endpoint. XXXXXXXXXXXX debe reemplazarse por
+        la versión en minúsculas de la dirección MAC del endpoint. Para reiniciar y
+        refrescar la configuración se realiza una petición HTTP GET a la URL:
+        http://{$IP}/admin/resync?{$SERVER_IP}/spaXXXXXXXXXXXX.cfg, de nuevo
+        reemplazando XXXXXXXXXXXX por la dirección MAC.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

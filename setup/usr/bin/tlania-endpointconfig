@@ -35,94 +35,94 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 
 '''
-All mentions of "current" or "currently" refer to the state of the code as of 
-2012-06-23 in the 2.3.0 branch of the Elastix SVN repository.
+Todas las menciones de "actual" o "actualmente" se refieren al estado del código al 23 de junio
+de 2012 en la rama 2.3.0 del repositorio SVN de Elastix.
 
-This program is an attempt to improve on the current situation of the Endpoint
-Configurator. The Endpoint Configurator (EC) is a Tlania module that tries to 
-centralize the discovery and configuration of VoIP phones on the LAN, to save an
-administrator the trouble of having to log into the administration interface of
-each phone in order to point the phone to the Tlania server. Currently the 
-Endpoint Configurator is sort of adequate for configuring at most a dozen phones
-at a time, or to change the configuration of a single phone. It, however, fails
-to be of help when configuring hundreds or even thousands of phones at a time.
-The most obvious symptom is that the GUI locks up for minutes at a time when
-configuring less than a dozen phones at once.
+Este programa es un intento de mejorar la situación del Configurador de Endpoints.
+El Configurador de Endpoints (EC) es un módulo de Tlania que intenta
+centralizar el descubrimiento y la configuración de los teléfonos VoIP de la red local, para ahorrar al
+administrador el trabajo de entrar a la interfaz de administración de
+cada teléfono para apuntarlo hacia el servidor de Tlania. Actualmente el
+Configurador de Endpoints es más o menos adecuado para configurar, como máximo, una docena de teléfonos
+a la vez, o para cambiar la configuración de un solo teléfono. Sin embargo, no
+sirve de ayuda al configurar cientos o incluso miles de teléfonos a la vez.
+El síntoma más evidente es que la interfaz gráfica se bloquea durante minutos cuando se
+configuran menos de una docena de teléfonos a la vez.
 
-Another design flaw of the current Endpoint Configurator is that there is no
-support at all for the concept of multiple SIP/IAX accounts associated to a 
-single endpoint. Currently only one SIP/IAX account can be programmed into each
+Otra falla de diseño del Configurador de Endpoints actual es que no hay
+ningún soporte para el concepto de múltiples cuentas SIP/IAX asociadas a un
+mismo endpoint. Actualmente solo se puede programar una cuenta SIP/IAX en cada
 endpoint.
 
-The design goals of this program are the following:
-1) Parallel configuration: the EC needs to contact the phone in order to reboot
-   it and make it read the configuration from the Tlania server (for the common 
-   TFTP configuration case). Currently this operation is synchronous, so each
-   phone of the list needs to wait until the previous phone has been contacted 
-   in order to start configuration. This program aims to run the configuration 
-   of all the phones in parallel, to save configuration time for hundreds of 
-   phones.
-2) Asynchronous operation: related to the first point. Due to the use of 
-   ordinary blocking sockets, the configuration must wait for network I/O for a 
-   single operation of a single phone, sequentially, for each phone. This 
-   program tries to use non-blocking I/O for all network configuration.
-3) Effective polymorphism: the current implementation tries to separate the 
-   functions that deal with various phone vendors and models in separate files.
-   However, the function dispatcher needs to know about the names of each of the
-   functions, and therefore needs to know about the names of every single 
-   vendor. Additionally the function dispatches encodes vendor-specific 
-   knowledge for some phone models. This spreads out knowledge of the vendors 
-   and models in several places and makes it more difficult to implement a new 
-   vendor or model adequately. This program uses inheritance properly so that 
-   only the implementation class knows about a particular phone vendor or model. 
-   Ideally, implementing a new vendor should just involve adding a new package
-   under /usr/share/tlania/endpoint-classes/class/vendor with no changes to the
-   core program.
-4) Template-based configuration: currently most, if not all implementations of
-   phone configurators replace a few variables in a largely-static configuration
-   file. This program takes this to the logical conclusion and uses 
-   python-tempita templates as much as possible, in order to simplify the file 
-   generation.
+Los objetivos de diseño de este programa son los siguientes:
+1) Configuración en paralelo: el EC necesita contactar al teléfono para reiniciarlo
+   y hacer que lea la configuración desde el servidor de Tlania (para el caso común de
+   configuración por TFTP). Actualmente esta operación es síncrona, por lo que cada
+   teléfono de la lista debe esperar a que se haya contactado al anterior
+   para iniciar su configuración. Este programa busca ejecutar la configuración
+   de todos los teléfonos en paralelo, para ahorrar tiempo de configuración con cientos de
+   teléfonos.
+2) Operación asíncrona: relacionada con el primer punto. Debido al uso de
+   sockets bloqueantes ordinarios, la configuración debe esperar la E/S de red para una
+   sola operación de un solo teléfono, de forma secuencial, para cada teléfono. Este
+   programa intenta usar E/S no bloqueante para toda la configuración de red.
+3) Polimorfismo efectivo: la implementación actual intenta separar en archivos distintos
+   las funciones que atienden a los diversos fabricantes y modelos de teléfonos.
+   Sin embargo, el despachador de funciones necesita conocer el nombre de cada una de las
+   funciones y, por lo tanto, necesita conocer el nombre de todos y cada uno de los
+   fabricantes. Además, el despachador de funciones codifica conocimiento específico de cada fabricante
+   para algunos modelos de teléfonos. Esto reparte el conocimiento de los fabricantes
+   y modelos en varios lugares y dificulta implementar adecuadamente un nuevo
+   fabricante o modelo. Este programa usa la herencia de forma apropiada para que
+   solo la clase de implementación conozca un fabricante o modelo de teléfono en particular.
+   Idealmente, implementar un nuevo fabricante debería consistir solo en agregar un nuevo paquete
+   bajo /usr/share/tlania/endpoint-classes/class/vendor sin cambios en el
+   programa principal.
+4) Configuración basada en plantillas: actualmente la mayoría de las implementaciones de
+   configuradores de teléfonos, si no todas, reemplazan unas pocas variables en un archivo de configuración
+   en gran parte estático. Este programa lleva esto a su conclusión lógica y usa
+   plantillas de python-tempita en la mayor medida posible, para simplificar la generación
+   de archivos.
 
 
-For each endpoint to configure, the following needs to take place.
-- The privileged script detect_endpoints runs and probes the network for 
-  endpoints to configure. Alternatively, the endpoint IPs and models are loaded 
-  manually from a file. 
-- Some external agent, most commonly the web interface, fills the tables in the
-  endpointconfig MySQL database with the extensions to associate with the 
-  endpoint. Alternatively, the file used to load the endpoint IPs must also 
-  indicate which extensions should be associated to each endpoint. It is assumed
-  that each endpoint has an unique IPv4 address and is reachable from the 
-  Tlania system. Also, all endpoints to configure must have a specific model
-  associated to them, as the model selection is required (for most vendors) in 
-  order to know how to configure the phone.
-- This program receives a file with the list of IPv4s of all the phones to
-  configure via the --endpointfile parameter. Each IPv4 is in the format
+Para cada endpoint por configurar, debe ocurrir lo siguiente.
+- Se ejecuta el script privilegiado detect_endpoints, que sondea la red en busca de
+  endpoints por configurar. Como alternativa, las IP y los modelos de los endpoints se cargan
+  manualmente desde un archivo.
+- Algún agente externo, con mayor frecuencia la interfaz web, llena las tablas de la
+  base de datos MySQL endpointconfig con las extensiones por asociar al
+  endpoint. Como alternativa, el archivo usado para cargar las IP de los endpoints también debe
+  indicar qué extensiones deben asociarse a cada endpoint. Se supone
+  que cada endpoint tiene una dirección IPv4 única y es alcanzable desde el
+  sistema Tlania. Además, todos los endpoints por configurar deben tener un modelo específico
+  asociado, ya que la selección del modelo es necesaria (para la mayoría de los fabricantes) para
+  saber cómo configurar el teléfono.
+- Este programa recibe un archivo con la lista de las IPv4 de todos los teléfonos por
+  configurar mediante el parámetro --endpointfile. Cada IPv4 tiene el formato
   aa.bb.cc.dd .
-- The IPv4 is looked up in the endpointconfig MySQL database to get the 
-  associated extensions, and the specified vendor and model. The vendor name
-  is used to build the package to load dynamically (tlania.vendor.{VENDORNAME}),
-  and then the Endpoint class inside each package is created.
-- The program queries Asterisk (AMI) for the IPs of all of the registered
-  accounts, with PJSIPShowContacts (fallback PJSIPShowEndpoints) and
+- La IPv4 se busca en la base de datos MySQL endpointconfig para obtener las
+  extensiones asociadas y el fabricante y el modelo especificados. El nombre del fabricante
+  se usa para construir el paquete que se carga dinámicamente (tlania.vendor.{VENDORNAME}),
+  y entonces se crea la clase Endpoint dentro de cada paquete.
+- El programa consulta a Asterisk (AMI) las IP de todas las cuentas
+  registradas, con PJSIPShowContacts (alternativa: PJSIPShowEndpoints) y
   'iax2 show peers'.
-- The Endpoint instance from the vendor package is initialized with the chosen
-  model and additional phone information read from the endpointconfig database.
-  For each extension to associate with the endpoint, a tlania.Extension class
-  is initialized with information from the asterisk (FreePBX) database.
-  Additionally, if the endpoint has an IPv4 address that matches one of the 
-  registered IPs, then the 'registered' flag will be set on the Extension
-  object.
-- The chosen vendor and model may require system-wide configuration files to be
-  created in the platform TFTP directory (dir.tftp_root), and therefore the static method 
-  tlania.vendor.{VENDORNAME}.Endpoint.updateGlobalConfig() is called for each
-  vendor class. It is not expected that this method requires network I/O, and 
-  therefore this step should be synchronous.
-- For each Endpoint, the method updateLocalConfig is invoked in a worker
-  thread of a ThreadPoolExecutor (one MySQLdb connection per thread). Each implementation should return True if the 
-  configuration completes successfully, or False for any errors that prevent
-  correct configuration.
+- La instancia de Endpoint del paquete del fabricante se inicializa con el modelo elegido
+  y la información adicional del teléfono leída de la base de datos endpointconfig.
+  Para cada extensión por asociar al endpoint se inicializa una clase tlania.Extension
+  con información de la base de datos de asterisk (FreePBX).
+  Además, si el endpoint tiene una dirección IPv4 que coincide con una de las
+  IP registradas, se establece el indicador 'registered' en el objeto
+  Extension.
+- El fabricante y el modelo elegidos pueden requerir archivos de configuración de todo el sistema
+  en el directorio TFTP de la plataforma (dir.tftp_root) y, por lo tanto, se invoca el método estático
+  tlania.vendor.{VENDORNAME}.Endpoint.updateGlobalConfig() para cada
+  clase de fabricante. No se espera que este método requiera E/S de red y,
+  por lo tanto, este paso debe ser síncrono.
+- Para cada Endpoint se invoca el método updateLocalConfig en un hilo de trabajo
+  de un ThreadPoolExecutor (una conexión MySQLdb por hilo). Cada implementación debe devolver True si la
+  configuración se completa con éxito, o False ante cualquier error que impida
+  una configuración correcta.
 
 '''
 import sys, traceback, logging, re, socket, threading
@@ -192,7 +192,7 @@ def main():
                     use_unicode = True))
 
         # Cargar el diccionario de IPs de los endpoints, junto con su fabricante y modelo
-        # identification
+        # identificación
         endpointList = loadEndpointIP(dbpool)
 
         # Conectar a Asterisk (usuario AMI admin, véase tlania.ami.get_admin_credentials)
@@ -282,7 +282,7 @@ iCurrentStep = 0
 stepLock = threading.Lock()
 
 def nextStep():
-    '''Return the current progress step and advance it (thread-safe)'''
+    '''Devuelve el paso de progreso actual y lo avanza (seguro entre hilos)'''
     global iCurrentStep
     with stepLock:
         step = iCurrentStep
@@ -318,11 +318,11 @@ def spawnEndpoint(endpointInfo):
     return r
 
 def getDatabaseCredentials(path='/etc/amportal.conf'):
-    '''Get database credentials to connect to endpointconfig database
+    '''Obtiene las credenciales de base de datos para conectarse a la base de datos endpointconfig
 
-    This implementation attempts to parse /etc/amportal.conf for the credentials.
-    The installation process should have given the freepbx database user full
-    access to the endpointconfig database.
+    Esta implementación intenta analizar /etc/amportal.conf para obtener las credenciales.
+    El proceso de instalación debió dar al usuario de base de datos de freepbx acceso
+    completo a la base de datos endpointconfig.
     '''
     dbcred = [None, None]
     with open(path, 'r') as f:
@@ -340,7 +340,7 @@ def getDatabaseCredentials(path='/etc/amportal.conf'):
         raise tlania.ConfigException('failed to get database credentials\n')
 
 def loadEndpointIP(dbpool):
-    '''Load endpoint information for each selected endpoint into memory '''
+    '''Carga en memoria la información de cada endpoint seleccionado '''
     logging.info('Loading endpoint information from database...')
     dbconn = dbpool.get()
     sth = dbconn.cursor()
@@ -410,7 +410,7 @@ def loadEndpointIP(dbpool):
     return endpointList
 
 def listIpAddresses():
-	'''List IPv4/Netmask for all Ethernet interfaces'''
+	'''Lista IPv4/máscara de red de todas las interfaces Ethernet'''
 	iflist = {}
 	output = subprocess.check_output(['/sbin/ip','addr','show'])
 	output_str = output.decode('utf-8')
@@ -437,7 +437,7 @@ def listIpAddresses():
 	return iflist
 
 def chooseServerIP(iplist, endpointIp):
-	'''Choose a server IP whose network matches the one of the endpoint'''
+	'''Elige una IP del servidor cuya red coincide con la del endpoint'''
 	defaultip = None
 	ip = endpointIp.split('.')
 	ipval = (int(ip[0]) << 24) | (int(ip[1]) << 16) | (int(ip[2]) << 8) | int(ip[3])
@@ -449,7 +449,7 @@ def chooseServerIP(iplist, endpointIp):
 	return defaultip
 
 def markRegistered(endpointList, techs, account, peerIP):
-    '''Flag the accounts of tech in techs named account at endpoint peerIP'''
+    '''Marca las cuentas de la tecnología (en techs) llamadas account en el endpoint peerIP'''
     if peerIP not in endpointList:
         return
     for endpoint in endpointList[peerIP]['accounts']:
@@ -457,13 +457,13 @@ def markRegistered(endpointList, techs, account, peerIP):
             endpoint.registered = True
 
 def queryRegisteredAccounts(amipool, endpointList):
-    ''' Query Asterisk to check whether the account is registered at the last
-    known IP for each endpoint.
+    ''' Consulta a Asterisk para comprobar si la cuenta está registrada en la última
+    IP conocida de cada endpoint.
 
-    PJSIP contacts come from AMI PJSIPShowContacts (fallback
-    PJSIPShowEndpoints); legacy 'sip' rows are PJSIP endpoints on Asterisk
-    22/24. IAX2 peers come from "iax2 show peers". A failing query is logged
-    and skipped: the affected accounts are just treated as unregistered.
+    Los contactos PJSIP provienen de AMI PJSIPShowContacts (alternativa:
+    PJSIPShowEndpoints); las filas 'sip' heredadas son endpoints PJSIP en Asterisk
+    22/24. Los peers IAX2 provienen de "iax2 show peers". Una consulta que falla se registra
+    y se omite: las cuentas afectadas simplemente se tratan como no registradas.
     '''
     try:
         ami = amipool.get()

@@ -40,31 +40,31 @@
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 
 '''
-This privileged script implements a cancellable probe on the network for 
-configurable endpoints. Currently there are two known methods for probing the
-network for endpoints. The first one is to run nmap with a local IPv4 network
-mask, and filter the reported IPs and MACs for the known MAC prefixes from the
-database. The second one is to send out ICMP packets for endpoints to announce
-themselves back. This method is currently known to work for Patton gateways. If
-an entry with the same MAC address exists in the database, the IP address will
-be updated. If, however, there is an entry with the same IP and a different MAC,
-it is assumed that the device has changed, and all information on it, including
-endpoint associations and properties, will be removed. In all cases an entry 
-will be inserted/updated with the current information.
+Este script privilegiado implementa un sondeo cancelable de la red en busca de
+endpoints configurables. Actualmente se conocen dos métodos para sondear la
+red en busca de endpoints. El primero es ejecutar nmap con una máscara de red
+IPv4 local y filtrar las IP y MAC reportadas según los prefijos MAC conocidos de la
+base de datos. El segundo es enviar paquetes ICMP para que los endpoints se anuncien
+por sí mismos. Actualmente se sabe que este método funciona con los gateways Patton. Si
+ya existe en la base de datos una entrada con la misma dirección MAC, se actualizará
+la dirección IP. Si, en cambio, hay una entrada con la misma IP y una MAC distinta,
+se supone que el dispositivo cambió y se eliminará toda la información sobre él, incluidas
+las asociaciones y propiedades del endpoint. En todos los casos se insertará o actualizará
+una entrada con la información actual.
 
-Monitor socket contract (consumed by the endpoint_configurator module,
-paloSantoEndpoints::iniciarScanRed() and paloEndpointScanStatus):
-- The first line printed on stdout is the absolute path of a Unix stream
-  socket, /run/detect_endpoints-XXXXXXXX/scan.sock. The directory is a fresh
-  mkdtemp() directory (unpredictable name) with mode 0710 root:asterisk; the
-  socket is created right after the script daemonizes, mode 0660
-  root:asterisk. Both are removed when the scan ends.
-- On connect, the client receives every change seen so far, then each new
-  change, one per line: "insert|update|delete <id_endpoint>\n".
-- When the scan ends the script sends "quit\n" and closes the connection.
-  Any line sent by the client ends its connection with "quit\n"; "quit"
-  also cancels the scan.
-Errors go to stderr before daemonizing and to syslog afterwards.
+Contrato del socket de monitoreo (lo consume el módulo endpoint_configurator,
+paloSantoEndpoints::iniciarScanRed() y paloEndpointScanStatus):
+- La primera línea que se imprime en stdout es la ruta absoluta de un socket Unix
+  de flujo, /run/detect_endpoints-XXXXXXXX/scan.sock. El directorio es un directorio
+  nuevo creado con mkdtemp() (nombre impredecible) con modo 0710 root:asterisk; el
+  socket se crea justo después de que el script se convierte en demonio, con modo 0660
+  root:asterisk. Ambos se eliminan cuando termina el escaneo.
+- Al conectarse, el cliente recibe todos los cambios vistos hasta el momento y luego cada nuevo
+  cambio, uno por línea: "insert|update|delete <id_endpoint>\n".
+- Cuando termina el escaneo, el script envía "quit\n" y cierra la conexión.
+  Cualquier línea enviada por el cliente termina su conexión con "quit\n"; "quit"
+  también cancela el escaneo.
+Los errores van a stderr antes de convertirse en demonio y a syslog después.
 '''
 
 import sys
@@ -106,14 +106,14 @@ probeExecutor = None
 daemonized = False
 
 def log_error(msg):
-	'''Report an error: stderr before daemonizing, syslog afterwards'''
+	'''Reporta un error: a stderr antes de convertirse en demonio y a syslog después'''
 	if daemonized:
 		syslog.syslog(syslog.LOG_ERR, msg.rstrip('\n'))
 	else:
 		sys.stderr.write(msg if msg.endswith('\n') else msg + '\n')
 
 def valid_netmask(sNetMask):
-	'''True for an IPv4 network in n.n.n.n/m notation'''
+	'''Verdadero para una red IPv4 en notación n.n.n.n/m'''
 	if re.search(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/\d{1,2}$', sNetMask) is None:
 		return False
 	try:
@@ -131,12 +131,12 @@ def resolve_gid(group):
 		return None
 
 def create_socket_dir(base=SOCKET_BASE, group=SOCKET_GROUP):
-	'''Create the private directory for the monitor socket.
+	'''Crea el directorio privado para el socket de monitoreo.
 
-	Returns (directory, socket path, gid). The directory is created by
-	mkdtemp() (mode 0700, unpredictable name, never reused), then opened to
-	the group for traversal only (mode 0710). Without the group it stays
-	private to root.
+	Devuelve (directorio, ruta del socket, gid). El directorio lo crea
+	mkdtemp() (modo 0700, nombre impredecible, nunca se reutiliza) y luego se abre
+	al grupo solo para recorrerlo (modo 0710). Sin el grupo permanece
+	privado para root.
 	'''
 	sockdir = tempfile.mkdtemp(prefix='detect_endpoints-', dir=base)
 	gid = resolve_gid(group)
@@ -146,7 +146,7 @@ def create_socket_dir(base=SOCKET_BASE, group=SOCKET_GROUP):
 	return sockdir, os.path.join(sockdir, SOCKET_NAME), gid
 
 def bind_socket(path, gid):
-	'''Listen on a Unix socket at path: mode 0660, group gid'''
+	'''Escucha en un socket Unix en path: modo 0660, grupo gid'''
 	server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 	oldmask = os.umask(0o177)
 	try:
@@ -181,7 +181,7 @@ def tasks_running():
 		return activeTasks
 
 def run_task(fn, *args):
-	'''Run fn(*args) as a tracked task, logging any uncaught exception'''
+	'''Ejecuta fn(*args) como una tarea con seguimiento, registrando cualquier excepción no capturada'''
 	try:
 		fn(*args)
 	except Exception as e:
@@ -275,11 +275,11 @@ def main():
 	remove_socket_dir(sockdir, socket_path)
 
 def get_database_credentials(path='/etc/amportal.conf'):
-	'''Get database credentials to connect to endpointconfig database
+	'''Obtiene las credenciales de base de datos para conectarse a la base de datos endpointconfig
 
-	This implementation attempts to parse /etc/amportal.conf for the credentials.
-	The installation process should have given the freepbx database user full
-	access to the endpointconfig database.
+	Esta implementación intenta analizar /etc/amportal.conf para obtener las credenciales.
+	El proceso de instalación debió dar al usuario de base de datos de freepbx acceso
+	completo a la base de datos endpointconfig.
 	'''
 	try:
 		dbcred = [None, None]
@@ -301,7 +301,7 @@ def get_database_credentials(path='/etc/amportal.conf'):
 		return None
 
 def list_patton(dbpool):
-	'''Probe the network for Patton endpoints'''
+	'''Sondea la red en busca de endpoints Patton'''
 	# Cargar el ID del fabricante para Patton
 	pattonid = None 
 	dbconn = None
@@ -388,7 +388,7 @@ def list_patton(dbpool):
 	sock.close()
 
 def list_mac_ips(dbpool, netmask):
-	'''Probe the network for endpoints using nmap'''
+	'''Sondea la red en busca de endpoints con nmap'''
 	# Cargar todos los prefijos MAC en un diccionario(MACPREFIX-->vendorid)
 	macprefix = {}
 	dbconn = None
@@ -446,7 +446,7 @@ def list_mac_ips(dbpool, netmask):
 		log_error('ERR: failed to spawn nmap: ' + str(e))
 
 def process_endpoint(dbpool, ip, mac, manufacturerid):
-	'''Process the endpoint, inserting or updating the database if required '''
+	'''Procesa el endpoint, insertando o actualizando la base de datos si es necesario '''
 	dbconn = None
 	try:
 		dbconn = dbpool.get()
@@ -546,14 +546,14 @@ def process_endpoint(dbpool, ip, mac, manufacturerid):
 		raise e
 
 def format_change(change):
-	'''Wire format of one change: b"insert|update|delete <id>\n"'''
+	'''Formato de transmisión de un cambio: b"insert|update|delete <id>\n"'''
 	op, id_endpoint = change
 	if isinstance(op, bytes):
 		op = op.decode('ascii')
 	return ('%s %d\n' % (op, int(id_endpoint))).encode('ascii')
 
 def broadcast_change(change):
-	'''Record a change and send it to every connected client'''
+	'''Registra un cambio y lo envía a todos los clientes conectados'''
 	with stateLock:
 		if change not in endpointChangeLog:
 			endpointChangeLog.append(change)
@@ -570,7 +570,7 @@ def probe_model(endpoint, id_endpoint):
 	broadcast_change(('update', id_endpoint))
 
 def process_client(conn, running=None):
-	'''Serve one monitor client until the scan ends or the client writes'''
+	'''Atiende a un cliente de monitoreo hasta que termina el escaneo o el cliente escribe'''
 	if running is None:
 		running = tasks_running
 	try:

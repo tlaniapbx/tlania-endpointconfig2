@@ -46,11 +46,11 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of Escene phone 
-        
-        The phone is a small Linux system. The telnet login, if successful, 
-        drops into a busybox shell prompt. The cat command is available, and the
-        specific phone model is at /mnt/system/PhoneType
+        '''Sondea el modelo específico del teléfono Escene 
+
+        El teléfono es un pequeño sistema Linux. El inicio de sesión por telnet, si tiene éxito,
+        deja en un indicador de shell de busybox. El comando cat está disponible y el
+        modelo específico del teléfono está en /mnt/system/PhoneType
         '''
         try:
             telnet = TelnetClient()
@@ -120,16 +120,16 @@ class Endpoint(BaseEndpoint):
                 self._endpointdir + '/tpl/Escene_Extern_template.xml')
     
     def _updateLocalConfig_Escene(self, templatepath, extrtemplatepath):
-        '''Configuration for Escene endpoints (local)
-        
-        The file XXXXXXXXXXXX.xml contains the plaintext SIP configuration. Here
-        XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone. 
-        After writing the XML file, a telnet session is opened to make the phone
-        retrieve the configuration file via TFTP and store it as its new 
-        configuration file.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
-        sip notify reboot-yealink {$IP}. Verified with Escene ES620.
+        '''Configuración de los endpoints Escene (local)
+
+        El archivo XXXXXXXXXXXX.xml contiene la configuración SIP en texto plano. Aquí
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas. 
+        Tras escribir el archivo XML se abre una sesión telnet para que el teléfono
+        obtenga el archivo de configuración mediante TFTP y lo almacene como su nuevo 
+        archivo de configuración.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
+        sip notify reboot-yealink {$IP}. Verificado con Escene ES620.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

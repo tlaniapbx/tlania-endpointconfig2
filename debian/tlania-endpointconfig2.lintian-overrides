@@ -1,13 +1,13 @@
-# Tlania is a web application whose document root is /var/www/html by design (D28, S-WEB):
-# every module lives in /var/www/html/modules, where the framework loads it from.
+# Tlania es una aplicación web cuya raíz de documentos es /var/www/html por diseño:
+# cada módulo reside en /var/www/html/modules, desde donde el framework lo carga.
 dir-or-file-in-var-www [var/www/*]
-# The Apache drop-in keeps the name of the EL10 file that the platform tests and the
-# administrators know (tlania-endpointconfig.conf, the product name without the "2" of the
-# package); it is enabled and disabled by this package only.
+# El complemento (drop-in) de Apache conserva el nombre del archivo de EL10 que las pruebas de la plataforma y los
+# administradores conocen (tlania-endpointconfig.conf, el nombre del producto sin el "2" del
+# paquete); solo este paquete lo habilita y lo deshabilita.
 non-standard-apache2-configuration-name tlania-endpointconfig.conf != tlania-endpointconfig2.conf [etc/apache2/conf-available/tlania-endpointconfig.conf]
-# tlania-endpointconfig is the configuration engine started by the web module (not a command
-# for users); its usage text is printed by --help. No manual page upstream.
+# tlania-endpointconfig es el motor de configuración que inicia el módulo web (no un comando
+# para usuarios); su texto de uso se imprime con --help. Sin página de manual en el origen.
 no-manual-page [usr/bin/tlania-endpointconfig]
-# "tlania" is the name of the Python package of the vendor classes (class/tlania/*.py,
-# imported as tlania.BaseEndpoint) inside the Tlania data directory /usr/share/tlania.
+# "tlania" es el nombre del paquete de Python de las clases de fabricantes (class/tlania/*.py,
+# importado como tlania.BaseEndpoint) dentro del directorio de datos de Tlania /usr/share/tlania.
 repeated-path-segment tlania [usr/share/tlania/endpoint-classes/class/tlania/]

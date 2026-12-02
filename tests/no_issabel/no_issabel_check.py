@@ -19,21 +19,21 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""tlania-rename: the one tool that renames issabel -> tlania (Tlania distro plan, Phase 5, S10).
+"""tlania-rename: la única herramienta que renombra issabel -> tlania.
 
-Rules come from two reviewed files next to this script:
-  map.tsv   ordered, case-preserving rename rules (tokens), stops and self-checked assertions
-  keep.txt  allowlist: what keeps the word (license headers, %changelog, hosts, history...)
+Las reglas provienen de dos archivos revisados junto a este script:
+  map.tsv   reglas de renombrado ordenadas que conservan mayúsculas y minúsculas (tokens), paradas y aserciones autoverificadas
+  keep.txt  lista de excepciones: lo que conserva la palabra (encabezados de licencia, %changelog, hosts, historial...)
 
-Modes (one per run):
-  --dry-run  report per repository: renames, hits per class, allowlisted and unclassified hits
-  --apply    git mv + content rewrite; refuses a dirty tree, unclassified hits or errors;
-             writes a JSON report (default <git-dir>/rename-report.json, never in the tree)
-  --check    source gate: count every `issabel` (any case) in tracked names/contents outside keep.txt
-  --validate load and self-check map.tsv and keep.txt
-  --export-gate DIR  write the gate copies DIR/keep.txt and DIR/no_issabel_check.py
+Modos (uno por ejecución):
+  --dry-run  informa por repositorio: renombrados, coincidencias por clase, coincidencias permitidas y sin clasificar
+  --apply    git mv + reescritura de contenido; se rehúsa ante un árbol sucio, coincidencias sin clasificar o errores;
+             escribe un informe JSON (por omisión <git-dir>/rename-report.json, nunca dentro del árbol)
+  --check    compuerta de código fuente: cuenta cada `issabel` (en cualquier capitalización) en nombres y contenidos rastreados fuera de keep.txt
+  --validate carga y autoverifica map.tsv y keep.txt
+  --export-gate DIR  escribe las copias de la compuerta DIR/keep.txt y DIR/no_issabel_check.py
 
-Python 3 standard library only. Text is handled as bytes, so any encoding is kept byte for byte.
+Solo biblioteca estándar de Python 3. El texto se maneja como bytes, por lo que cualquier codificación se conserva byte por byte.
 """
 import argparse
 import hashlib
@@ -54,7 +54,7 @@ class ConfigError(Exception):
     pass
 
 
-# ---------------------------------------------------------------- globs
+# ---------------------------------------------------------------- patrones glob
 
 def _glob_body(g):
     out, i = [], 0
@@ -84,11 +84,11 @@ def glob_re(glob):
 class RenameMap:
     def __init__(self, path):
         self.path = path
-        self.tokens = []      # (from, to, scope, lineno)
-        self.stops = []       # (regex str, scope, lineno)
-        self.asserts = []     # (kind, from, to, scope, persisted, reason, lineno)
-        self.order = []       # ('t', idx) | ('s', idx) in file order
-        self.wordstart = set()  # wtoken: token indexes that only match at the start of a word
+        self.tokens = []      # (origen, destino, ámbito, número de línea)
+        self.stops = []       # (regex en cadena, ámbito, número de línea)
+        self.asserts = []     # (tipo, origen, destino, ámbito, persistido, motivo, número de línea)
+        self.order = []       # ('t', idx) | ('s', idx) en el orden del archivo
+        self.wordstart = set()  # wtoken: índices de tokens que solo coinciden al inicio de una palabra
         with open(path, encoding='utf-8') as fh:
             rows = fh.read().split('\n')
         for n, raw in enumerate(rows, 1):
@@ -117,7 +117,7 @@ class RenameMap:
                 self.asserts.append((kind, frm, to, scope, persisted, reason, n))
             else:
                 raise ConfigError(f'{path}:{n}: unknown kind {kind!r}')
-        # a later entry that starts with an earlier one could never match: refuse the map
+        # una entrada posterior que comienza con una anterior nunca podría coincidir: se rechaza el mapa
         seen = []
         for typ, idx in self.order:
             if typ == 't':
@@ -136,7 +136,7 @@ class RenameMap:
                 raise ConfigError(f'{path}:{n}: {kind} {frm!r} -> {to!r}, but the tokens give {got!r}')
 
     def _compile(self, scope):
-        """Two regexes per scope: the tokens in file order, and the stops (checked first, see rewrite)."""
+        """Dos regex por ámbito: los tokens en el orden del archivo y las paradas (se revisan primero, véase rewrite)."""
         toks, stops = [], []
         for typ, idx in self.order:
             if typ == 't':
@@ -151,11 +151,11 @@ class RenameMap:
         return tuple(re.compile('|'.join(p).encode()) if p else None for p in (toks, stops))
 
     def rewrite(self, text, protect, scope):
-        """Return (new_text, hits); hits = [(pos, status, detail)], status renamed|kept|unclassified.
+        """Devuelve (new_text, hits); hits = [(pos, status, detail)], status renamed|kept|unclassified.
 
-        Stops win over every token: a token match that overlaps a stop match is dropped, unless it
-        covers the whole stop match (an explicit entry such as panel-issabel5 names the stopped text
-        itself). "an Issabel5" therefore goes to the Issabel5 stop, not to the article token."""
+        Las paradas ganan a cualquier token: una coincidencia de token que se traslapa con una parada se descarta,
+        salvo que cubra toda la coincidencia de la parada (una entrada explícita como panel-issabel5 nombra el
+        propio texto detenido). Por ello "an Issabel5" va a la parada de Issabel5, no al token del artículo."""
         hit_pos = [m.start() for m in WORD.finditer(text)]
         if not hit_pos:
             return text, []
@@ -163,7 +163,7 @@ class RenameMap:
         prot = lambda s, e: any(s < pe and ps < e for ps, pe, _ in protect)
         stops = [(m.start(), m.end(), 'stop:' + str(self.stops[int(m.lastgroup[1:])][2]))
                  for m in (srx.finditer(text) if srx else ()) if m.end() > m.start() and not prot(*m.span())]
-        renamed = []           # (s, e, frm, to)
+        renamed = []           # (s, e, origen, destino)
         pos = 0
         while trx:
             m = trx.search(text, pos)
@@ -172,7 +172,7 @@ class RenameMap:
             s, e = m.span()
             frm, to, _, _ = self.tokens[int(m.lastgroup[1:])]
             if prot(s, e) or any(s < se and ss < e and not (s <= ss and se <= e) for ss, se, _ in stops):
-                pos = s + 1    # dropped: a later or shorter token may still match inside it
+                pos = s + 1    # descartado: un token posterior o más corto aún puede coincidir dentro de él
                 continue
             renamed.append((s, e, frm, to))
             pos = e
@@ -197,7 +197,7 @@ class RenameMap:
 
 
 class NoMap:
-    """--check: no rename rules, every hit outside keep.txt counts."""
+    """--check: sin reglas de renombrado; cuenta toda coincidencia fuera de keep.txt."""
     asserts = ()
 
     def rewrite(self, text, protect, scope):
@@ -266,8 +266,8 @@ class Keep:
         return self.file_kept(path) or next((k for g, k in self.names if g.match(path)), None)
 
     def dir_kept(self, d):
-        """A directory keeps its name only when an entry names the directory itself or its tree (dir/**);
-        an entry that matches a file below it (**/LICENSE*) keeps that file's own name only."""
+        """Un directorio conserva su nombre solo cuando una entrada nombra al directorio mismo o a su árbol (dir/**);
+        una entrada que coincide con un archivo debajo de él (**/LICENSE*) conserva únicamente el nombre de ese archivo."""
         return self.name_kept(d) or self.name_kept(d + '/')
 
     def line_kept(self, path, line):
@@ -286,7 +286,7 @@ class Keep:
         return out
 
 
-# ---------------------------------------------------------------- file helpers
+# ---------------------------------------------------------------- utilidades de archivos
 
 COMMENT_START = re.compile(rb'^\s*(/\*|\*|//|#|;|--|<!--|\||\{\*|dnl\b|rem\b)', re.I)
 SPEC_SECTION = re.compile(rb'^%(package|description|prep|build|install|check|clean|files|changelog|pre|post|preun|'
@@ -294,18 +294,18 @@ SPEC_SECTION = re.compile(rb'^%(package|description|prep|build|install|check|cle
                           rb'transfiletrigger\w*|verifyscript|generate_buildrequires|conf|sourcelist|patchlist)\b')
 CL_DATE = re.compile(rb'^\*\s+\w{3}\s+(\w{3})\s+(\d{1,2})\s+(\d{4})')
 MONTHS = {m: i for i, m in enumerate(b'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(), 1)}
-# a renamed string literal on a line that cuts or pads by a fixed length: the number no longer fits
+# un literal de cadena renombrado en una línea que recorta o rellena con una longitud fija: el número ya no coincide
 LENGTH_FN = re.compile(rb'\b(?:substr|mb_substr|strncmp|strncasecmp|str_pad|substr_compare)\s*\([^;]*?,\s*-?\d+')
 STR_LIT = re.compile(rb"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"")
 PO_KEY = re.compile(rb'^\s*(msgid|msgid_plural|msgstr|msgctxt)\b')
 
 
 def header_lines(lines):
-    """Indexes of the first comment block of the file (the license/copyright header).
+    """Índices del primer bloque de comentarios del archivo (el encabezado de licencia o copyright).
 
-    Blank lines, `<?php` and a shebang before it are skipped; the block ends at the first line
-    that is neither a comment nor inside one, and at the first blank line once a comment was seen,
-    so a second comment block further down is ordinary text."""
+    Se omiten las líneas en blanco, `<?php` y un shebang previo; el bloque termina en la primera línea
+    que no es comentario ni está dentro de uno, y en la primera línea en blanco una vez visto un comentario,
+    de modo que un segundo bloque de comentarios más abajo es texto ordinario."""
     idx, in_block, seen = set(), False, False
     for i, l in enumerate(lines[:120]):
         s = l.strip()
@@ -383,7 +383,7 @@ def sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-# ---------------------------------------------------------------- planning
+# ---------------------------------------------------------------- planificación
 
 class RepoPlan:
     def __init__(self, repo, rmap, keep):
@@ -393,10 +393,10 @@ class RepoPlan:
                   'renamed_by_rule': {}, 'allowlisted_by_rule': {}, 'persisted_hits': {}, 'unclassified': [],
                   'binary_with_hits': [], 'mo_regenerate': [], 'po_msgid_kept': [], 'length_dependent': [], 'errors': [],
                   'renamed_paths': []}
-        self.moves = {}        # old -> new
-        self.contents = {}     # old path -> new bytes
-        self.links = {}        # old path -> new target
-        self.kept_blob = []    # code text kept by path-scoped rules (callers of .po msgids)
+        self.moves = {}        # anterior -> nuevo
+        self.contents = {}     # ruta anterior -> bytes nuevos
+        self.links = {}        # ruta anterior -> destino nuevo
+        self.kept_blob = []    # texto de código conservado por reglas con alcance de ruta (llamadores de msgid de .po)
 
     def count(self, cls, path, lineno, line, hits):
         r = self.r
@@ -418,7 +418,7 @@ class RepoPlan:
         r['head'] = git(self.repo, 'rev-parse', '--short', 'HEAD', check=False).decode().strip()
         files = tracked(self.repo)
         paths = {p for p, _ in files}
-        # names: per unique path component
+        # nombres: por cada componente de ruta único
         comp_seen = {}
         for path, mode in files:
             parts = path.split('/')
@@ -426,7 +426,7 @@ class RepoPlan:
             for i, comp in enumerate(parts):
                 prefix = '/'.join(parts[:i + 1])
                 cb = comp.encode('utf-8', 'surrogateescape')
-                # each component is decided by its own path: the file by its entry, a directory by dir_kept
+                # cada componente se decide por su propia ruta: el archivo por su entrada, un directorio por dir_kept
                 kid = self.keep.name_kept(path) if i == len(parts) - 1 else self.keep.dir_kept(prefix)
                 if kid:
                     hits = [(m.start(), 'kept', kid) for m in WORD.finditer(cb)]
@@ -445,7 +445,7 @@ class RepoPlan:
             if new in targets or (new in paths and new not in self.moves):
                 r['errors'].append(f'rename target exists twice or already tracked: {old} -> {new}')
             targets[new] = old
-        # contents: everything except .po/.pot first (they need the kept callers), then .po/.pot
+        # contenidos: primero todo salvo .po/.pot (necesitan los llamadores conservados), después .po/.pot
         order = sorted(files, key=lambda f: f[0].lower().endswith(('.po', '.pot')))
         for path, mode in order:
             full = os.path.join(self.repo, path)
@@ -549,7 +549,7 @@ class RepoPlan:
             if is_po and po_state in ('msgid', 'msgid_plural') and new != line:
                 q = line.find(b'"')
                 frag = line[q + 1:line.rfind(b'"')] if q >= 0 else b''
-                # the caller writes the msgid as a quoted literal: only a quoted copy in kept text counts
+                # el llamador escribe el msgid como literal entrecomillado: solo cuenta una copia entrecomillada en el texto conservado
                 if frag and WORD.search(frag) and (b'"' + frag + b'"' in blob or b"'" + frag + b"'" in blob):
                     r['po_msgid_kept'].append(f'{path}:{i + 1}')
                     hits = [(p, 'kept', 'po-msgid-caller-kept') for p, _, _ in hits]
@@ -558,7 +558,7 @@ class RepoPlan:
                 lits = [m.span() for m in STR_LIT.finditer(line)]
                 inlit = lambda p: any(a < p < b for a, b in lits)
                 if any(st == 'renamed' and inlit(p) for p, st, _ in hits):
-                    # Phase 6 fixes these lines by hand; --apply --allow-length-dependent renames them anyway
+                    # estas líneas se corrigen a mano; --apply --allow-length-dependent las renombra de todos modos
                     r['length_dependent'].append(f'{path}:{i + 1}')
                     hits = [(p, 'unclassified', 'length-dependent') if st == 'renamed' and inlit(p) else (p, st, d)
                             for p, st, d in hits]
@@ -573,7 +573,7 @@ class RepoPlan:
             self.contents[path] = b'\n'.join(new_lines)
 
     def check_spec_files(self, files):
-        """A path installed by %files must be renamed exactly like the tracked file that provides it."""
+        """Una ruta instalada por %files debe renombrarse exactamente igual que el archivo rastreado que la provee."""
         for path, _ in files:
             if not path.endswith('.spec') or self.keep.file_kept(path):
                 continue
@@ -607,22 +607,22 @@ class RepoPlan:
                                                         f'source {tp} -> {tn}')
 
 
-# ---------------------------------------------------------------- apply
+# ---------------------------------------------------------------- aplicación
 
 def apply_plan(pl):
     repo = pl.repo
-    for old in sorted(pl.moves, key=lambda p: (-p.count('/'), p)):        # deepest first
+    for old in sorted(pl.moves, key=lambda p: (-p.count('/'), p)):        # primero los más profundos
         new = pl.moves[old]
         os.makedirs(os.path.join(repo, os.path.dirname(new)) or repo, exist_ok=True)
         git(repo, 'mv', '--', old, new)
-    for old in pl.moves:                                                # drop the emptied directories
+    for old in pl.moves:                                                # se eliminan los directorios vaciados
         d = os.path.dirname(old)
         while d and os.path.isdir(os.path.join(repo, d)) and not os.listdir(os.path.join(repo, d)):
             os.rmdir(os.path.join(repo, d))
             d = os.path.dirname(d)
     for old, data in pl.contents.items():
         full = os.path.join(repo, pl.moves.get(old, old))
-        with open(full, 'r+b') as fh:                                   # same inode: mode kept
+        with open(full, 'r+b') as fh:                                   # mismo inodo: se conserva el modo
             fh.write(data)
             fh.truncate()
     for old, target in pl.links.items():
@@ -741,11 +741,11 @@ def main(argv=None):
         return 1
     for pl in plans:
         apply_plan(pl)
-        if not a.report:          # one report per repository, inside its git dir
+        if not a.report:          # un informe por repositorio, dentro de su directorio git
             out = os.path.join(pl.repo, git(pl.repo, 'rev-parse', '--git-dir').decode().strip(), 'rename-report.json')
             with open(out, 'w') as fh:
                 json.dump(dict(doc, repos=[pl.r]), fh, indent=1)
-    if a.report:                  # one report for every repository of the run
+    if a.report:                  # un informe para todos los repositorios de la ejecución
         with open(a.report, 'w') as fh:
             json.dump(doc, fh, indent=1)
     return 0

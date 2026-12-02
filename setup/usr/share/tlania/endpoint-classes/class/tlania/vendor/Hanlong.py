@@ -38,10 +38,10 @@ class Endpoint(tlania.vendor.Grandstream.Endpoint):
         self._language = 'es'
 
     def probeModel(self):
-        '''Probe specific model of the Hanlong phone
-        
-        To probe for the specific model, a http session is tried. After 
-        authentication, the status page reveals the phone model.
+        '''Sondea el modelo específico del teléfono Hanlong
+
+        Para sondear el modelo específico se intenta una sesión http. Tras la 
+        autenticación, la página de estado revela el modelo del teléfono.
         '''
         sModel = None
         # Intentar detectar Hanlong con firmware actualizado

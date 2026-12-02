@@ -47,10 +47,10 @@ class Endpoint(BaseEndpoint):
         return True
 
     def probeModel(self):
-        '''Probe specific model of Yealink phone
-        
-        The Yealink web admin interface uses Basic authentication for access 
-        control. The authentication realm exposes the phone model like this:
+        '''Sondea el modelo específico del teléfono Yealink
+
+        La interfaz web de administración de Yealink usa autenticación Basic para el control
+        de acceso. El realm de autenticación expone el modelo del teléfono así:
         
         HTTP/1.0 401 Unauthorized
         Server: mini_httpd/1.19 19dec2003
@@ -60,11 +60,11 @@ class Endpoint(BaseEndpoint):
         Content-Type: text/html; charset=%s
         Connection: close
         
-        In case there is not enough information from the auth realm, or if the
-        url request does not trigger a 401 Unauthorized exception, we attempt
-        to recover the configuration file through HTTP. Inside the binary file
-        there is a string "UserAgent = (Yealink) $MODEL $FW_VER" that can be 
-        used to fetch the phone model.
+        Si no hay información suficiente en el realm de autenticación, o si la
+        petición a la URL no provoca una excepción 401 Unauthorized, se intenta
+        recuperar el archivo de configuración mediante HTTP. Dentro del archivo binario
+        hay una cadena "UserAgent = (Yealink) $MODEL $FW_VER" que se puede 
+        usar para obtener el modelo del teléfono.
         
         '''
         sModel = None
@@ -166,14 +166,14 @@ class Endpoint(BaseEndpoint):
             self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        '''Configuration for Yealink endpoints (local):
-        
-        The file XXXXXXXXXXXX.cfg contains the SIP configuration. Here 
-        XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone. The 
-        file format is different for the SIP-T2x and the VP530, and the 
-        difference is accounted for in the templates.
-        
-        To reboot the phone, it is necessary to issue the AMI command:
+        '''Configuración de los endpoints Yealink (local):
+
+        El archivo XXXXXXXXXXXX.cfg contiene la configuración SIP. Aquí 
+        XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas. El 
+        formato del archivo es distinto para el SIP-T2x y el VP530, y la 
+        diferencia se resuelve en las plantillas.
+
+        Para reiniciar el teléfono es necesario emitir el comando de AMI:
         sip notify reboot-yealink {$IP}
         '''
         # Verificar que haya al menos una cuenta para configurar

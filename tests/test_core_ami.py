@@ -18,10 +18,10 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Tests for the in-repo AMI client (endpoint-classes/class/tlania/ami.py).
+'''Pruebas del cliente AMI del repositorio (endpoint-classes/class/tlania/ami.py).
 
-Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
-A fake AMI server on 127.0.0.1 answers the actions; no Asterisk is needed.
+Ejecutar: python3 -m unittest discover -s tests -p 'test_core_*.py'
+Un servidor AMI falso en 127.0.0.1 responde las acciones; no se necesita Asterisk.
 '''
 import sys
 sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
@@ -41,7 +41,7 @@ CLASS_DIR = os.environ.get('EC_CLASS_DIR', os.path.join(
 
 
 def install_stubs():
-    '''Stand-ins for EL10 packages missing on the test host.'''
+    '''Sustitutos de los paquetes de EL10 que faltan en el equipo de pruebas.'''
     for name in ('tempita', 'MySQLdb', 'daemon'):
         try:
             __import__(name)
@@ -68,7 +68,7 @@ def install_stubs():
         sys.modules[name] = mod
     if CLASS_DIR not in sys.path:
         sys.path.insert(0, os.path.abspath(CLASS_DIR))
-    # tlania.BaseEndpoint reads the platform layer when imported
+    # tlania.BaseEndpoint lee la capa de plataforma al importarse
     import platform_sandbox
     platform_sandbox.install()
 
@@ -78,7 +78,7 @@ from tlania import ami  # noqa: E402
 
 
 class FakeAMIServer(object):
-    '''One-connection AMI server driven by a handler(action_dict) -> str.'''
+    '''Servidor AMI de una conexión, dirigido por un manejador handler(action_dict) -> str.'''
 
     def __init__(self, handler, banner='Asterisk Call Manager/11.0.0\r\n'):
         self.handler = handler

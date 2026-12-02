@@ -17,24 +17,24 @@
 # | http://www.opensource.org/licenses/gpl-license.php                   |
 # +----------------------------------------------------------------------+
 '''
-Minimal, thread-safe Asterisk Manager Interface (AMI) client.
+Cliente mínimo y seguro entre hilos de la interfaz Asterisk Manager (AMI).
 
-Replaces py-Asterisk, which is not packaged for EL10. Only what the endpoint
-configurator needs is implemented: Login/Logoff, one action with its
-response, actions that answer with an EventList (collected until the
-*Complete event), and the Command action in both output forms:
+Reemplaza a py-Asterisk, que no está empaquetado para EL10. Solo se implementa lo que necesita el
+configurador de endpoints: Login/Logoff, una acción con su
+respuesta, acciones que responden con un EventList (se recopilan hasta el
+evento *Complete) y la acción Command en ambas formas de salida:
 
-- Asterisk >= 14 (including 22/24): "Response: Success" followed by one
-  "Output: <line>" header per output line.
-- Legacy: "Response: Follows", raw output lines, then "--END COMMAND--".
+- Asterisk >= 14 (incluido 22/24): "Response: Success" seguido de un encabezado
+  "Output: <línea>" por cada línea de salida.
+- Heredada: "Response: Follows", líneas de salida en bruto y luego "--END COMMAND--".
 
-Every header name and value sent is checked: CR or LF raises ValueError, so a
-value taken from a database or a configuration file cannot inject extra AMI
-headers or actions.
+Cada nombre y valor de encabezado enviado se verifica: CR o LF provoca ValueError, de modo que un
+valor tomado de una base de datos o de un archivo de configuración no puede inyectar encabezados
+ni acciones AMI adicionales.
 
-The connection is unsubscribed from events (Events: off); unsolicited
-messages and messages for other ActionIDs are discarded. One lock serializes
-each request/response exchange, so one client can be shared by threads.
+La conexión se da de baja de los eventos (Events: off); los mensajes no solicitados
+y los mensajes de otros ActionID se descartan. Un candado serializa
+cada intercambio de petición y respuesta, por lo que un cliente puede compartirse entre hilos.
 '''
 
 import socket
@@ -50,15 +50,15 @@ _END_COMMAND = '--END COMMAND--'
 
 
 class AMIError(Exception):
-    '''Raised on AMI protocol errors, failed login or a closed connection.'''
+    '''Se lanza ante errores del protocolo AMI, inicio de sesión fallido o una conexión cerrada.'''
     pass
 
 
 class Message(dict):
-    '''An AMI message: dict of the first value of every header.
+    '''Un mensaje AMI: diccionario con el primer valor de cada encabezado.
 
-    The full ordered list of (header, value) pairs is kept in `pairs`, so
-    repeated headers (Output, Variable) are not lost.
+    La lista ordenada completa de pares (encabezado, valor) se conserva en `pairs`, de modo que
+    los encabezados repetidos (Output, Variable) no se pierden.
     '''
     def __init__(self, pairs=None):
         dict.__init__(self)
@@ -75,7 +75,7 @@ class Message(dict):
         return [v for k, v in self.pairs if k.lower() == key.lower()]
 
     def get_ci(self, key, default=None):
-        '''Case-insensitive lookup of the first value of a header.'''
+        '''Búsqueda sin distinción de mayúsculas del primer valor de un encabezado.'''
         for k, v in self.pairs:
             if k.lower() == key.lower():
                 return v
@@ -86,7 +86,7 @@ class Message(dict):
 
 
 def check_header(key, value):
-    '''Validate one header. Raise ValueError on CR/LF/NUL (header injection).'''
+    '''Valida un encabezado. Lanza ValueError ante CR/LF/NUL (inyección de encabezados).'''
     key = str(key)
     value = str(value)
     if '\r' in key or '\n' in key or '\0' in key or ':' in key or key.strip() == '':
@@ -97,11 +97,11 @@ def check_header(key, value):
 
 
 def build_action(action, headers=None, variables=None, actionid=None):
-    '''Serialize an action to bytes.
+    '''Serializa una acción a bytes.
 
-    headers: dict or list of (name, value) pairs.
-    variables: dict of channel variables, sent as one "Variable: k=v" header
-    each (as PJSIPNotify and Originate expect).
+    headers: diccionario o lista de pares (nombre, valor).
+    variables: diccionario de variables de canal, enviadas como un encabezado "Variable: k=v"
+    cada una (como esperan PJSIPNotify y Originate).
     '''
     pairs = [('Action', action)]
     if actionid is not None:
@@ -134,7 +134,7 @@ class AMIClient(object):
         self._lock = threading.RLock()
         self._ids = itertools.count(1)
 
-    # ---- connection ---------------------------------------------------
+    # ---- conexión ---------------------------------------------------
 
     def connect(self):
         with self._lock:
@@ -175,7 +175,7 @@ class AMIClient(object):
     def is_connected(self):
         return self._sock is not None
 
-    # ---- low level I/O --------------------------------------------------
+    # ---- E/S de bajo nivel --------------------------------------------------
 
     def _readline(self):
         while b'\n' not in self._buf:
@@ -188,7 +188,7 @@ class AMIClient(object):
         return line.rstrip(b'\r').decode('utf-8', 'replace')
 
     def _read_message(self):
-        '''Read one message (headers until an empty line).'''
+        '''Lee un mensaje (encabezados hasta una línea en blanco).'''
         msg = Message()
         while True:
             line = self._readline()
@@ -234,10 +234,10 @@ class AMIClient(object):
             if msg.get_ci('Response') is not None:
                 return msg
 
-    # ---- public API -----------------------------------------------------
+    # ---- API pública -----------------------------------------------------
 
     def action(self, action, headers=None, variables=None):
-        '''Send an action, return its Response message.'''
+        '''Envía una acción y devuelve su mensaje Response.'''
         with self._lock:
             actionid = self._next_id()
             data = build_action(action, headers, variables, actionid)
@@ -245,11 +245,11 @@ class AMIClient(object):
             return self._read_response(actionid)
 
     def action_list(self, action, headers=None):
-        '''Send an action that answers with an EventList.
+        '''Envía una acción que responde con un EventList.
 
-        Return (response, events). events is empty when the response is not
-        a success. Collection stops at the event whose name ends in
-        "Complete" or carries "EventList: Complete".
+        Devuelve (response, events). events está vacío cuando la respuesta no es
+        un éxito. La recopilación se detiene en el evento cuyo nombre termina en
+        "Complete" o que lleva "EventList: Complete".
         '''
         with self._lock:
             actionid = self._next_id()
@@ -271,9 +271,9 @@ class AMIClient(object):
                 events.append(msg)
 
     def command(self, cmd):
-        '''Run a CLI command, return the list of output lines.
+        '''Ejecuta un comando de CLI y devuelve la lista de líneas de salida.
 
-        Raise AMIError when Asterisk answers with an error.
+        Lanza AMIError cuando Asterisk responde con un error.
         '''
         r = self.action('Command', [('Command', cmd)])
         if not r.is_success():
@@ -288,10 +288,10 @@ class AMIClient(object):
 
 
 def read_manager_conf(path='/etc/asterisk/manager.conf'):
-    '''Parse an Asterisk manager.conf into {section: {key: value}}.
+    '''Analiza un manager.conf de Asterisk en {sección: {clave: valor}}.
 
-    Tolerates #include/#exec lines, ";" comments, "=>" and template markers
-    such as "[admin](+)" that configparser rejects.
+    Tolera líneas #include/#exec, comentarios ";", "=>" y marcadores de plantilla
+    como "[admin](+)" que configparser rechaza.
     '''
     sections = {}
     current = None
@@ -324,12 +324,12 @@ def read_tlania_conf_value(key, path='/etc/tlania.conf'):
 
 def get_admin_credentials(manager_conf='/etc/asterisk/manager.conf',
                           tlania_conf='/etc/tlania.conf'):
-    '''Return ((host, port), (user, secret)) for the AMI admin account.
+    '''Devuelve ((host, puerto), (usuario, secreto)) de la cuenta de administración de AMI.
 
-    Same rule as the framework's obtenerClaveAMIAdmin(): the user is always
-    "admin". The secret comes from the [admin] section of manager.conf (what
-    Asterisk enforces), else amiadminpwd in /etc/tlania.conf, else the
-    historical default.
+    La misma regla que obtenerClaveAMIAdmin() del framework: el usuario es siempre
+    "admin". El secreto proviene de la sección [admin] de manager.conf (lo que
+    Asterisk impone) o, si no, de amiadminpwd en /etc/tlania.conf o, si no, del
+    valor predeterminado histórico.
     '''
     port = DEFAULT_PORT
     secret = None
@@ -356,7 +356,7 @@ _UNREACHABLE = ('unavail', 'unavailable', 'removed', 'unreachable')
 
 
 def _uri_host(uri):
-    '''IPv4 host of a SIP URI such as sip:1001@192.168.1.5:5060;ob'''
+    '''Host IPv4 de una URI SIP como sip:1001@192.168.1.5:5060;ob'''
     m = re.match(r'^sips?:(?:[^@]*@)?\[?([^\]:;>]+)', uri.strip())
     if m and _IPV4_RE.fullmatch(m.group(1)):
         return m.group(1)
@@ -364,11 +364,11 @@ def _uri_host(uri):
 
 
 def parse_pjsip_contacts(events):
-    '''Turn ContactList events (PJSIPShowContacts) into [(endpoint, ip)].
+    '''Convierte los eventos ContactList (PJSIPShowContacts) en [(endpoint, ip)].
 
-    The endpoint comes from the Endpoint header, else from the AOR part of
-    ObjectName ("1001/sip:1001@1.2.3.4:5060"). The IP is ViaAddr when set,
-    else the host of the Uri. Unreachable or removed contacts are skipped.
+    El endpoint proviene del encabezado Endpoint o, si no, de la parte AOR de
+    ObjectName ("1001/sip:1001@1.2.3.4:5060"). La IP es ViaAddr cuando está definida o,
+    si no, el host de Uri. Los contactos inalcanzables o eliminados se omiten.
     '''
     result = []
     for ev in events:
@@ -387,11 +387,11 @@ def parse_pjsip_contacts(events):
 
 
 def parse_pjsip_endpoints(events):
-    '''Turn EndpointList events (PJSIPShowEndpoints) into [(endpoint, ip)].
+    '''Convierte los eventos EndpointList (PJSIPShowEndpoints) en [(endpoint, ip)].
 
-    Fallback when PJSIPShowContacts is unavailable: the Contacts header holds
-    "aor/uri,aor/uri,". Endpoints whose DeviceState is Unavailable are
-    skipped.
+    Alternativa cuando PJSIPShowContacts no está disponible: el encabezado Contacts contiene
+    "aor/uri,aor/uri,". Los endpoints cuyo DeviceState es Unavailable se
+    omiten.
     '''
     result = []
     for ev in events:
@@ -408,10 +408,10 @@ def parse_pjsip_endpoints(events):
 
 
 def pjsip_registered_contacts(client):
-    '''Return [(endpoint, ip)] of reachable PJSIP contacts.
+    '''Devuelve [(endpoint, ip)] de los contactos PJSIP alcanzables.
 
-    Uses PJSIPShowContacts, falling back to PJSIPShowEndpoints when the first
-    action is refused.
+    Usa PJSIPShowContacts y recurre a PJSIPShowEndpoints cuando la primera
+    acción es rechazada.
     '''
     r, events = client.action_list('PJSIPShowContacts')
     if r.is_success():
@@ -423,9 +423,9 @@ def pjsip_registered_contacts(client):
 
 
 def parse_iax2_peers(lines):
-    '''Turn "iax2 show peers" output into [(peer, ip)] of peers with status OK.
+    '''Convierte la salida de "iax2 show peers" en [(peer, ip)] de los peers con estado OK.
 
-    Line format: "2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)"
+    Formato de línea: "2002   127.0.0.1  (D)  255.255.255.255  40001    OK (1 ms)"
     '''
     result = []
     for s in lines:
@@ -436,10 +436,10 @@ def parse_iax2_peers(lines):
 
 
 class AMIPool(object):
-    '''Pool facade kept for the BaseEndpoint API (get()/put()).
+    '''Fachada de pool conservada para la API de BaseEndpoint (get()/put()).
 
-    All threads share one lazily-connected AMIClient; the client serializes
-    exchanges itself. A dead connection is reopened on the next get().
+    Todos los hilos comparten un AMIClient de conexión diferida; el cliente serializa
+    los intercambios por sí mismo. Una conexión muerta se reabre en el siguiente get().
     '''
     def __init__(self, address=None, credentials=None, timeout=DEFAULT_TIMEOUT,
                  client_factory=AMIClient):

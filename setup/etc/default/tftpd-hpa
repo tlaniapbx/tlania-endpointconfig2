@@ -1,6 +1,6 @@
 # /etc/default/tftpd-hpa (tlania-endpointconfig2)
-# Phones provisioned by the Endpoint Configurator download their files from the
-# TFTP root of the platform (dir.tftp_root). --secure chroots in.tftpd to it.
+# Los teléfonos aprovisionados por el Configurador de Endpoints descargan sus archivos de la
+# raíz TFTP de la plataforma (dir.tftp_root). --secure ejecuta in.tftpd con chroot en ella.
 TFTP_USERNAME="tftp"
 TFTP_DIRECTORY="/srv/tftp"
 TFTP_ADDRESS=":69"

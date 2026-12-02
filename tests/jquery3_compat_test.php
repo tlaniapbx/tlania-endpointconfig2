@@ -21,28 +21,28 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * jQuery 3 / Chart.js 4 compatibility of the module web code (the framework
- * ships jQuery 3.7 + jquery-migrate 3, jQuery UI 1.14 and Chart.js 4.6).
+ * Compatibilidad con jQuery 3 / Chart.js 4 del código web de los módulos (el framework
+ * incluye jQuery 3.7 + jquery-migrate 3, jQuery UI 1.14 y Chart.js 4.6).
  *
- * Checks every .js/.tpl/.php/.html file under the repository's module tree
- * (modules/, or control_panel/ in tlania-control-panel):
- *  - no API removed in jQuery 3 / jQuery UI 1.12+: $.browser, .andSelf(),
+ * Verifica cada archivo .js/.tpl/.php/.html bajo el árbol de módulos del repositorio
+ * (modules/, o control_panel/ en tlania-control-panel):
+ *  - ninguna API eliminada en jQuery 3 / jQuery UI 1.12+: $.browser, .andSelf(),
  *    .size(), .live()/.die(), $.parseJSON(), .unload()/.load(fn)/.error(fn),
- *    .buttonset(); jQuery.event.fixHooks only behind a guard;
- *  - no $.isArray/$.isFunction/$.trim/$.proxy (deprecated in jQuery 3.2/3.3);
- *  - no event-shorthand binding (.click(function ...) and friends, deprecated
- *    in jQuery 3.3) and no .bind()/.unbind() with an event name;
- *  - no jquery.ibutton / jquery.metadata copy, no module copy of jQuery, no
- *    Chart.js 2.x copy (modules load libs/js/chart.js/chart.umd.min.js);
- *  - every module whose script requests lang/datatables.<lang>.json ships
- *    datatables.en.json and falls back to English for languages without a
- *    translation file.
- * Minified third-party libraries that do not use jQuery (pdfmake, jsPDF,
- * JSZip, moment, amCharts, ...) are skipped for the API checks.
+ *    .buttonset(); jQuery.event.fixHooks solo detrás de una guarda;
+ *  - sin $.isArray/$.isFunction/$.trim/$.proxy (obsoletas en jQuery 3.2/3.3);
+ *  - sin enlace de eventos abreviado (.click(function ...) y similares, obsoleto
+ *    en jQuery 3.3) y sin .bind()/.unbind() con un nombre de evento;
+ *  - sin copia de jquery.ibutton / jquery.metadata, sin copia de jQuery en el módulo, sin
+ *    copia de Chart.js 2.x (los módulos cargan libs/js/chart.js/chart.umd.min.js);
+ *  - todo módulo cuyo script solicita lang/datatables.<lang>.json incluye
+ *    datatables.en.json y recurre al inglés para los idiomas sin un
+ *    archivo de traducción.
+ * Las bibliotecas minificadas de terceros que no usan jQuery (pdfmake, jsPDF,
+ * JSZip, moment, amCharts, ...) se omiten en las verificaciones de API.
  *
- * Usage: php tests/jquery3_compat_test.php
- *        JQ3_REPO=<other checkout> php tests/jquery3_compat_test.php
- * Prints one PASS/FAIL line per check; exits 1 when any check fails.
+ * Uso: php tests/jquery3_compat_test.php
+ *        JQ3_REPO=<otra copia> php tests/jquery3_compat_test.php
+ * Imprime una línea PASS/FAIL por verificación; termina con 1 cuando alguna falla.
  */
 
 $repo = getenv('JQ3_REPO') ?: dirname(__DIR__);
@@ -69,10 +69,10 @@ foreach ($it as $f) {
 sort($files);
 $rel = function ($p) use ($repo) { return substr($p, strlen($repo) + 1); };
 
-// Libraries that never call jQuery; their own .size()/.load() are not jQuery's.
+// Bibliotecas que nunca llaman a jQuery; sus propios .size()/.load() no son los de jQuery.
 $nonJQuery = '/(pdfmake|vfs_fonts|jszip|jspdf|moment|amplitude|amcharts|chart\.umd|chartjs-|handlebars-)[^\/]*\.js$/i';
 
-// Strip /* */ and // comments so documentation of a removed API does not count.
+// Se eliminan los comentarios /* */ y // para que la documentación de una API eliminada no cuente.
 function stripComments($s)
 {
     $s = preg_replace('#/\*.*?\*/#s', '', $s);
@@ -100,7 +100,7 @@ foreach ($files as $f) {
     if (!preg_match('/\.(js|tpl|php|html?)$/i', $f)) continue;
     $src = file_get_contents($f);
     if (preg_match('/\.js$/i', $f) && preg_match($nonJQuery, $f)) continue;
-    // Third-party minified files: only the removed-API checks apply.
+    // Archivos minificados de terceros: solo aplican las verificaciones de API eliminadas.
     $minified = preg_match('/\.min\.js$/i', $f) || preg_match('/^[^\n]{2000,}/m', $src);
     $code = stripComments($src);
     foreach ($removed as $label => $rx) {
@@ -110,8 +110,8 @@ foreach ($files as $f) {
         && substr_count($code, 'fixHooks[') > preg_match_all('/\.event\.fixHooks\s*\)\s*\{/', $code)) {
         $hits['removed: unguarded jQuery.event.fixHooks'][] = $rel($f);
     }
-    // Minified jQuery plugins: their shorthand bindings (".hover(H,D)",
-    // ".click(fn)") also print JQMIGRATE warnings; a trigger ".click()" is fine.
+    // Plugins de jQuery minificados: sus enlaces abreviados (".hover(H,D)",
+    // ".click(fn)") también imprimen advertencias de JQMIGRATE; un disparador ".click()" es válido.
     if ($minified && preg_match('/\bjQuery\b|\$\.fn\b|\(jQuery\)/', $code)
         && preg_match_all('/\.(hover|click)\(\s*[A-Za-z_$]/', $code, $m)) {
         $hits['deprecated: event shorthand binding in a minified jQuery plugin'][] = $rel($f).' ('.count($m[0]).')';
@@ -132,7 +132,7 @@ foreach (array_keys($deprecated) as $label) {
 $k = 'deprecated: event shorthand binding in a minified jQuery plugin';
 check(!isset($hits[$k]), 'no event shorthand binding in minified jQuery plugins', isset($hits[$k]) ? implode(', ', $hits[$k]) : '');
 
-// Vendored copies that the framework now provides or that break on jQuery 3.
+// Copias incluidas que el framework ahora provee o que fallan con jQuery 3.
 $copies = array('ibutton' => array(), 'jquery.metadata' => array(), 'jquery core' => array(), 'Chart.js 2' => array());
 foreach ($files as $f) {
     $b = basename($f);
@@ -150,14 +150,14 @@ check(count($copies['jquery.metadata']) == 0, 'no jquery.metadata copy', implode
 check(count($copies['jquery core']) == 0, 'no module copy of jQuery itself', implode(', ', $copies['jquery core']));
 check(count($copies['Chart.js 2']) == 0, 'no Chart.js 2.x copy (use libs/js/chart.js)', implode(', ', $copies['Chart.js 2']));
 
-// Pages that use the on/off switch ship its script and stylesheet together.
+// Las páginas que usan el interruptor de encendido/apagado incluyen juntos su script y su hoja de estilos.
 foreach ($files as $f) {
     if (basename($f) !== 'onoff_switch.js') continue;
     $css = dirname(dirname($f)).'/css/onoff_switch.css';
     check(is_file($css), $rel($f).' has its onoff_switch.css');
 }
 
-// Chart.js users load the framework copy explicitly.
+// Los usuarios de Chart.js cargan explícitamente la copia del framework.
 foreach ($files as $f) {
     if (!preg_match('/\.(js|php)$/i', $f) || preg_match('/\.min\.js$/i', $f)) continue;
     if (!preg_match('/new Chart\(/', file_get_contents($f))) continue;
@@ -173,7 +173,7 @@ foreach ($files as $f) {
         $rel($f).': Chart.js 4 options (scales.x/y, plugins.tooltip)');
 }
 
-// DataTables translation files requested by the module scripts.
+// Archivos de traducción de DataTables solicitados por los scripts de los módulos.
 foreach ($files as $f) {
     if (!preg_match('/\.js$/i', $f) || strpos(file_get_contents($f), '/lang/datatables.') === FALSE) continue;
     if (preg_match('#^(.*?/modules/[^/]+)/#', $f, $m) !== 1) continue;

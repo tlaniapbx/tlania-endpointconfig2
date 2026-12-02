@@ -8,16 +8,16 @@
 # | compliance with the License. You may obtain a copy of the License at |
 # | http://www.opensource.org/licenses/gpl-license.php                   |
 # +----------------------------------------------------------------------+
-'''Small stdlib HTTP helpers shared by the vendor classes.
+'''Pequeñas utilidades HTTP de la biblioteca estándar compartidas por las clases de fabricantes.
 
-This is not a vendor: the leading underscore keeps it out of the manufacturer
-namespace that tlania-endpointconfig imports as tlania.vendor.<NAME>.
+Esto no es un fabricante: el guion bajo inicial lo mantiene fuera del espacio de nombres de
+fabricantes que tlania-endpointconfig importa como tlania.vendor.<NOMBRE>.
 
-The vendor code was written against urllib2, which accepted str request
-bodies and returned str responses. urllib.request needs bytes bodies and
-returns bytes, and every request needs an explicit timeout now that the
-requests run in worker threads instead of eventlet greenthreads. The helpers
-below take care of both, so each vendor keeps its original request logic.
+El código de los fabricantes se escribió para urllib2, que aceptaba cuerpos de petición str
+y devolvía respuestas str. urllib.request necesita cuerpos bytes y
+devuelve bytes, y cada petición necesita un tiempo de espera explícito ahora que las
+peticiones se ejecutan en hilos de trabajo en lugar de greenthreads de eventlet. Las utilidades
+de abajo se encargan de ambas cosas, de modo que cada fabricante conserva su lógica original de peticiones.
 '''
 import base64
 import http.cookiejar
@@ -35,7 +35,7 @@ quote_plus = urllib.parse.quote_plus
 
 
 def to_bytes(data):
-    '''Convert a request body to bytes. dicts and lists of pairs are form-encoded.'''
+    '''Convierte el cuerpo de una petición a bytes. Los diccionarios y las listas de pares se codifican como formulario.'''
     if data is None or isinstance(data, bytes):
         return data
     if isinstance(data, (dict, list, tuple)):
@@ -44,7 +44,7 @@ def to_bytes(data):
 
 
 def to_text(data):
-    '''Decode a response body. Undecodable bytes are replaced, never fatal.'''
+    '''Decodifica el cuerpo de una respuesta. Los bytes no decodificables se reemplazan, nunca es un error fatal.'''
     if isinstance(data, str):
         return data
     return data.decode('utf-8', 'replace')
@@ -63,7 +63,7 @@ def urlopen(url, data=None, timeout=DEFAULT_TIMEOUT):
 
 
 class Opener(object):
-    '''urllib.request opener that accepts str bodies and applies a timeout.'''
+    '''Abridor de urllib.request que acepta cuerpos str y aplica un tiempo de espera.'''
     def __init__(self, *handlers):
         self._opener = urllib.request.build_opener(*handlers)
 
@@ -86,7 +86,7 @@ def build_opener(*handlers):
 
 
 def auth_opener(baseurl, username, password, digest=False):
-    '''Opener with HTTP Basic (and optionally Digest) credentials for baseurl.'''
+    '''Abridor con credenciales HTTP Basic (y opcionalmente Digest) para baseurl.'''
     password_manager = urllib.request.HTTPPasswordMgrWithDefaultRealm()
     password_manager.add_password(None, baseurl, username, password)
     handlers = [urllib.request.HTTPBasicAuthHandler(password_manager)]
@@ -102,17 +102,17 @@ def cookie_opener(cookiejar=None):
 
 
 def basic_auth_value(username, password):
-    '''Value of an Authorization header for HTTP Basic authentication.'''
+    '''Valor de un encabezado Authorization para la autenticación HTTP Basic.'''
     token = ('%s:%s' % (username, password)).encode('utf-8')
     return 'Basic ' + base64.b64encode(token).decode('ascii')
 
 
 def multipart_body(boundary, parts):
-    '''Build a multipart/form-data body as bytes.
+    '''Construye un cuerpo multipart/form-data como bytes.
 
-    parts is a list of (headers, content) where headers is the list of header
-    lines for the part and content is str or bytes. The layout (CRLF line ends,
-    closing boundary) is the one the vendor code built by hand before.
+    parts es una lista de (encabezados, contenido) donde encabezados es la lista de líneas de
+    encabezado de la parte y contenido es str o bytes. El formato (finales de línea CRLF,
+    límite de cierre) es el que el código de los fabricantes construía a mano antes.
     '''
     crlf = b'\r\n'
     marker = b'--' + boundary.encode('ascii')

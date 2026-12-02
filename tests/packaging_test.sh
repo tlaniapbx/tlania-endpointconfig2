@@ -18,21 +18,21 @@
 #
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
-# shellcheck disable=SC2016,SC2034  # deb_check() evaluates its condition text later, in eval
-# Packaging of tlania-endpointconfig2 for Debian 13 (T15.4f): the built .deb (control fields,
-# contents, modes, conffiles, tmpfiles.d, module.conf and maintainer scripts, read with
-# dpkg-deb from the package itself, no spec parsing) plus static checks of the sources it
-# ships (setup/, menu.xml, database scripts, vendor classes).
-# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
-# Usage: TLANIA_DEB_DIR=<dir> bash tests/packaging_test.sh
-#        ENDPOINTCONFIG_REPO=<other copy> TLANIA_DEB_DIR=<dir> bash tests/packaging_test.sh
+# shellcheck disable=SC2016,SC2034  # deb_check() evalúa el texto de su condición más tarde, con eval
+# Empaquetado de tlania-endpointconfig2 para Debian 13: el .deb construido (campos de control,
+# contenido, modos, conffiles, tmpfiles.d, module.conf y scripts de mantenedor, leídos con
+# dpkg-deb desde el propio paquete, sin analizar el spec) más las verificaciones estáticas de las fuentes que
+# distribuye (setup/, menu.xml, scripts de base de datos, clases de fabricantes).
+# Paquetes: $TLANIA_DEB_DIR (exportado por .github/ci/deb13.sh). Falla, nunca omite, cuando no está definido.
+# Uso: TLANIA_DEB_DIR=<dir> bash tests/packaging_test.sh
+#        ENDPOINTCONFIG_REPO=<otra copia> TLANIA_DEB_DIR=<dir> bash tests/packaging_test.sh
 set -u
 
 REPO=${ENDPOINTCONFIG_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 DB=$REPO/setup/db/install/endpointconfig
-# Debian layout (Phase 14): Apache file in conf-available; reference tftpd-hpa options (equal
-# to the Debian defaults, so the package does not install it); their platform paths are
-# checked by tests/platform_files_test.sh
+# Estructura de Debian: archivo de Apache en conf-available; opciones de referencia de tftpd-hpa (iguales
+# a los valores predeterminados de Debian, por lo que el paquete no lo instala); sus rutas de plataforma se
+# verifican en tests/platform_files_test.sh
 HTTPD=$REPO/setup/etc/apache2/conf-available/tlania-endpointconfig.conf
 TFTPD=$REPO/setup/etc/default/tftpd-hpa
 CLASSES=$REPO/setup/usr/share/tlania/endpoint-classes
@@ -44,12 +44,12 @@ fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
 # refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
-# deb_check "description" 'condition text': evaluated later (dpkg-deb listings in $T)
+# deb_check "descripción" 'texto de la condición': se evalúa más tarde (listados de dpkg-deb en $T)
 deb_check() { if eval "$2" >/dev/null 2>&1; then pass "$1"; else fail "$1"; fi; }
 finish() {
     if [ "$fails" -eq 0 ]; then echo "ALL PASS"; else echo "$fails FAILED"; fi; [ "$fails" -eq 0 ]; exit $?; }
 
-# --- setup/etc (S2, S5, S6) ---
+# --- setup/etc ---
 refute "setup: no xinetd tftp file" test -e "$REPO/setup/etc/xinetd.d/tftp"
 check "setup: tftpd-hpa options file exists" test -f "$TFTPD"
 refute "setup: no EL tftp.service drop-in" test -e "$REPO/setup/etc/systemd/tftp.service.d"
@@ -58,7 +58,7 @@ check "httpd: phonesrv keeps the HTTPS redirect off" grep -q 'RewriteEngine Off'
 check "httpd: module PHP files denied" grep -Eq 'Require all denied' "$HTTPD"
 check "httpd: only phonesrv.php and contacts.php granted" grep -Fq '<FilesMatch "^(phonesrv|contacts)\.php$">' "$HTTPD"
 
-# --- setup/db (S5, D4) ---
+# --- setup/db ---
 refute "db: Digium DPMA data not installed" test -e "$DB/3_digium.sql"
 refute "db: no Digium rows in the install data" grep -rqi 'digium' "$DB"
 refute "db: no res_digium_phone config anywhere in setup" grep -rqi 'res_digium_phone' "$REPO/setup/etc" "$REPO/setup/db"
@@ -67,12 +67,12 @@ check "db: GRANT to the existing 'asteriskuser'@'localhost'" \
     grep -Fq "GRANT SELECT, UPDATE, INSERT, DELETE ON \`endpointconfig\`.* TO 'asteriskuser'@'localhost';" "$DB/1_schema.sql"
 check "db: mac_prefix table kept (system dhcpconfig reads it)" grep -q 'CREATE TABLE IF NOT EXISTS `mac_prefix`' "$DB/1_schema.sql"
 
-# --- árboles de build, CI, menú (S2, D9) ---
+# --- árboles de build, CI, menú ---
 refute "build: no shebang patches" bash -c 'ls "$1"/build/*/patches/*.diff' _ "$REPO"
 check "menu.xml: well-formed" php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$REPO/menu.xml"
 check "menu.xml: declares endpoint_configurator" grep -q 'menuid="endpoint_configurator"' "$REPO/menu.xml"
 
-# --- fuentes que instala el spec (otras tareas; D4, D9) ---
+# --- fuentes que instala el spec ---
 refute "classes: Digium vendor no longer writes chan_sip/DPMA config" grep -Eq 'module reload|open\(|_writeContent|amipool\.get' "$CLASSES/class/tlania/vendor/Digium.py"
 refute "python: no unversioned python shebangs" \
     grep -rlE '^#!(/usr/bin/python|/usr/bin/env python)[[:space:]]*$' "$REPO/setup/usr"
@@ -117,7 +117,7 @@ inline=$(php -r 'foreach (array_slice($argv, 1) as $f) foreach (token_get_all(fi
 check "modules: no text outside PHP tags in module code${inline:+ ($inline)}" test -z "$inline"
 
 
-# --- the built package -----------------------------------------------------------------
+# --- el paquete construido -----------------------------------------------------------------
 P=tlania-endpointconfig2
 [ -n "${TLANIA_DEB_DIR:-}" ] || { fail "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
 [ -f "$REPO/debian/changelog" ] || { fail "debian/changelog exists"; finish; }
@@ -134,7 +134,7 @@ field() { dpkg-deb -f "$deb" "$1"; }
 inst=/usr/share/tlania/module_installer/$P
 share=/usr/share/tlania-endpointconfig2
 
-# control fields (D24, R1-R3)
+# campos de control
 deb_check "version continues the RPM line (5.0.0-19 -> 5.0.0.20 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.20'
 deb_check "changelog distribution trixie (lintian-clean; the suite is set by aptly)" \
     '[ "$(dpkg-parsechangelog -l "$REPO/debian/changelog" -S Distribution)" = trixie ]'
@@ -143,8 +143,8 @@ deb_check "Rules-Requires-Root: no" 'grep -qx "Rules-Requires-Root: no" "$REPO/d
 deb_check "Build-Depends unzip (firmware zip)" 'grep -Eq "^Build-Depends:.*unzip|^ +unzip" "$REPO/debian/control"'
 deb_check "Architecture: all, Section: comm" '[ "$(field Architecture) $(field Section)" = "all comm" ]'
 dep=$(field Depends)
-# tlania-pbx: the menu parent pbxconfig of endpoint_configurator (menu.xml); without it the
-# module pass fails ("Requested parent does not exist")
+# tlania-pbx: el menú padre pbxconfig de endpoint_configurator (menu.xml); sin él la
+# fase de módulos falla ("Requested parent does not exist")
 for p in tlania-framework tlania-agenda tlaniapbx tlania-pbx tlania-config-helpers php8.4-mysql php8.4-xml nmap tftpd-hpa \
          python3 python3-daemon python3-mysqldb python3-paramiko python3-tempita; do
     deb_check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
@@ -158,7 +158,7 @@ deb_check "no EL-only relation (python-cjson, xinetd, policycoreutils, tftp-serv
 deb_check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
 deb_check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# contents (R5, R9, D25, T14.5)
+# contenido
 deb_check "installer directory without version: menu.xml, module.conf, setup/db/db.info" \
     'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/db/db.info"'
 deb_check "module.conf: menu_remove=endpoint_configurator" 'grep -qx "menu_remove=endpoint_configurator" "$T/root$inst/module.conf"'
@@ -190,7 +190,7 @@ deb_check "nothing under /etc/httpd or /etc/systemd" '! awk "{print \$3}" "$T/li
 deb_check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
 deb_check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
 
-# maintainer scripts (R4-R8, root-safety)
+# scripts de mantenedor (seguridad de root)
 for s in postinst prerm postrm; do
     deb_check "$s exists" '[ -f "$T/ctl/$s" ]'
 done

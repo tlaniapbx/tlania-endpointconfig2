@@ -24,7 +24,7 @@
  * Prueba de regresión de la detección de cuentas registradas PJSIP del
  * módulo endpoint_configurator (Asterisk 21+ sin chan_sip).
  *
- * Covered:
+ * Cubre:
  *  - Eventos ContactList de PJSIPShowContacts: nombre del endpoint (o AOR de
  *    ObjectName), host IPv4 de la URI del contacto (alternativa ViaAddr), contactos
  *    inalcanzables omitidos, valores hostiles rechazados.
@@ -82,7 +82,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* ----------------------------------------------------------------- fakes */
+/* ----------------------------------------------------------------- simulaciones */
 
 file_put_contents("$scratch/libs/misc.lib.php", '<?php
 if (!function_exists("_tr")) { function _tr($s) { return $s; } }

@@ -39,10 +39,10 @@ class Endpoint(BaseEndpoint):
         BaseEndpoint.__init__(self, 'INCOM', amipool, dbpool, sServerIP, sIP, mac)
 
     def probeModel(self):
-        '''Probe specific model of the INCOM phone
+        '''Sondea el modelo específico del teléfono INCOM
 
-        To probe for the specific model, the index.htm page is fetched. The
-        phone model is found as a string in the HTML response.
+        Para sondear el modelo específico se obtiene la página index.htm. El
+        modelo del teléfono se encuentra como una cadena en la respuesta HTML.
         '''
         sModel = None
         try:
@@ -58,35 +58,35 @@ class Endpoint(BaseEndpoint):
         if sModel != None: self._saveModel(sModel)
 
     def updateLocalConfig(self):
-        '''Configuration for INCOM endpoints (local):
+        '''Configuración de los endpoints INCOM (local):
 
-        The following procedure was developed for the ICW-1000 wireless phone.
+        El siguiente procedimiento se desarrolló para el teléfono inalámbrico ICW-1000.
 
-        All interaction must be done on unencrypted HTTP protocol on port 8080.
-        The phone interface requires an administrator login on /s_login.htm . The
-        POST is unusual in that it apparently needs the question mark that would
-        normally separate a GET request from its parameters. However, tests show
-        that a GET works just as well for login. The session is IP-based with
-        a timeout. 200 OK for success, 500 for error.
+        Toda la interacción debe hacerse por HTTP sin cifrar en el puerto 8080.
+        La interfaz del teléfono requiere un inicio de sesión de administrador en /s_login.htm . El
+        POST es inusual porque aparentemente necesita el signo de interrogación que normalmente
+        separaría una petición GET de sus parámetros. Sin embargo, las pruebas muestran
+        que un GET funciona igual de bien para iniciar sesión. La sesión se basa en la IP y tiene
+        un tiempo de espera. 200 OK en caso de éxito, 500 en caso de error.
 
-        The query /xpdb.uds?mode=list&db=config lists the entire catalog of
-        known configuration variables, as a JSON structure. This structure
-        consists of an object with a "section" member and an "entry" member. The
-        "section" member is an array of objects that describe one section each,
-        with a "name" member and a "sid" member. The "sid" value for a given
-        section must be picked for a later POST.
+        La consulta /xpdb.uds?mode=list&db=config lista todo el catálogo de las
+        variables de configuración conocidas, como una estructura JSON. Esta estructura
+        consiste en un objeto con un miembro "section" y un miembro "entry". El
+        miembro "section" es un arreglo de objetos que describen cada uno una sección,
+        con un miembro "name" y un miembro "sid". El valor "sid" de una sección dada
+        debe elegirse para un POST posterior.
 
-        The top-level "entry" member is an array of objects that describe one
-        scalar configuration variable each. Each variable has a "sid" number,
-        an "eid" number and a "name" description. The "eid" value for a given
-        variable must be picked for a later POST.
+        El miembro "entry" de nivel superior es un arreglo de objetos que describen cada uno una
+        variable de configuración escalar. Cada variable tiene un número "sid",
+        un número "eid" y una descripción "name". El valor "eid" de una variable dada
+        debe elegirse para un POST posterior.
 
-        To change a set of variables, a POST to /xpdb.uds must be done with
-        the following variables: ?mode=change&db=config&... Each variable to
-        update must set sidN=###&eidN=###&valN=### for each N counting from
-        0. Additionally, a "cnt" variable must be set at the end with the number
-        of modified variables. If successful, 200 OK and a listing of updated
-        variables.
+        Para cambiar un conjunto de variables debe hacerse un POST a /xpdb.uds con
+        las siguientes variables: ?mode=change&db=config&... Cada variable por
+        actualizar debe establecer sidN=###&eidN=###&valN=### para cada N contando desde
+        0. Además, al final debe establecerse una variable "cnt" con el número
+        de variables modificadas. Si tiene éxito, devuelve 200 OK y un listado de las
+        variables actualizadas.
 
         USER ACCOUNT/Displayname
         USER ACCOUNT/Phone Number
@@ -97,8 +97,8 @@ class Endpoint(BaseEndpoint):
         SERVER SETTINGS/1st Proxy
         SERVER SETTINGS/Domain Realm
 
-        To reboot the phone, it is necessary to POST to /s_reboot.htm while
-        authenticated.
+        Para reiniciar el teléfono es necesario hacer un POST a /s_reboot.htm mientras se está
+        autenticado.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

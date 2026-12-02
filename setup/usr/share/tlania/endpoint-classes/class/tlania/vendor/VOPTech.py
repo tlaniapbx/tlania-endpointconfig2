@@ -37,11 +37,11 @@ class Endpoint(tlania.vendor.Atcom.Endpoint):
         self._timeZone = 12
 
     def probeModel(self):
-        '''Probe specific model of the VOPTech phone
-        
-        Attempt to fetch /currentstat.htm . Although this page does not contain
-        the phone model, it shows the number of accounts and can give hints on
-        which model is being probed.
+        '''Sondea el modelo específico del teléfono VOPTech
+
+        Intenta obtener /currentstat.htm . Aunque esta página no contiene
+        el modelo del teléfono, muestra el número de cuentas y puede dar pistas sobre
+        qué modelo se está sondeando.
         '''
         self._http_username = 'admin'
         self._http_password = 'admin'
@@ -59,11 +59,11 @@ class Endpoint(tlania.vendor.Atcom.Endpoint):
                 self._saveModel('VI2006')
 
     def updateLocalConfig(self):
-        '''Configuration for VOPTech endpoints
-        
-        This phone is essentially a rebranded Atcom AT530+ with slightly 
-        different configuration directives. Apart from the template, the 
-        network-level interaction is identical to the AT530.
+        '''Configuración de los endpoints VOPTech
+
+        Este teléfono es esencialmente un Atcom AT530+ con otra marca y directivas de 
+        configuración ligeramente distintas. Aparte de la plantilla, la 
+        interacción a nivel de red es idéntica a la del AT530.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

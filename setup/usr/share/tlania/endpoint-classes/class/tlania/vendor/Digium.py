@@ -25,17 +25,17 @@
 # | The Initial Developer of the Original Code is PaloSanto Solutions    |
 # +----------------------------------------------------------------------+
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
-'''Digium phones are not supported on Asterisk 22/24.
+'''Los teléfonos Digium no se admiten en Asterisk 22/24.
 
-The Digium vendor class configured the phones through DPMA (res_digium_phone):
-it rewrote /etc/asterisk/res_digium_phone.conf and sip_general_custom.conf and
-reloaded chan_sip. Asterisk 22/24 ships neither chan_sip nor a DPMA build, so
-that support was removed (decision D4 of the EL10 port).
+La clase de fabricante Digium configuraba los teléfonos mediante DPMA (res_digium_phone):
+reescribía /etc/asterisk/res_digium_phone.conf y sip_general_custom.conf y
+recargaba chan_sip. Asterisk 22/24 no incluye chan_sip ni una compilación de DPMA, por lo
+que ese soporte se retiró.
 
-The class is kept so that endpoint rows still assigned to the Digium
-manufacturer (databases upgraded from older versions) do not break the whole
-configuration run: loading the vendor works, global configuration is a no-op,
-and each Digium endpoint fails on its own with a clear error.
+La clase se conserva para que las filas de endpoints que aún están asignadas al fabricante
+Digium (bases de datos actualizadas desde versiones anteriores) no interrumpan toda la
+ejecución de configuración: la carga del fabricante funciona, la configuración global no hace nada
+y cada endpoint Digium falla por sí mismo con un error claro.
 '''
 import logging
 from tlania.BaseEndpoint import BaseEndpoint

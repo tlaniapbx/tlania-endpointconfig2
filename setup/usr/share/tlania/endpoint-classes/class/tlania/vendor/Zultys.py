@@ -46,11 +46,11 @@ class Endpoint(BaseEndpoint):
 
     @staticmethod
     def updateGlobalConfig(serveriplist, amipool, endpoints):
-        '''Configuration for Zultys endpoints (global):
-        
-        Apparently, each supported model fetches a common file named 
-        {$MODEL}_common.cfg in the base TFTP directory. Additionally, each
-        supported phone model gets its own configuration directory.
+        '''Configuración de los endpoints Zultys (global):
+
+        Al parecer, cada modelo admitido obtiene un archivo común llamado 
+        {$MODEL}_common.cfg en el directorio TFTP base. Además, cada
+        modelo de teléfono admitido tiene su propio directorio de configuración.
         '''
         for sModel in ('ZIP2x1', 'ZIP2x2'):
             vars = {
@@ -75,13 +75,13 @@ class Endpoint(BaseEndpoint):
         return True
 
     def updateLocalConfig(self):
-        '''Configuration for Zultys endpoints (local):
-        
-        A file XXXXXXXXXXXX.cfg must be created under the appropriate directory
-        according to the phone model. Here XXXXXXXXXXXX is replaced by the
-        UPPERCASE MAC address of the phone.
-        
-        Phone auto-reboot is not supported for this vendor.
+        '''Configuración de los endpoints Zultys (local):
+
+        Debe crearse un archivo XXXXXXXXXXXX.cfg bajo el directorio apropiado
+        según el modelo del teléfono. Aquí XXXXXXXXXXXX se reemplaza por la
+        dirección MAC del teléfono en MAYÚSCULAS.
+
+        El reinicio automático del teléfono no se admite para este fabricante.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:

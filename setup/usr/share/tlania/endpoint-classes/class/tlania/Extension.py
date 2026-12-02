@@ -44,10 +44,10 @@ SIP_TECHS = ('sip', 'pjsip')
 
 class Extension:
     def __init__(self, dbconn, tech, exten):
-        '''Initialize the extension information from the database.
-        
-        This implementation reads the configuration data from the FreePBX
-        database 'asterisk' and assumes that account == extension.
+        '''Inicializa la información de la extensión desde la base de datos.
+
+        Esta implementación lee los datos de configuración de la base de datos
+        'asterisk' de FreePBX y supone que account == extension.
         '''        
         self.registered = False
         self.tech = tech
@@ -98,7 +98,7 @@ class Extension:
 
     @staticmethod
     def _readSetting(sth, table, default):
-        '''Read the bindport keyword of a tlaniaPBX {tech}settings table'''
+        '''Lee la palabra clave bindport de una tabla {tech}settings de tlaniaPBX'''
         try:
             sth.execute('SELECT data FROM asterisk.' + table +
                         " WHERE keyword = 'bindport' LIMIT 1")

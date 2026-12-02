@@ -18,13 +18,13 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Tests for the platform layer reader of tlania.BaseEndpoint (Phase 14, T14.5 TFTP).
+'''Pruebas del lector de la capa de plataforma de tlania.BaseEndpoint (TFTP).
 
-Run: python3 -m unittest discover -s tests -p 'test_core_*.py'
-tlania.BaseEndpoint.platform_get() is a minimal Python reader of the Tlania platform data file
-(/usr/share/tlania/platform.d/debian13.conf, owned by tlania-config_helpers): it must accept and
-refuse exactly what /usr/share/tlania/platform.sh accepts and refuses. TFTP_DIR comes from
-dir.tftp_root. The data files come from the sibling checkout ../tlania-config_helpers.
+Ejecutar: python3 -m unittest discover -s tests -p 'test_core_*.py'
+tlania.BaseEndpoint.platform_get() es un lector mínimo en Python del archivo de datos de la plataforma de Tlania
+(/usr/share/tlania/platform.d/debian13.conf, propiedad de tlania-config_helpers): debe aceptar y
+rechazar exactamente lo que acepta y rechaza /usr/share/tlania/platform.sh. TFTP_DIR proviene de
+dir.tftp_root. Los archivos de datos provienen del clon hermano ../tlania-config_helpers.
 '''
 import sys
 sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__
@@ -37,7 +37,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import test_core_ami  # noqa: E402,F401  (installs the stubs, the class path and the layer)
+import test_core_ami  # noqa: E402,F401  (instala los stubs, la ruta de clases y la capa)
 import platform_sandbox  # noqa: E402
 
 from tlania import BaseEndpoint as BE  # noqa: E402
@@ -48,7 +48,7 @@ PARSER = os.path.join(platform_sandbox.FIXTURE_DIR, 'parser.conf')
 
 
 def shell_get(path, key):
-    '''(exit status, stdout) of platform_get KEY in /usr/share/tlania/platform.sh (sibling copy).'''
+    '''(código de salida, stdout) de platform_get CLAVE en /usr/share/tlania/platform.sh (copia hermana).'''
     env = dict(os.environ, TLANIA_PLATFORM_FILE=path)
     p = subprocess.run(['sh', '-c', '. "$0"; platform_get "$1"', platform_sandbox.PLATFORM_SH, key],
                        env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -68,7 +68,7 @@ class PlatformReaderTest(unittest.TestCase):
         return path
 
     def test_tftp_dir_comes_from_the_layer(self):
-        # the module read TLANIA_PLATFORM_FILE (a copy of the sibling debian13.conf) on import
+        # el módulo lee TLANIA_PLATFORM_FILE (una copia del debian13.conf hermano) al importarse
         self.assertEqual(BE.TFTP_DIR, '/srv/tftp')
         self.assertEqual(BE.TFTP_DIR, BE.platform_get('dir.tftp_root'))
 
@@ -89,7 +89,7 @@ class PlatformReaderTest(unittest.TestCase):
                 rc, out = shell_get(copy, key)
                 if rc == 0:
                     self.assertEqual(BE.platform_get(key, path=copy), out, '%s %s' % (path, key))
-                else:  # an empty value is an error in both readers
+                else:  # un valor vacío es un error en ambos lectores
                     with self.assertRaises(RuntimeError):
                         BE.platform_get(key, path=copy)
 
@@ -112,11 +112,11 @@ class PlatformReaderTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             BE.platform_get('a', path=missing)
         with self.assertRaises(RuntimeError):
-            BE.platform_get('a', path=self.tmp)  # a directory is not a data file
+            BE.platform_get('a', path=self.tmp)  # un directorio no es un archivo de datos
 
     def test_crlf_blanks_comments_and_equals_in_value(self):
         path = self.write('# c\r\n\r\n  # indented\n  k . x = v=w # not a comment \t\r\nz=1')
-        with self.assertRaises(RuntimeError):  # "k . x" is not a valid key
+        with self.assertRaises(RuntimeError):  # "k . x" no es una clave válida
             BE.platform_get('z', path=path)
         path = self.write('# c\r\n\r\n  # indented\n  k.x = v=w # kept \t\r\nz=1')
         self.assertEqual(BE.platform_get('k.x', path=path), 'v=w # kept')
@@ -124,15 +124,15 @@ class PlatformReaderTest(unittest.TestCase):
         self.assertEqual(shell_get(path, 'k.x'), (0, 'v=w # kept'))
 
     def test_one_cr_is_the_line_ending(self):
-        # Phase 14 verifier F4: one CR right before the newline is the line ending (CRLF); any
-        # other CR is data, in Python, platform.sh and TlaniaPlatform alike
+        # un CR justo antes del salto de línea es el fin de línea (CRLF); cualquier
+        # otro CR es dato, igual en Python, platform.sh y TlaniaPlatform
         path = self.write('crlf.key=1\r\ncr2.key=1\r\r\nlf.key=1\n')
         self.assertEqual(BE.platform_get('crlf.key', path=path), '1')
         self.assertEqual(BE.platform_get('cr2.key', path=path), '1\r')
         self.assertEqual(BE.platform_get('lf.key', path=path), '1')
         for key in ('crlf.key', 'cr2.key', 'lf.key'):
             self.assertEqual(shell_get(path, key), (0, BE.platform_get(key, path=path)), key)
-        path = self.write('a=1\n\r\r\n')  # two CRs are not a blank line
+        path = self.write('a=1\n\r\r\n')  # dos CR no son una línea en blanco
         with self.assertRaises(RuntimeError):
             BE.platform_get('a', path=path)
         self.assertEqual(shell_get(path, 'a')[0], 2)
@@ -140,7 +140,7 @@ class PlatformReaderTest(unittest.TestCase):
     def test_root_rule(self):
         ok = self.write('a=1\n', 'ok.conf', 0o644)
         self.assertEqual(BE.platform_get('a', path=ok, euid=1000), '1')
-        # as root: the file must be owned by root and not group/world-writable
+        # como root: el archivo debe pertenecer a root y no ser escribible por grupo ni por otros
         if os.geteuid() != 0:
             with self.assertRaises(RuntimeError) as cm:
                 BE.platform_get('a', path=ok, euid=0)

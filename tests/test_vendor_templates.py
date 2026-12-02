@@ -18,12 +18,12 @@
 # SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-'''Template rendering tests for the main phone families.
+'''Pruebas de renderizado de plantillas de las principales familias de teléfonos.
 
-Run: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
-Each test runs the vendor updateGlobalConfig()/updateLocalConfig() against a
-temporary TFTP directory and checks the bytes written. Requires the real
-tempita (python3-tempita); skipped when only the test stub is available.
+Ejecutar: python3 -m unittest discover -s tests -p 'test_vendor_*.py'
+Cada prueba ejecuta updateGlobalConfig()/updateLocalConfig() del fabricante contra un
+directorio TFTP temporal y verifica los bytes escritos. Requiere el
+tempita real (python3-tempita); se omite cuando solo está disponible el stub de pruebas.
 '''
 import sys
 sys.dont_write_bytecode = True  # mantener el árbol de fuentes libre de __pycache__

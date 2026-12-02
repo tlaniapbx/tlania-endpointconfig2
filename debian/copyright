@@ -2,10 +2,10 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tlania-endpointconfig2
 Upstream-Contact: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-endpointconfig2
-Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
- License of the component: GPL-2.0-only; the source headers
- declare GPL Version 2. Nothing was relicensed: every file keeps its original license
- and copyright header.
+Comment: Generado a partir de LICENSE, NOTICE y THIRD_PARTY.md del repositorio.
+ Licencia del componente: GPL-2.0-only; los encabezados de los
+ archivos fuente declaran GPL Version 2. No se relicenció nada: cada archivo conserva su licencia original
+ y su encabezado de copyright.
  Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
  endorsed by the Debian project.
 
@@ -26,7 +26,7 @@ Copyright: 2011-2014 Tilde Inc. and contributors
            2006-2011 Strobe Inc.
            2008-2011 Apple Inc.
 License: Expat
-Comment: Ember.js 1.5.1 with a downstream patch (THIRD_PARTY.md).
+Comment: Ember.js 1.5.1 con un parche posterior (THIRD_PARTY.md).
 
 Files: modules/endpoint_configurator/themes/default/js/handlebars-1.3.0.js
 Copyright: 2011 Yehuda Katz
@@ -37,7 +37,7 @@ Files: modules/endpoint_configurator/themes/default/js/jquery.liteuploader.js
        modules/endpoint_configurator/themes/default/js/jquery.liteuploader.LICENSE.txt
 Copyright: 2013-2019 Aaron Burtnyk <aaron@burtdev.net>
 License: Expat
-Comment: liteUploader 1.4.1 with a downstream patch; upstream license text ships next to it
+Comment: liteUploader 1.4.1 con un parche posterior; el texto de la licencia del origen se distribuye junto a él
  (THIRD_PARTY.md).
 
 License: Expat

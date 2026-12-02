@@ -1,13 +1,13 @@
 #!/bin/sh
-# postrm of tlania-endpointconfig2 (R4, R5, D40). remove and upgrade keep every database and
-# file (the framework pass takes the menus out on remove). purge asks the framework pass to
-# delete the endpointconfig database (db.info) and the module record, and deletes what this
-# package created outside db.info: the phone files it copied into /srv/tftp (list in
-# /var/lib/tlania-endpointconfig2/tftp-files), its state directory and an empty
-# /etc/asterisk/pjsip_notify.conf. Kept: the provisioning files the configurator generated in
-# /srv/tftp (the TFTP root of tftpd-hpa) and the site templates in /etc/tlania/endpoint-classes.
-# /srv/tftp and /etc/asterisk are writable by asterisk: nothing there is deleted as root
-# through a link (root-safety rule 1). Nothing else is assumed installed here (R4).
+# postrm de tlania-endpointconfig2. remove y upgrade conservan todas las bases de datos y
+# archivos (la fase del framework retira los menús al remover). purge solicita a la fase del framework
+# eliminar la base de datos de endpointconfig (db.info) y el registro del módulo, y elimina lo que este
+# paquete creó fuera de db.info: los archivos de teléfonos que copió a /srv/tftp (lista en
+# /var/lib/tlania-endpointconfig2/tftp-files), su directorio de estado y un
+# /etc/asterisk/pjsip_notify.conf vacío. Se conservan: los archivos de aprovisionamiento que el configurador generó en
+# /srv/tftp (la raíz TFTP de tftpd-hpa) y las plantillas del sitio en /etc/tlania/endpoint-classes.
+# /srv/tftp y /etc/asterisk son escribibles por asterisk: nada allí se elimina como root
+# a través de un enlace. No se asume que haya nada más instalado aquí.
 set -e
 
 STATE=/var/lib/tlania-endpointconfig2
@@ -15,8 +15,8 @@ STATE=/var/lib/tlania-endpointconfig2
 case "$1" in
     purge)
         if [ -f "$STATE/tftp-files" ] && [ -d /srv/tftp ] && getent passwd asterisk >/dev/null; then
-            # as asterisk: the files it may have replaced with links stay its own business
-            # shellcheck disable=SC2016  # expanded by the inner shell
+            # como asterisk: los archivos que haya reemplazado por enlaces son asunto suyo
+            # shellcheck disable=SC2016  # expandido por el shell interno
             runuser -u asterisk -- sh -c 'cd /srv/tftp || exit 0
                 while read -r f; do
                     case "$f" in ./*) ;; *) continue ;; esac
@@ -36,7 +36,7 @@ case "$1" in
             . /usr/share/apache2/apache2-maintscript-helper
             apache2_invoke disconf tlania-endpointconfig || true
         fi
-        # T15.2b: purge request for the tlania-framework pass (D40: data only on purge)
+        # solicitud de purga para la fase del framework tlania-framework (los datos se eliminan solo al purgar)
         if [ -d /var/lib/tlania/modules ]; then
             : > /var/lib/tlania/modules/tlania-endpointconfig2.purge
             if command -v dpkg-trigger >/dev/null; then

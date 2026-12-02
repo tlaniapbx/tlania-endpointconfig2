@@ -24,7 +24,7 @@
  * Prueba de regresión de los flujos de eventos de endpoint_configurator (scanStatus,
  * configStatus) en PHP 8.5.
  *
- * Covered:
+ * Cubre:
  *  - paloServerSentEvents::handle() toma el estado del cliente (registro de progreso,
  *    socket de escaneo, lista de endpoints) solo de la sesión: un "clientstate" enviado
  *    por la petición nunca se usa, un hash ausente o incorrecto es una discrepancia.
@@ -92,7 +92,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* ----------------------------------------------------------------- fakes */
+/* ----------------------------------------------------------------- simulaciones */
 
 // Sustitutos del framework, encontrados mediante include_path como libs/*.php
 $fakelibs = "$scratch/fakelibs";

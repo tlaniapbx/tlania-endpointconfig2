@@ -7,13 +7,13 @@ ConfigException = ConfigException.ConfigException
 
 
 class ThreadConnectionPool(object):
-    '''Database "pool" with one connection per thread (replaces eventlet.db_pool).
+    '''"Pool" de base de datos con una conexión por hilo (reemplaza a eventlet.db_pool).
 
-    get() returns the calling thread's connection, opening it on first use
-    with connect(); put() keeps it for the thread, so the get()/put() pairs
-    of BaseEndpoint and the vendor classes keep working unchanged. MySQLdb
-    connections must not be shared between threads, which this guarantees.
-    close() closes every connection opened through the pool.
+    get() devuelve la conexión del hilo que llama, abriéndola en el primer uso
+    con connect(); put() la conserva para el hilo, de modo que los pares get()/put()
+    de BaseEndpoint y de las clases de fabricantes siguen funcionando sin cambios. Las conexiones
+    de MySQLdb no deben compartirse entre hilos, lo cual esto garantiza.
+    close() cierra todas las conexiones abiertas mediante el pool.
     '''
     def __init__(self, connect):
         self._connect = connect

@@ -1,14 +1,14 @@
-# Builds the .deb packages on Debian 13 and runs the repository tests (.github/ci/deb13.sh).
-# Same file in every Tlania component repository.
+# Construye los paquetes .deb en Debian 13 y ejecuta las pruebas del repositorio (.github/ci/deb13.sh).
+# Es el mismo archivo en todos los repositorios de componentes de Tlania.
 #
-# Tests that read a sibling repository (../tlania-framework, ../tlania-email_admin, ../tlania-system,
-# ../tlania-config_helpers) get it through a read-only deploy key stored in the secrets
+# Las pruebas que leen un repositorio hermano (../tlania-framework, ../tlania-email_admin, ../tlania-system,
+# ../tlania-config_helpers) lo obtienen mediante una llave de despliegue de solo lectura guardada en los secretos
 # TLANIA_FRAMEWORK_DEPLOY_KEY, TLANIA_EMAIL_ADMIN_DEPLOY_KEY,
 # TLANIA_CONFIG_HELPERS_DEPLOY_KEY, TLANIA_SYSTEM_DEPLOY_KEY, TLANIA_TLANIAPBX_DEPLOY_KEY,
-# TLANIA_PBX_DEPLOY_KEY, TLANIA_REPORTS_DEPLOY_KEY and TLANIA_AGENDA_DEPLOY_KEY (only needed
-# while the repositories are private). The sibling is checked out next to this one, as in
-# the workspace, from the same branch name as this run when it exists there, otherwise from
-# main.
+# TLANIA_PBX_DEPLOY_KEY, TLANIA_REPORTS_DEPLOY_KEY y TLANIA_AGENDA_DEPLOY_KEY (solo se necesitan
+# mientras los repositorios sean privados). El repositorio hermano se obtiene junto a este, como en
+# el espacio de trabajo, desde la rama con el mismo nombre que la de esta ejecución cuando existe allí;
+# de lo contrario, desde main.
 name: Deb13 build and tests
 
 on:
@@ -19,7 +19,7 @@ on:
     branches: [main, debian13]
   workflow_dispatch:
 
-# the jobs only read the repository (the sibling clones use their own deploy keys)
+# los trabajos solo leen el repositorio (los clones de los repositorios hermanos usan sus propias llaves de despliegue)
 permissions:
   contents: read
 
@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: debian:13
-      # some tests isolate root-only checks with unshare (user and mount namespaces),
-      # which the default seccomp profile of the container refuses
+      # algunas pruebas aíslan verificaciones exclusivas de root con unshare (espacios de nombres de usuario y de montaje),
+      # lo cual el perfil seccomp predeterminado del contenedor rechaza
       options: --privileged
     timeout-minutes: 150
     env:
@@ -48,9 +48,9 @@ jobs:
       AGENDA_KEY: ${{ secrets.TLANIA_AGENDA_DEPLOY_KEY }}
       DEBIAN_FRONTEND: noninteractive
     steps:
-      # without git in the image, checkout downloads a tarball without .git and the tests
-      # that list files with git ls-files find nothing; ca-certificates is only a
-      # Recommends of git, and without it the HTTPS fetch fails ("SSL CA cert")
+      # sin git en la imagen, checkout descarga un tarball sin .git y las pruebas
+      # que listan archivos con git ls-files no encuentran nada; ca-certificates es solo una
+      # recomendación (Recommends) de git, y sin él falla la descarga por HTTPS ("SSL CA cert")
       - run: |
           apt-get -qq update
           apt-get -y -qq install --no-install-recommends ca-certificates git openssh-client
@@ -61,7 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sibling() { # <repo> <key>
+          sibling() { # <repo> <llave>
             local repo=$1 key=$2 dir
             [ "$repo" = "${{ github.event.repository.name }}" ] && return 0
             if [ -n "$key" ]; then
@@ -69,7 +69,7 @@ jobs:
               export GIT_SSH_COMMAND="ssh -i $dir/k -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
               url="git@github.com:tlaniapbx/$repo.git"
             else
-              url="https://github.com/tlaniapbx/$repo.git"   # public repositories
+              url="https://github.com/tlaniapbx/$repo.git"   # repositorios públicos
             fi
             if git ls-remote --exit-code --heads "$url" "$BRANCH" >/dev/null 2>&1; then ref=$BRANCH; else ref=main; fi
             git clone -q --depth 1 -b "$ref" "$url" "$repo" || { echo "::warning::$repo not available"; return 0; }
@@ -77,25 +77,25 @@ jobs:
           }
           sibling tlania-framework "$FRAMEWORK_KEY"
           sibling tlania-email_admin "$EMAIL_ADMIN_KEY"
-          # the platform layer (D42): tests of every repo load it from ../tlania-config_helpers
+          # la capa de plataforma: las pruebas de cada repositorio la cargan desde ../tlania-config_helpers
           sibling tlania-config_helpers "$CONFIG_HELPERS_KEY"
-          # backupengine: the migration tests of tlania-framework (tlania-import) load it
+          # backupengine: las pruebas de migración de tlania-framework (tlania-import) lo cargan
           sibling tlania-system "$SYSTEM_KEY"
-          # module packages Depend on tlaniapbx, tlania-pbx and tlania-reports: a repository that
-          # lists them in .github/ci/siblings builds and installs them first
+          # los paquetes de módulos dependen (Depends) de tlaniapbx, tlania-pbx y tlania-reports: un repositorio que
+          # los lista en .github/ci/siblings los construye e instala primero
           sibling tlaniaPBX "$TLANIAPBX_KEY"
           sibling tlania-pbx "$PBX_KEY"
           sibling tlania-reports "$REPORTS_KEY"
-          # tlania-endpointconfig2 Depends on tlania-agenda (its lifecycle test installs it)
+          # tlania-endpointconfig2 depende (Depends) de tlania-agenda (su prueba de ciclo de vida lo instala)
           sibling tlania-agenda "$AGENDA_KEY"
-          # packages this workflow does not build (tlania-asterisk, tlania-asterisk-odbc, which
-          # tlaniapbx Depends on) are empty stand-ins listed in .github/ci/standins
+          # los paquetes que este flujo de trabajo no construye (tlania-asterisk, tlania-asterisk-odbc, de los
+          # que depende tlaniapbx) son paquetes vacíos de sustitución listados en .github/ci/standins
       - name: Build .deb packages and run tests
         working-directory: ${{ github.event.repository.name }}
         run: bash .github/ci/deb13.sh
-      # the release input (tlania-distro .github/workflows/release.yml, repo/collect.sh): the
-      # .deb packages, the source package (.dsc + tarballs) and SHA256SUMS over all of them,
-      # flat (no ci-out/siblings/)
+      # la entrada del lanzamiento (tlania-distro .github/workflows/release.yml, repo/collect.sh): los
+      # paquetes .deb, el paquete fuente (.dsc + tarballs) y SHA256SUMS de todos ellos,
+      # en una sola carpeta (sin ci-out/siblings/)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: success()
         with:
@@ -109,8 +109,8 @@ jobs:
             ${{ github.event.repository.name }}/ci-out/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
-      # on failure: only the build log, the lintian report and the output of the failing
-      # tests (artifact space is small)
+      # en caso de falla: solo la bitácora de construcción, el reporte de lintian y la salida de las
+      # pruebas que fallaron (el espacio para artefactos es reducido)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:

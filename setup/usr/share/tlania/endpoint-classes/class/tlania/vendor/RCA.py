@@ -43,10 +43,10 @@ class Endpoint(tlania.vendor.Escene.Endpoint):
         self._timeZone = 12
 
     def probeModel(self):
-        ''' Probe specific model of RCA phone (which is not a rebranded Escene)
-        
-        An HTTP request is issued to the phone. The welcome screen exposes the
-        phone model. 
+        ''' Sondea el modelo específico del teléfono RCA (que no es un Escene con otra marca)
+
+        Se envía una petición HTTP al teléfono. La pantalla de bienvenida expone el
+        modelo del teléfono. 
         '''
         sModel = None
         try:
@@ -78,14 +78,14 @@ class Endpoint(tlania.vendor.Escene.Endpoint):
         
     
     def _updateLocalConfig_IP150(self):
-        '''Configuration for RCA IP150 endpoints (local)
-        
-        The file voip-XXXXXXXXXXXX.xml contains the plaintext SIP configuration. 
-        Here XXXXXXXXXXXX is replaced by the lowercase MAC address of the phone. 
-        After writing the XML file, it is necessary to configure the static
-        provisioning via a single authenticated post, then simulate a 
-        configuration restore through another post. This applies the changes
-        immediately.
+        '''Configuración de los endpoints RCA IP150 (local)
+
+        El archivo voip-XXXXXXXXXXXX.xml contiene la configuración SIP en texto plano. 
+        Aquí XXXXXXXXXXXX se reemplaza por la dirección MAC del teléfono en minúsculas. 
+        Tras escribir el archivo XML es necesario configurar el aprovisionamiento
+        estático mediante un único POST autenticado y luego simular una 
+        restauración de la configuración mediante otro POST. Esto aplica los cambios
+        de inmediato.
         '''
         # Verificar que haya al menos una cuenta para configurar
         if len(self._accounts) <= 0:
@@ -382,22 +382,22 @@ class Endpoint(tlania.vendor.Escene.Endpoint):
                 postvars[i] = (postvars[i][0], updatevars[postvars[i][0]])
     
     def _doAuthPostIP160s(self, urlpath, postvars):
-        '''Send a POST request to the IP160s phone, in the special way required.
-        
-        The IP160s firmware has a shoddy implementation for processing of POST
-        requests. When processing a POST request, the firmware expects each of
-        the form variables to appear in a specific position in the encoding
-        string sent by the browser, rather than relying on the key/value 
-        structure that is implied by the encoding protocol. This firmware happens
-        to work with ordinary web browsers because they, by lucky chance, send
-        the variables in form order. However, if urllib is used to encode an
-        ordinary dictionary of variables, there is no ordering guarantee (in 
-        Python 2.4) and the variables get sent out of order. The firwmare will
-        then set the variables according to the received position, which results
-        in a broken setup.
-        
-        An OrderedDict would be ideal for this, but for now I will manually build
-        an array of 2-tuples and use that to encode the POST data.
+        '''Envía una petición POST al teléfono IP160s, de la forma especial que requiere.
+
+        El firmware del IP160s tiene una implementación deficiente del procesamiento de
+        peticiones POST. Al procesar una petición POST, el firmware espera que cada una de
+        las variables del formulario aparezca en una posición específica de la cadena
+        de codificación que envía el navegador, en lugar de apoyarse en la estructura
+        clave/valor que implica el protocolo de codificación. Este firmware funciona
+        con los navegadores web ordinarios porque, por pura casualidad, envían
+        las variables en el orden del formulario. Sin embargo, si se usa urllib para codificar un
+        diccionario ordinario de variables, no hay garantía de orden (en
+        Python 2.4) y las variables se envían desordenadas. El firmware
+        establece entonces las variables según la posición recibida, lo que resulta
+        en una configuración dañada.
+
+        Un OrderedDict sería ideal para esto, pero por ahora se construye manualmente
+        un arreglo de tuplas de 2 elementos y se usa para codificar los datos del POST.
         '''
         postdata = []
         for tuple in postvars:
