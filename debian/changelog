@@ -1,3 +1,10 @@
+tlania-endpointconfig2 (5.0.0.25) trixie; urgency=medium
+
+  * Rebuild for Tlania 0.1.0 alpha.4: license metadata, comment and documentation
+    updates made on main since alpha.3. No functional change is intended.
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Wed, 02 Dec 2026 22:36:12 -0600
+
 tlania-endpointconfig2 (5.0.0.24) trixie; urgency=medium
 
   * The phones XML service (phonesrv.php and contacts.php) loads the
