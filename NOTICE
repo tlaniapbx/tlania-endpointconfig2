@@ -5,8 +5,8 @@ Este componente forma parte de Tlania, que deriva de Issabel,
 Copyright (C) Issabel Foundation and contributors.
 Issabel deriva de Elastix, Copyright (C) PaloSanto Solutions S.A.
 
-Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
-endorsed by the Debian project.
+Tlania se distribuye con paquetes de Debian 13. Tlania no es Debian ni está respaldada por el
+proyecto Debian.
 
 License: GPL-2.0-only
 Los encabezados de las fuentes declaran GPL Version 2 (GPL-2.0-only).
