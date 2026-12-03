@@ -178,9 +178,19 @@ done
 endgroup
 
 # las pruebas se ejecutan como usuario normal, igual que en una máquina de desarrollo
-useradd -m ci 2>/dev/null || true
 # el espacio de trabajo: este repositorio y los clones hermanos junto a él
-chown -R ci: "$(dirname "$top")"
+ws=$(dirname "$top")
+ws_uid=$(stat -c %u "$ws"); ws_gid=$(stat -c %g "$ws")
+if [ "$ws_uid" != 0 ]; then
+    # ci toma el uid y el gid del dueño del espacio montado: sus archivos no cambian de dueño en el
+    # anfitrión; solo pasa a ci lo que este script creó como root (ci-src, ci-out, ...)
+    getent group ci >/dev/null || groupadd -o -g "$ws_gid" ci
+    id ci >/dev/null 2>&1 || useradd -m -o -u "$ws_uid" -g "$ws_gid" ci
+    find "$ws" -xdev -user 0 -exec chown -h ci:ci {} +
+else
+    useradd -m ci 2>/dev/null || true
+    chown -R ci: "$ws"
+fi
 skip=$(nocomment .github/ci/skip | awk '{print $1}')
 asroot=$(nocomment .github/ci/asroot | awk '{print $1}' | xargs)
 # .github/ci/timeouts (opcional): "<ruta> <segundos>" por prueba, predeterminado 600 s
