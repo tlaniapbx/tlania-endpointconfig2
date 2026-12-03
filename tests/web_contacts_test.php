@@ -72,7 +72,7 @@ file_put_contents("$scratch/html/libs/paloSantoACL.class.php", '<?php
 class paloACL {
     private $users = array("100" => "100", "200" => "300", "400" => NULL);
     function __construct($db) {}
-    // Plaintext check (no pass-the-hash): the MD5 of the password is refused
+    // Comprobación en texto plano (sin pass-the-hash): se rechaza el MD5 de la contraseña
     function checkPassword($user, $plain) { return array_key_exists($user, $this->users) && $plain === "secret"; }
     function authenticateUser($user, $pass) { echo "LEGACY authenticateUser"; return array_key_exists($user, $this->users) && $pass === md5("secret"); }
     function getUserExtension($user) { return array_key_exists($user, $this->users) ? $this->users[$user] : NULL; }
