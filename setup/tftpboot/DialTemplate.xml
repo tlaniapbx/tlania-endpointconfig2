@@ -1,6 +1,6 @@
 <DIALTEMPLATE>
-  <!-- Dial immediatly after presing #  -->
+  <!-- Marcar de inmediato al presionar # -->
   <TEMPLATE MATCH="*#" TIMEOUT="0" Rewrite="%1" />
-  <!-- Anything else. Wait 4 seconds, then dial -->
+  <!-- Cualquier otra cosa. Esperar 4 segundos y luego marcar -->
   <TEMPLATE MATCH="*" TIMEOUT="4" />
 </DIALTEMPLATE>
