@@ -298,7 +298,7 @@ section('rss without simplepie', function () {
     check('feed reader returns FALSE with a notice', $r === FALSE && strpos((string)$msg, 'SimplePie') !== FALSE, (string)$msg);
 });
 
-section('rss feeds pushed to phones (Tlania T3.5)', function () {
+section('rss feeds pushed to phones', function () {
     eval('class RssListProbe extends BaseVendorResource {
         function handle($id, $p) {}
         function feeds() { return $this->listarCanalesRSS(); }
