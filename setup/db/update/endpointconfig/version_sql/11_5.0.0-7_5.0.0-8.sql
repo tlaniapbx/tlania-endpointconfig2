@@ -18,7 +18,7 @@
 -- SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 -- SPDX-License-Identifier: GPL-2.0-or-later
 /* Prefijos MAC actuales de Grandstream: los teléfonos GXP16xx usan C0:74:AD; sin él el
-   network scan saw them but discarded them (found with a real GXP1610). */
+   el escaneo de red los vio pero los descartó (hallado con un GXP1610 real). */
 INSERT INTO `mac_prefix` (`mac_prefix`, `description`, `id_manufacturer`) VALUES
 ('C0:74:AD', 'Grandstream', (SELECT `id` FROM manufacturer WHERE `name` = 'Grandstream')),
 ('EC:74:D7', 'Grandstream', (SELECT `id` FROM manufacturer WHERE `name` = 'Grandstream'));
