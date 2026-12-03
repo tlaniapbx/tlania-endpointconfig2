@@ -144,7 +144,7 @@ deb_check "Build-Depends unzip (firmware zip)" 'grep -Eq "^Build-Depends:.*unzip
 deb_check "Architecture: all, Section: comm" '[ "$(field Architecture) $(field Section)" = "all comm" ]'
 dep=$(field Depends)
 # tlania-pbx: el menú padre pbxconfig de endpoint_configurator (menu.xml); sin él la
-# fase de módulos falla ("Requested parent does not exist")
+# el procesamiento de módulos falla ("Requested parent does not exist")
 for p in tlania-framework tlania-agenda tlaniapbx tlania-pbx tlania-config-helpers php8.4-mysql php8.4-xml nmap tftpd-hpa \
          python3 python3-daemon python3-mysqldb python3-paramiko python3-tempita; do
     deb_check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
