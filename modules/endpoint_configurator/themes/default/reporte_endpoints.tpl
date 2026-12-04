@@ -18,6 +18,10 @@
         <span id="tlania-module-error-message-text"></span>
     </p>
 </div>
+{* Indicador visible hasta que la aplicación Ember recibe la lista de endpoints *}
+<div id="loadAnimation" style="text-align: center; padding: 40px;">
+    <img src="images/loading.gif" alt="" style="vertical-align: middle;" /> {$LBL_LOADING|escape:'html'}
+</div>
 <div id="endpointConfigApplication" style="background-color: #f0f0f0;">
 
 <script type="text/x-handlebars" data-template-name="loading">

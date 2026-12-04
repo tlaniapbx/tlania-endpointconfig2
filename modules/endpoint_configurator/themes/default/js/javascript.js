@@ -644,6 +644,14 @@ $(document).ready(function() {
 			controller.setModels(model.models);
 			controller.setEndpoints(model.endpoints);
 			controller.loadStatus();
+		},
+
+		actions: {
+			error: function () {
+				// sin lista no hay nada que esperar: se quita el indicador de carga
+				$('#loadAnimation').hide();
+				return true;
+			}
 		}
 	});
 	
