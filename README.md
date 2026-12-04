@@ -7,13 +7,13 @@
 <p align="center">
   <strong>Encuentra los teléfonos IP de la red y los deja listos para usar.</strong><br>
   Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
-  <strong>Versión 0.1.0-alpha.3 (alfa)</strong>
+  <strong>Versión 0.1.0-beta.1 (beta)</strong>
 </p>
 
-> **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
-> punta, pero todavía puede cambiar y tener errores. Recomendamos probarla en equipos de prueba
-> y no en una central que esté dando servicio. Los comentarios y reportes de errores son
-> bienvenidos.
+> **Versión beta.** Tlania funciona de punta a punta y las funciones de la versión 0.1.0 ya están
+> definidas, pero sigue en pruebas y corrección de errores: todavía puede cambiar y tener errores.
+> Recomendamos probarla en equipos de prueba y no en una central que esté dando servicio. Los
+> comentarios y reportes de errores son bienvenidos.
 
 <p align="center">
   <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
