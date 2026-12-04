@@ -138,6 +138,7 @@ function handleHTML_mainReport($smarty, $module_name, $local_templates_dir, $dlg
         'of'                        =>  _tr('of'),
         
         'LBL_CANCEL'                =>  _tr('Cancel'),
+        'LBL_LOADING'               =>  _tr('Loading endpoint list...'),
         'LBL_SCAN'                  =>  _tr('Scan network for endpoints'),
         'LBL_STEP'                  =>  _tr('Step'),
         'LBL_CONFIGURE'             =>  _tr('Configure'),

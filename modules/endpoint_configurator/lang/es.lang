@@ -127,5 +127,6 @@ $arrLangModule = array(
     "Please select one" => "Seleccione una opción",
     "Search Results" => "Resultados de la búsqueda",
     "Text" => "Texto",
+    "Loading endpoint list..." => "Cargando la lista de endpoints...",
 );
 ?>
