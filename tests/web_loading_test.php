@@ -19,6 +19,7 @@
  *
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
+ */
 /*
  * PBX-002: la tabla del Configurador de Endpoint (aplicación Ember) tarda en
  * dibujarse. La página muestra un indicador de carga (#loadAnimation) desde que
