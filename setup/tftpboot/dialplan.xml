@@ -1,4 +1,4 @@
-
 <DIALTEMPLATE>
-    <TEMPLATE MATCH="*" Timeout="5"/> <!-- Anything else -->
+  <!-- Cualquier numero se marca tras 5 segundos sin digitos nuevos -->
+  <TEMPLATE MATCH="*" Timeout="5"/>
 </DIALTEMPLATE>

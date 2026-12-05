@@ -13,13 +13,11 @@ override_dh_auto_build override_dh_auto_test:
 	:
 
 # Los paquetes Debian no pueden incluir archivos en /srv (lintian dir-or-file-in-srv): los archivos de los teléfonos
-# viajan en /usr/share y postinst los copia a dir.tftp_root. El zip del firmware se
-# desempaqueta aquí (BuildRequires unzip del spec).
+# viajan en /usr/share y postinst los copia a dir.tftp_root. El paquete no incluye firmware ni archivos de los
+# fabricantes (UL-058 E-4; README.md explica cómo obtenerlos).
 execute_after_dh_install:
 	install -d $(TFTP)
 	cp -R setup/tftpboot/. $(TFTP)/
-	unzip -q -o $(TFTP)/P0S3-08-8-00.zip -d $(TFTP)/
-	rm -f $(TFTP)/P0S3-08-8-00.zip
 	find $(PKG) -name __pycache__ -prune -exec rm -rf {} +
 
 # dh_fixperms conserva bits de ejecución sobrantes en archivos de datos: solo el motor y el auxiliar de root se ejecutan

@@ -1,3 +1,4 @@
 <SYNCINFO>
-<IMAGE VERSION="*" SYNC="1"/>
+  <!-- Cualquier version de la imagen: el telefono se resincroniza al recibir check-sync -->
+  <IMAGE VERSION="*" SYNC="1"/>
 </SYNCINFO>

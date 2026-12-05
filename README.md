@@ -47,6 +47,29 @@ Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o c
 manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
 navegador y se mantiene al día con las actualizaciones del sistema.
 
+## Firmware y archivos de los fabricantes
+
+Tlania no incluye firmware, tonos ni fondos de pantalla de los fabricantes de teléfonos: su
+licencia no permite redistribuirlos. El paquete solo copia al directorio TFTP (`/srv/tftp`)
+cuatro plantillas propias para teléfonos Cisco: `XMLDefault.cnf.xml`, `DialTemplate.xml`,
+`dialplan.xml` y `syncinfo.xml`.
+
+Si sus teléfonos los necesitan, descárguelos usted del sitio de soporte del fabricante, con
+la cuenta y bajo las condiciones de licencia que este le pida, y cópielos a `/srv/tftp` con
+dueño `asterisk`:
+
+- **Cisco 7940/7960 (SIP):** copie la imagen de firmware SIP (`P0S3-*.sb2`, con sus archivos
+  `.loads`, `.bin` y `.sbn`, y `OS79XX.TXT`). El configurador la necesita para escribir la
+  configuración global de Cisco y elige la versión más alta que encuentre; sin ella, el
+  configurador registra «Failed to find firmware file P0S*.sb2». Para que los teléfonos sin
+  archivo propio carguen esa imagen, agregue su elemento `loadInformation` a
+  `XMLDefault.cnf.xml`. Los tonos de timbre (`RINGLIST.DAT` y los archivos `.pcm`) también se
+  copian ahí.
+- **Fanvil X4, X6 y H5:** el fondo de pantalla se anuncia solo si existe
+  `/srv/tftp/backgrounds/fanvil/<modelo>/BACKGROUND.bmp`.
+- **Grandstream GXP2160:** el fondo de pantalla se anuncia solo si existe
+  `/srv/tftp/backgrounds/grandstream/gxp21xx.jpg`.
+
 ## Sobre qué funciona
 
 Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,

@@ -26,6 +26,7 @@
 # +----------------------------------------------------------------------+
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
+import os
 import re
 import socket
 import struct
@@ -647,9 +648,11 @@ class Endpoint(BaseEndpoint):
             vars.update({'P73' : '1'})  # Enviar DTMF. 8 - en audio, 1 - vía RTP, 2 - vía SIP INFO
 
         if self._model in ('GXP2160',):
-            # Establecer el fondo de pantalla
-            vars.update({'P2916' : '1'})
-            vars.update({'P2917' : 'tftp://' + stdvars['server_ip'] + '/backgrounds/grandstream/gxp21xx.jpg'})
+            # Establecer el fondo de pantalla, solo si el administrador copió la imagen al directorio TFTP
+            # (el paquete no la incluye: UL-058 E-4)
+            if os.path.isfile(self._tftpdir + '/backgrounds/grandstream/gxp21xx.jpg'):
+                vars.update({'P2916' : '1'})
+                vars.update({'P2917' : 'tftp://' + stdvars['server_ip'] + '/backgrounds/grandstream/gxp21xx.jpg'})
             # Establecer el número de acceso al buzón de voz
             vars.update({'P33' : '*97'})
 
