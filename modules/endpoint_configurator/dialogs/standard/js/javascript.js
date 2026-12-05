@@ -64,8 +64,7 @@ endpointConfigDlgInit['standard'] = function() {
 
 			if (newobj.key != '') {
 				if (this.get('blacklist').indexOf(newobj.key) != -1) {
-					// TODO: i18n
-					alert("Conflict with reserved property!");
+					alert($('#endpointconfig-standard-msg-reserved').text());
 					return;
 				}
 				this.set('tempKey', '');

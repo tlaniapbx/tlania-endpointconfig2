@@ -96,5 +96,6 @@ $arrLangModule = array(
     "Invalid endpoint ID" => "Invalid endpoint ID",
     'Registered at' => 'Registered at',
     'This account is in use by an unsupported/unscanned host' => 'This account is in use by an unsupported/unscanned host',
+    'Conflict with reserved property!' => 'Conflict with reserved property!',
 );
 ?>

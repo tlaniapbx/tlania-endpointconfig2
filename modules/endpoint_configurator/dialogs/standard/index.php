@@ -74,6 +74,7 @@ class Dialog_Standard
             'DIALOG_STANDARD_LBL_VALUE'             =>  _tr('Value'),
             'DIALOG_STANDARD_LBL_REGISTERED_AT'     =>  _tr('Registered at'),
             'DIALOG_STANDARD_TOOLTIP_REGISTERED'    =>  _tr('This account is in use by an unsupported/unscanned host'),
+            'DIALOG_STANDARD_MSG_RESERVED_PROPERTY' =>  _tr('Conflict with reserved property!'),
         ));
     	return $smarty->fetch("$local_templates_dir/../../dialogs/standard/tpl/dialog.tpl");
     }
