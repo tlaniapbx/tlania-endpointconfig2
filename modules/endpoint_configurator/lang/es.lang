@@ -128,5 +128,6 @@ $arrLangModule = array(
     "Search Results" => "Resultados de la búsqueda",
     "Text" => "Texto",
     "Loading endpoint list..." => "Cargando la lista de endpoints...",
+    "Error" => "Error",
 );
 ?>
