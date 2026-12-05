@@ -47,23 +47,15 @@ TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
 REMAINING = {
     "modules/endpoint_configurator/images/modalbox_bg.png": "tercero: imagen de ModalBox",
-    "setup/tftpboot/797x_template.cnf.xml": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/DialTemplate.xml": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/F0V00X600000.cfg": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/P0S3-08-4-00.loads": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/P0S3-08-4-00.sb2": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/P0S3-08-8-00.zip": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/RINGLIST.DAT": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/XMLDefault.cnf.xml": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/backgrounds/fanvil/H5/BACKGROUND.bmp": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/backgrounds/fanvil/X4/BACKGROUND.bmp": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/backgrounds/fanvil/X6/BACKGROUND.bmp": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/backgrounds/grandstream/gxp21xx.jpg": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/dialplan.xml": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/f0X4hw1.100.cfg": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/merlin2.pcm": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
-    "setup/tftpboot/syncinfo.xml": "tercero: firmware, tonos, fondos y plantillas de fabricantes de teléfonos (R-016)",
 }
+
+# E-4 (LICENSE-POLICY.md, sección 6): el firmware, el tono y los fondos de los fabricantes ya no se distribuyen;
+# las plantillas pequeñas que quedan en setup/tftpboot son de Tlania
+REMOVED = ["setup/tftpboot/P0S3-08-4-00.loads", "setup/tftpboot/P0S3-08-4-00.sb2", "setup/tftpboot/P0S3-08-8-00.zip",
+           "setup/tftpboot/merlin2.pcm", "setup/tftpboot/RINGLIST.DAT", "setup/tftpboot/797x_template.cnf.xml",
+           "setup/tftpboot/F0V00X600000.cfg", "setup/tftpboot/f0X4hw1.100.cfg", "setup/tftpboot/backgrounds"]
+TFTP_TLANIA = ["setup/tftpboot/DialTemplate.xml", "setup/tftpboot/XMLDefault.cnf.xml", "setup/tftpboot/dialplan.xml",
+               "setup/tftpboot/syncinfo.xml"]
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
 files = [f for f in files if f and os.path.isfile(f) and not os.path.islink(f)]
@@ -109,6 +101,15 @@ extra = [f for f in marker if f not in REMAINING]
 gone = [f for f in REMAINING if f not in marker]
 check(f"only the {len(REMAINING)} listed files keep the {MARKER} placeholder ({len(marker)} found)",
       not extra and not gone, [f"unexpected: {f}" for f in extra] + [f"no longer a placeholder: {f}" for f in gone])
+
+tracked = set(files)
+left = [f for f in REMOVED if os.path.exists(f) or any(t == f or t.startswith(f + "/") for t in tracked)]
+check("E-4: vendor firmware, ring tone and backgrounds are gone from setup/tftpboot", not left, left)
+tftp = sorted(f for f in files if f.startswith("setup/tftpboot/"))
+bad = [f"{f}: {resolved(f)}" for f in tftp if f not in TFTP_TLANIA or resolved(f)[0] != "GPL-2.0-or-later"
+       or not any(TLANIA in c for c in resolved(f)[1])]
+check(f"E-4: the {len(tftp)} remaining setup/tftpboot files are Tlania GPL-2.0-or-later templates",
+      tftp == sorted(TFTP_TLANIA) and not bad, bad)
 
 art = [f for f in untagged if re.fullmatch(r"docs/images/[^/]+\.webp", f)]
 bad = [f for f in art if resolved(f)[0] != "CC-BY-SA-4.0" or not any(TLANIA in c for c in resolved(f)[1])]

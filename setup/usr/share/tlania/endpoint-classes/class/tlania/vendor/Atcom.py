@@ -512,7 +512,7 @@ class Endpoint(BaseEndpoint):
                     (self._vendorname, self._ip, str(e)))
             return None
 
-    def _writeAtcom530Template(self, configVersion, sConfigFile, sTemplate):
+    def _writeAtcom530Template(self, configVersion, sConfigFile, sTemplate, extraVars=None):
         sConfigPath = self._tftpdir + '/' + sConfigFile
 
         # Este código asume que todos los Atcom admiten como máximo 1 cuenta iax2
@@ -531,6 +531,7 @@ class Endpoint(BaseEndpoint):
         for extension in self._accounts:
             if extension.tech == 'iax2' and vars['iax2'] == None:
                 vars['iax2'] = extension
+        if extraVars: vars.update(extraVars)
         self._writeTemplate(sTemplate, vars, sConfigPath)
 
     def _updateLocalConfig_AT800(self):

@@ -131,22 +131,6 @@ path = [
   "setup/db/delete/endpointconfig/1_endpointconfig.sql",
   "setup/db/update/endpointconfig/version_sql/11_5.0.0-7_5.0.0-8.sql",
   "setup/etc/default/tftpd-hpa",
-  "setup/tftpboot/797x_template.cnf.xml",
-  "setup/tftpboot/DialTemplate.xml",
-  "setup/tftpboot/F0V00X600000.cfg",
-  "setup/tftpboot/P0S3-08-4-00.loads",
-  "setup/tftpboot/P0S3-08-4-00.sb2",
-  "setup/tftpboot/P0S3-08-8-00.zip",
-  "setup/tftpboot/RINGLIST.DAT",
-  "setup/tftpboot/XMLDefault.cnf.xml",
-  "setup/tftpboot/backgrounds/fanvil/H5/BACKGROUND.bmp",
-  "setup/tftpboot/backgrounds/fanvil/X4/BACKGROUND.bmp",
-  "setup/tftpboot/backgrounds/fanvil/X6/BACKGROUND.bmp",
-  "setup/tftpboot/backgrounds/grandstream/gxp21xx.jpg",
-  "setup/tftpboot/dialplan.xml",
-  "setup/tftpboot/f0X4hw1.100.cfg",
-  "setup/tftpboot/merlin2.pcm",
-  "setup/tftpboot/syncinfo.xml",
   "tests/deb_lifecycle_test.sh",
   "tests/jquery3_compat_test.php",
   "tests/lang_es_coverage_test.php",
@@ -351,3 +335,18 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, decisión del propietario E-4 (2026-12-04), «Retirar ambos (Recomendado)»: se retiraron el firmware
+# de Cisco, el tono merlin2.pcm, los fondos de Fanvil y Grandstream y las plantillas que solo los nombraban; estas
+# cuatro plantillas pequeñas se reescribieron como archivos propios de Tlania. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "setup/tftpboot/DialTemplate.xml",
+  "setup/tftpboot/XMLDefault.cnf.xml",
+  "setup/tftpboot/dialplan.xml",
+  "setup/tftpboot/syncinfo.xml",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"

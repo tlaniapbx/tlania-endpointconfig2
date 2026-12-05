@@ -140,7 +140,7 @@ deb_check "changelog distribution trixie (lintian-clean; the suite is set by apt
     '[ "$(dpkg-parsechangelog -l "$REPO/debian/changelog" -S Distribution)" = trixie ]'
 deb_check "source format 3.0 (native)" '[ "$(cat "$REPO/debian/source/format")" = "3.0 (native)" ]'
 deb_check "Rules-Requires-Root: no" 'grep -qx "Rules-Requires-Root: no" "$REPO/debian/control"'
-deb_check "Build-Depends unzip (firmware zip)" 'grep -Eq "^Build-Depends:.*unzip|^ +unzip" "$REPO/debian/control"'
+deb_check "no Build-Depends on unzip (no firmware zip since UL-058 E-4)" '! grep -Eq "^Build-Depends:.*unzip|^ +unzip" "$REPO/debian/control"'
 deb_check "Architecture: all, Section: comm" '[ "$(field Architecture) $(field Section)" = "all comm" ]'
 dep=$(field Depends)
 # tlania-pbx: el menú padre pbxconfig de endpoint_configurator (menu.xml); sin él la
@@ -179,8 +179,9 @@ deb_check "Apache drop-in in conf-available (conffile)" \
     'has /etc/apache2/conf-available/tlania-endpointconfig.conf && grep -qx /etc/apache2/conf-available/tlania-endpointconfig.conf "$T/ctl/conffiles"'
 deb_check "conffiles: only the Apache drop-in" '[ "$(grep -c . "$T/ctl/conffiles")" = 1 ]'
 deb_check "TFTP files shipped below $share/tftp (copied into dir.tftp_root at configure)" \
-    'has "$share/tftp/XMLDefault.cnf.xml" && has "$share/tftp/P0S3-08-8-00.sb2" && has "$share/tftp/backgrounds/grandstream/gxp21xx.jpg"'
-deb_check "firmware zip unpacked at build, not shipped" '! has "$share/tftp/P0S3-08-8-00.zip"'
+    'has "$share/tftp/XMLDefault.cnf.xml" && has "$share/tftp/DialTemplate.xml" && has "$share/tftp/dialplan.xml" && has "$share/tftp/syncinfo.xml"'
+deb_check "UL-058 E-4: no vendor firmware, ring tone or background shipped" \
+    '! awk "{print \$3}" "$T/list" | grep -qE "$share/tftp/(P0S|.*\.(sb2|loads|zip|pcm|bmp|jpg)\$|backgrounds|RINGLIST)"'
 deb_check "tmpfiles.d: dir.tftp_root 0775 root:asterisk" \
     'grep -qx "d /srv/tftp 0775 root asterisk -" "$T/root/usr/lib/tmpfiles.d/tlania-endpointconfig2.conf"'
 deb_check "R9: nothing under /usr/local, /tftpboot, /srv or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|srv|etc/init\.d)(/|\$)"'

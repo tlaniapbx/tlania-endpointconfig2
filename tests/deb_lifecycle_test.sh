@@ -78,8 +78,8 @@ check "tlania-module-sync --check exits 0" 'tlania-module-sync --check >/dev/nul
 check "Apache drop-in enabled" '[ -L /etc/apache2/conf-enabled/tlania-endpointconfig.conf ]'
 check "TFTP root 0775 root:asterisk" '[ "$(st "$TFTP")" = "root:asterisk 775" ]'
 check "phone files copied into the TFTP root (asterisk, 0644)" \
-    '[ "$(st "$TFTP/XMLDefault.cnf.xml")" = "asterisk:asterisk 644" ] && [ -f "$TFTP/backgrounds/grandstream/gxp21xx.jpg" ] && [ -f "$TFTP/P0S3-08-8-00.sb2" ]'
-check "list of copied files kept for purge" '[ "$(grep -c . /var/lib/tlania-endpointconfig2/tftp-files)" -ge 20 ]'
+    '[ "$(st "$TFTP/XMLDefault.cnf.xml")" = "asterisk:asterisk 644" ] && [ -f "$TFTP/DialTemplate.xml" ] && [ -f "$TFTP/syncinfo.xml" ]'
+check "list of copied files kept for purge" '[ "$(grep -c . /var/lib/tlania-endpointconfig2/tftp-files)" = 4 ]'
 check "site template directory /etc/tlania/endpoint-classes/tpl" '[ -d "$TPL" ]'
 check "pjsip_notify.conf 0640 (0660 once tlaniaPBX applies g+w to /etc/asterisk) asterisk:asterisk" 'case "$(st "$NOTIFY")" in "asterisk:asterisk 640"|"asterisk:asterisk 660") true ;; *) false ;; esac'
 if as_ast asterisk -rx 'core show version' >/dev/null 2>&1; then
@@ -128,7 +128,7 @@ rc=$?
 check "purge exits 0" '[ "$rc" = 0 ] && [ -z "$(status)" ]'
 check "purge: database dropped" '! db_has endpointconfig'
 check "purge: record and purge request gone" '[ ! -e "$STATE/$P.version" ] && [ ! -e "$STATE/$P.purge" ]'
-check "purge: copied phone files gone" '[ ! -e "$TFTP/XMLDefault.cnf.xml" ] && [ ! -e "$TFTP/backgrounds" ]'
+check "purge: copied phone files gone" '[ ! -e "$TFTP/XMLDefault.cnf.xml" ] && [ ! -e "$TFTP/DialTemplate.xml" ]'
 check "purge: generated phone file kept (provisioning data)" '[ -f "$TFTP/SEP001122334455.cnf.xml" ]'
 check "purge: site template kept" '[ -f "$TPL/w6-site.tpl" ]'
 check "purge: empty pjsip_notify.conf deleted" '[ ! -e "$NOTIFY" ]'
