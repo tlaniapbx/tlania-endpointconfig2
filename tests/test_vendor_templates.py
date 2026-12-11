@@ -131,6 +131,46 @@ class TemplateRenderTest(unittest.TestCase):
         self.assertIn(b'<port>5070</port>', data)
         self.assertIn(b'secret302', data)
 
+    # UL-058 E-4: el paquete ya no trae los fondos de pantalla de los fabricantes. La configuración solo
+    # apunta al fondo cuando el administrador lo copió al directorio TFTP.
+    def _put(self, relpath):
+        path = os.path.join(self.tftp, relpath)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(b'image')
+
+    def _fanvil_cfg(self):
+        ep = make_endpoint('Fanvil', model='X4', accounts=self.accounts(), tftpdir=self.tftp)
+        ep._fetchOldConfigVersion = mock.Mock(return_value='2.0001')
+        ep._transferConfig2Phone = mock.Mock(return_value=True)
+        self.assertTrue(ep.updateLocalConfig())
+        return read_bytes(os.path.join(self.tftp, '001122aabbcc.cfg'))
+
+    def test_fanvil_background_url_only_when_the_image_is_present(self):
+        data = self._fanvil_cfg()
+        self.assertIn(b'Auto Etc Url       :\n', data.replace(b'\r\n', b'\n'))
+        self.assertNotIn(b'BACKGROUND.bmp', data)
+        self._put('backgrounds/fanvil/X4/BACKGROUND.bmp')
+        self.assertIn(b'Auto Etc Url       :tftp://192.0.2.1/backgrounds/fanvil/X4/BACKGROUND.bmp', self._fanvil_cfg())
+
+    def test_grandstream_gxp2160_background_only_when_the_image_is_present(self):
+        ep = make_endpoint('Grandstream', model='GXP2160', accounts=self.accounts(), tftpdir=self.tftp)
+        stdvars = {'server_ip': '192.0.2.1'}
+        vars = {}
+        ep._updateVarsByModel(stdvars, vars)
+        self.assertEqual(vars, {'P33': '*97'})
+        self._put('backgrounds/grandstream/gxp21xx.jpg')
+        vars = {}
+        ep._updateVarsByModel(stdvars, vars)
+        self.assertEqual(vars, {'P2916': '1', 'P2917': 'tftp://192.0.2.1/backgrounds/grandstream/gxp21xx.jpg',
+                                'P33': '*97'})
+
+    def test_grandstream_other_models_unchanged(self):
+        ep = make_endpoint('Grandstream', model='GXP280', accounts=self.accounts(), tftpdir=self.tftp)
+        vars = {}
+        ep._updateVarsByModel({'server_ip': '192.0.2.1'}, vars)
+        self.assertEqual(vars, {'P73': '1'})
+
 
 if __name__ == '__main__':
     unittest.main()

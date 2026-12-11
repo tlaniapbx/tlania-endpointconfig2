@@ -131,3 +131,4 @@
     {/literal}
     </tbody></table>
 </script>
+<span id="endpointconfig-standard-msg-reserved" style="display:none">{$DIALOG_STANDARD_MSG_RESERVED_PROPERTY|escape:'html'}</span>

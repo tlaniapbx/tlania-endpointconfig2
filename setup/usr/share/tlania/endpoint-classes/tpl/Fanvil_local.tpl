@@ -274,6 +274,6 @@ Download Protocol  :2
 Download Mode      :1
 Download Interval  :1
 PNP Enable         :0
-Auto Etc Url       :{{if model}}tftp://{{server_ip}}/backgrounds/fanvil/{{model}}/BACKGROUND.bmp{{endif}}
+Auto Etc Url       :{{if background}}tftp://{{server_ip}}/{{background}}{{endif}}
 
 <<END OF FILE>>

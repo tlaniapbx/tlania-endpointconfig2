@@ -2,7 +2,7 @@ __pycache__/
 *.py[cod]
 ci-out/
 
-# Internal agent and planning files (Claude Code, Gentle AI, ODD); local only, never published
+# Local working files and notes; never published
 AGENTS.md
 CLAUDE.md
 GEMINI.md

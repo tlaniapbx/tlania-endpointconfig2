@@ -123,89 +123,56 @@ SPDX-FileCopyrightText = ["2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com
 SPDX-License-Identifier = "GPL-2.0-only"
 
 # Official Tlania logo and greca art: no per-asset license evidence (media-inventory MED-01); no license granted by this placeholder
-[[annotations]]
-path = [
-  "docs/images/cenefa-greca-escalonada-01.webp",
-  "docs/images/tlania-logo.webp",
-]
-precedence = "closest"
-SPDX-FileCopyrightText = ["Evert Daniel Romero Garrido (declared holder; creation not documented)"]
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
-
 # Files with no header, notice or sidecar: license not determined (classes L/M); media and inherited UI images per media-inventory MED-12
 [[annotations]]
 path = [
-  ".github/ci/deb13.sh",
-  ".github/ci/deps",
-  ".github/ci/noinstall",
-  ".github/ci/skip",
-  ".github/workflows/deb13.yml",
-  ".gitignore",
-  ".gitleaks.toml",
-  "CONTRIBUTING.md",
-  "NOTICE",
-  "README.md",
-  "SECURITY.md",
-  "THIRD_PARTY.md",
-  "debian/changelog",
-  "debian/control",
-  "debian/copyright",
-  "debian/rules",
-  "debian/source/format",
-  "debian/tlania-endpointconfig2.dirs",
-  "debian/tlania-endpointconfig2.install",
-  "debian/tlania-endpointconfig2.lintian-overrides",
-  "debian/tlania-endpointconfig2.postinst",
-  "debian/tlania-endpointconfig2.postrm",
-  "debian/tlania-endpointconfig2.prerm",
-  "debian/tlania-endpointconfig2.tmpfiles",
-  "menu.xml",
   "module.conf",
-  "modules/endpoint_configurator/dialogs/standard/js/javascript.js",
-  "modules/endpoint_configurator/dialogs/standard/tpl/dialog.tpl",
-  "modules/endpoint_configurator/help/en.hlp",
-  "modules/endpoint_configurator/help/es.hlp",
-  "modules/endpoint_configurator/help/uk.hlp",
-  "modules/endpoint_configurator/images/endpointconfig_header_row_bg.png",
-  "modules/endpoint_configurator/images/es_hlp_dialog_accounts.png",
-  "modules/endpoint_configurator/images/es_hlp_dialog_auth.png",
-  "modules/endpoint_configurator/images/es_hlp_dialog_custom.png",
-  "modules/endpoint_configurator/images/es_hlp_dialog_information.png",
-  "modules/endpoint_configurator/images/es_hlp_dialog_network.png",
-  "modules/endpoint_configurator/images/es_hlp_mainscreen.png",
-  "modules/endpoint_configurator/images/hlp_dialog_accounts.png",
-  "modules/endpoint_configurator/images/hlp_dialog_auth.png",
-  "modules/endpoint_configurator/images/hlp_dialog_custom.png",
-  "modules/endpoint_configurator/images/hlp_dialog_information.png",
-  "modules/endpoint_configurator/images/hlp_dialog_network.png",
-  "modules/endpoint_configurator/images/hlp_mainscreen.png",
   "modules/endpoint_configurator/images/modalbox_bg.png",
-  "modules/endpoint_configurator/images/pbx_endpoint_configurator.png",
-  "modules/endpoint_configurator/images/table-arrow-first.gif",
-  "modules/endpoint_configurator/images/table-arrow-last.gif",
-  "modules/endpoint_configurator/images/table-arrow-next.gif",
-  "modules/endpoint_configurator/images/table-arrow-previous.gif",
-  "modules/endpoint_configurator/images/uk_hlp_dialog_accounts.png",
-  "modules/endpoint_configurator/images/uk_hlp_dialog_auth.png",
-  "modules/endpoint_configurator/images/uk_hlp_dialog_custom.png",
-  "modules/endpoint_configurator/images/uk_hlp_dialog_information.png",
-  "modules/endpoint_configurator/images/uk_hlp_dialog_network.png",
-  "modules/endpoint_configurator/images/uk_hlp_mainscreen.png",
-  "modules/endpoint_configurator/images/upload.png",
-  "modules/endpoint_configurator/phonesrv/tpl/Polycom_directory.tpl",
-  "modules/endpoint_configurator/phonesrv/tpl/Polycom_directorysearch.tpl",
-  "modules/endpoint_configurator/phonesrv/tpl/Polycom_idle.tpl",
-  "modules/endpoint_configurator/phonesrv/tpl/Polycom_index.tpl",
-  "modules/endpoint_configurator/phonesrv/tpl/Polycom_rssfeeds.tpl",
-  "modules/endpoint_configurator/themes/default/css/endpointconfig.css",
-  "modules/endpoint_configurator/themes/default/js/javascript.js",
-  "modules/endpoint_configurator/themes/default/reporte_endpoints.tpl",
-  "setup/db/db.info",
   "setup/db/delete/endpointconfig/1_endpointconfig.sql",
-  "setup/db/install/endpointconfig/1_schema.sql",
+  "setup/db/update/endpointconfig/version_sql/11_5.0.0-7_5.0.0-8.sql",
+  "setup/etc/default/tftpd-hpa",
+  "tests/deb_lifecycle_test.sh",
+  "tests/jquery3_compat_test.php",
+  "tests/lang_es_coverage_test.php",
+  "tests/no_external_endpoints_test.sh",
+  "tests/no_issabel/no_issabel_check.py",
+  "tests/no_issabel_test.sh",
+  "tests/packaging_test.sh",
+  "tests/platform_config_test.php",
+  "tests/platform_files_test.sh",
+  "tests/platform_sandbox.py",
+  "tests/test_core_ami.py",
+  "tests/test_core_endpoint.py",
+  "tests/test_core_platform.py",
+  "tests/test_core_scripts.py",
+  "tests/test_vendor_modules.py",
+  "tests/test_vendor_telnetclient.py",
+  "tests/test_vendor_templates.py",
+  "tests/web_contacts_test.php",
+  "tests/web_forget_test.php",
+  "tests/web_phonesrv_lang_test.php",
+  "tests/web_php85_test.php",
+  "tests/web_pjsip_test.php",
+  "tests/web_security_test.php",
+  "tests/web_sse_lock_test.php",
+  "tests/web_sse_test.php",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["NOASSERTION"]
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# --- UL-058, decisión del propietario D-A (2026-12-04): texto heredado de IssabelFoundation/endpointconfig2
+# (master, cd6040d) sin aviso propio, idénticos a un archivo del historial del origen. Concesión del origen:
+# README.md:22, «GPLv2 or Later» («either version 2 of the License, or (at your option) any later version»).
+# Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "menu.xml",
+  "modules/endpoint_configurator/dialogs/standard/tpl/dialog.tpl",
+  "modules/endpoint_configurator/themes/default/css/endpointconfig.css",
+  "setup/db/db.info",
   "setup/db/install/endpointconfig/2_data.sql",
   "setup/db/update/endpointconfig/version_sql/10_4.0.0-3_4.0.0-4.sql",
-  "setup/db/update/endpointconfig/version_sql/11_5.0.0-7_5.0.0-8.sql",
   "setup/db/update/endpointconfig/version_sql/1_0.0.6-0_0.0.7-0.sql",
   "setup/db/update/endpointconfig/version_sql/2_0.0.7-0_2.4.0-0.sql",
   "setup/db/update/endpointconfig/version_sql/3_2.4.0-0_2.4.0-1.sql",
@@ -215,44 +182,19 @@ path = [
   "setup/db/update/endpointconfig/version_sql/7_2.5.0-4_2.5.0-5.sql",
   "setup/db/update/endpointconfig/version_sql/8_4.0.0-2_4.0.0-3.sql",
   "setup/db/update/endpointconfig/version_sql/9_4.0.0-3_4.0.0-4.sql",
-  "setup/etc/apache2/conf-available/tlania-endpointconfig.conf",
-  "setup/etc/default/tftpd-hpa",
-  "setup/tftpboot/797x_template.cnf.xml",
-  "setup/tftpboot/DialTemplate.xml",
-  "setup/tftpboot/F0V00X600000.cfg",
-  "setup/tftpboot/P0S3-08-4-00.loads",
-  "setup/tftpboot/P0S3-08-4-00.sb2",
-  "setup/tftpboot/P0S3-08-8-00.zip",
-  "setup/tftpboot/RINGLIST.DAT",
-  "setup/tftpboot/XMLDefault.cnf.xml",
-  "setup/tftpboot/backgrounds/fanvil/H5/BACKGROUND.bmp",
-  "setup/tftpboot/backgrounds/fanvil/X4/BACKGROUND.bmp",
-  "setup/tftpboot/backgrounds/fanvil/X6/BACKGROUND.bmp",
-  "setup/tftpboot/backgrounds/grandstream/gxp21xx.jpg",
-  "setup/tftpboot/dialplan.xml",
-  "setup/tftpboot/f0X4hw1.100.cfg",
-  "setup/tftpboot/merlin2.pcm",
-  "setup/tftpboot/syncinfo.xml",
-  "setup/usr/share/tlania/endpoint-classes/class/tlania/__init__.py",
   "setup/usr/share/tlania/endpoint-classes/tpl/Aastra_global_cfg.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Aastra_local_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Atcom_local_530_v1.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Atcom_local_530_v2.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Atcom_local_800.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Atlinks_local_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/AudioCodes_local_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/AudioCodes_local_reference.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Cisco_global_SIPDefault.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Cisco_local_SEP.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Cisco_local_SIP.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Cisco_local_spa.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Damall_local_cfg.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Elastix_LXPx50_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Escene_Extern_template.xml",
   "setup/usr/share/tlania/endpoint-classes/tpl/Escene_template.xml",
   "setup/usr/share/tlania/endpoint-classes/tpl/Fanvil_local.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/LG-ERICSSON_local_IP8802A.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Linksys_local_spa.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Polycom_global_server.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Polycom_global_sip_1.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Polycom_global_sip_2.tpl",
@@ -268,41 +210,144 @@ path = [
   "setup/usr/share/tlania/endpoint-classes/tpl/VOPTech_reference.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Xorcom_local_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Xorcom_local_reference.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Yealink_local_SIP-T2x.tpl",
-  "setup/usr/share/tlania/endpoint-classes/tpl/Yealink_local_VP530.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Yealink_local_reference.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Zultys_global_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Zultys_local_cfg.tpl",
   "setup/usr/share/tlania/endpoint-classes/tpl/Zultys_reference.tpl",
-  "tests/deb_lifecycle_test.sh",
-  "tests/jquery3_compat_test.php",
-  "tests/lang_es_coverage_test.php",
-  "tests/no_external_endpoints_test.sh",
-  "tests/no_issabel/keep.txt",
-  "tests/no_issabel/no_issabel_check.py",
-  "tests/no_issabel_test.sh",
-  "tests/packaging_test.sh",
-  "tests/platform_config_test.php",
-  "tests/platform_files_test.sh",
-  "tests/platform_sandbox.py",
-  "tests/test_core_ami.py",
-  "tests/test_core_endpoint.py",
-  "tests/test_core_platform.py",
-  "tests/test_core_scripts.py",
-  "tests/test_vendor_modules.py",
-  "tests/test_vendor_telnetclient.py",
-  "tests/test_vendor_templates.py",
-  "tests/third_party_licenses_test.sh",
-  "tests/web_contacts_test.php",
-  "tests/web_forget_test.php",
-  "tests/web_phonesrv_lang_test.php",
-  "tests/web_php85_test.php",
-  "tests/web_pjsip_test.php",
-  "tests/web_security_test.php",
-  "tests/web_sse_lock_test.php",
-  "tests/web_sse_test.php",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = ["NOASSERTION"]
-SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
+# --- UL-058, decisión del propietario D-A (2026-12-04): texto heredado de IssabelFoundation/endpointconfig2
+# (master, cd6040d) sin aviso propio, con cambios de Tlania (titular adicional con los años de sus commits).
+# Concesión del origen: README.md:22, «GPLv2 or Later» («either version 2 of the License, or (at your option) any
+# later version»). Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "README.md",
+  "modules/endpoint_configurator/dialogs/standard/js/javascript.js",
+  "modules/endpoint_configurator/help/en.hlp",
+  "modules/endpoint_configurator/help/es.hlp",
+  "modules/endpoint_configurator/help/uk.hlp",
+  "modules/endpoint_configurator/phonesrv/tpl/Polycom_directory.tpl",
+  "modules/endpoint_configurator/phonesrv/tpl/Polycom_directorysearch.tpl",
+  "modules/endpoint_configurator/phonesrv/tpl/Polycom_idle.tpl",
+  "modules/endpoint_configurator/phonesrv/tpl/Polycom_index.tpl",
+  "modules/endpoint_configurator/phonesrv/tpl/Polycom_rssfeeds.tpl",
+  "modules/endpoint_configurator/themes/default/js/javascript.js",
+  "modules/endpoint_configurator/themes/default/reporte_endpoints.tpl",
+  "setup/db/install/endpointconfig/1_schema.sql",
+  "setup/etc/apache2/conf-available/tlania-endpointconfig.conf",
+  "setup/usr/share/tlania/endpoint-classes/class/tlania/__init__.py",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Aastra_local_cfg.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Atlinks_local_cfg.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Cisco_global_SIPDefault.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Cisco_local_SEP.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Elastix_LXPx50_cfg.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Linksys_local_spa.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Yealink_local_SIP-T2x.tpl",
+  "setup/usr/share/tlania/endpoint-classes/tpl/Yealink_local_VP530.tpl",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = ["Issabel Foundation and contributors", "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"]
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-C (2026-12-04): medios heredados de IssabelFoundation/endpointconfig2
+# (master, cd6040d) sin aviso propio, idénticos a un archivo del historial del origen. Concesión del origen:
+# README.md:22, «GPLv2 or Later» («either version 2 of the License, or (at your option) any later version»).
+# Registro: tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "modules/endpoint_configurator/images/endpointconfig_header_row_bg.png",
+  "modules/endpoint_configurator/images/es_hlp_dialog_accounts.png",
+  "modules/endpoint_configurator/images/es_hlp_dialog_auth.png",
+  "modules/endpoint_configurator/images/es_hlp_dialog_custom.png",
+  "modules/endpoint_configurator/images/es_hlp_dialog_information.png",
+  "modules/endpoint_configurator/images/es_hlp_dialog_network.png",
+  "modules/endpoint_configurator/images/es_hlp_mainscreen.png",
+  "modules/endpoint_configurator/images/hlp_dialog_accounts.png",
+  "modules/endpoint_configurator/images/hlp_dialog_auth.png",
+  "modules/endpoint_configurator/images/hlp_dialog_custom.png",
+  "modules/endpoint_configurator/images/hlp_dialog_information.png",
+  "modules/endpoint_configurator/images/hlp_dialog_network.png",
+  "modules/endpoint_configurator/images/hlp_mainscreen.png",
+  "modules/endpoint_configurator/images/pbx_endpoint_configurator.png",
+  "modules/endpoint_configurator/images/table-arrow-first.gif",
+  "modules/endpoint_configurator/images/table-arrow-last.gif",
+  "modules/endpoint_configurator/images/table-arrow-next.gif",
+  "modules/endpoint_configurator/images/table-arrow-previous.gif",
+  "modules/endpoint_configurator/images/uk_hlp_dialog_accounts.png",
+  "modules/endpoint_configurator/images/uk_hlp_dialog_auth.png",
+  "modules/endpoint_configurator/images/uk_hlp_dialog_custom.png",
+  "modules/endpoint_configurator/images/uk_hlp_dialog_information.png",
+  "modules/endpoint_configurator/images/uk_hlp_dialog_network.png",
+  "modules/endpoint_configurator/images/uk_hlp_mainscreen.png",
+  "modules/endpoint_configurator/images/upload.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Issabel Foundation and contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-B (2026-12-04): historial solo de Tlania. Cada archivo se comparó con
+# todo el historial de IssabelFoundation/endpointconfig2 (master, cd6040d) por contenido, ruta, nombre y similitud
+# de texto >= 0.6 sin encontrar contraparte. Licencia del repositorio y titular de Tlania. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/noinstall",
+  ".github/ci/skip",
+  ".github/workflows/deb13.yml",
+  ".gitignore",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "NOTICE",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/rules",
+  "debian/source/format",
+  "debian/tlania-endpointconfig2.dirs",
+  "debian/tlania-endpointconfig2.install",
+  "debian/tlania-endpointconfig2.lintian-overrides",
+  "debian/tlania-endpointconfig2.postinst",
+  "debian/tlania-endpointconfig2.postrm",
+  "debian/tlania-endpointconfig2.prerm",
+  "debian/tlania-endpointconfig2.tmpfiles",
+  "tests/no_issabel/keep.txt",
+  "tests/third_party_licenses_test.sh",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# --- UL-058, decisión del propietario D-D (2026-12-04): logotipo y arte de grecas de Tlania (MED-01). Registro:
+# tlania-distro docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "docs/images/greca_escalonada_piramide.png",
+  "docs/images/logo-horizontal-640.png",
+  "docs/images/logo-horizontal-fondo-oscuro-640.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# --- UL-058, decisión del propietario E-4 (2026-12-04), «Retirar ambos (Recomendado)»: se retiraron el firmware
+# de Cisco, el tono merlin2.pcm, los fondos de Fanvil y Grandstream y las plantillas que solo los nombraban; estas
+# cuatro plantillas pequeñas se reescribieron como archivos propios de Tlania. Registro: tlania-distro
+# docs/legal/LICENSE-POLICY.md, sección 6.
+[[annotations]]
+path = [
+  "setup/tftpboot/DialTemplate.xml",
+  "setup/tftpboot/XMLDefault.cnf.xml",
+  "setup/tftpboot/dialplan.xml",
+  "setup/tftpboot/syncinfo.xml",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"

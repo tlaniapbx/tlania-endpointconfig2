@@ -1,6 +1,6 @@
 <DIALTEMPLATE>
-  <!-- Marcar de inmediato al presionar # -->
+  <!-- La tecla # marca de inmediato y no se envia -->
   <TEMPLATE MATCH="*#" TIMEOUT="0" Rewrite="%1" />
-  <!-- Cualquier otra cosa. Esperar 4 segundos y luego marcar -->
+  <!-- Cualquier otro numero se marca tras 4 segundos sin digitos nuevos -->
   <TEMPLATE MATCH="*" TIMEOUT="4" />
 </DIALTEMPLATE>

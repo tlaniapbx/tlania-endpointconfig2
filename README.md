@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-horizontal-fondo-oscuro-640.png">
+    <img src="docs/images/logo-horizontal-640.png" alt="Logotipo de Tlania PBX: emblema de la T con greca y el nombre TLANIA PBX" width="420">
+  </picture>
 </p>
 
 <h1 align="center">Configurador de teléfonos de Tlania</h1>
@@ -16,7 +19,7 @@
 > comentarios y reportes de errores son bienvenidos.
 
 <p align="center">
-  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+  <img src="docs/images/greca_escalonada_piramide.png" alt="" width="820">
 </p>
 
 ## ¿Qué es?
@@ -47,6 +50,29 @@ Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o c
 manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
 navegador y se mantiene al día con las actualizaciones del sistema.
 
+## Firmware y archivos de los fabricantes
+
+Tlania no incluye firmware, tonos ni fondos de pantalla de los fabricantes de teléfonos: su
+licencia no permite redistribuirlos. El paquete solo copia al directorio TFTP (`/srv/tftp`)
+cuatro plantillas propias para teléfonos Cisco: `XMLDefault.cnf.xml`, `DialTemplate.xml`,
+`dialplan.xml` y `syncinfo.xml`.
+
+Si sus teléfonos los necesitan, descárguelos usted del sitio de soporte del fabricante, con
+la cuenta y bajo las condiciones de licencia que este le pida, y cópielos a `/srv/tftp` con
+dueño `asterisk`:
+
+- **Cisco 7940/7960 (SIP):** copie la imagen de firmware SIP (`P0S3-*.sb2`, con sus archivos
+  `.loads`, `.bin` y `.sbn`, y `OS79XX.TXT`). El configurador la necesita para escribir la
+  configuración global de Cisco y elige la versión más alta que encuentre; sin ella, el
+  configurador registra «Failed to find firmware file P0S*.sb2». Para que los teléfonos sin
+  archivo propio carguen esa imagen, agregue su elemento `loadInformation` a
+  `XMLDefault.cnf.xml`. Los tonos de timbre (`RINGLIST.DAT` y los archivos `.pcm`) también se
+  copian ahí.
+- **Fanvil X4, X6 y H5:** el fondo de pantalla se anuncia solo si existe
+  `/srv/tftp/backgrounds/fanvil/<modelo>/BACKGROUND.bmp`.
+- **Grandstream GXP2160:** el fondo de pantalla se anuncia solo si existe
+  `/srv/tftp/backgrounds/grandstream/gxp21xx.jpg`.
+
 ## Sobre qué funciona
 
 Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
@@ -71,6 +97,17 @@ sistema y más), el motor de telefonía, las voces de Tania y la distribución c
 instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sobre este repositorio
+
+Contiene el módulo de la consola web (`modules/endpoint_configurator`), el menú y la
+configuración del módulo (`menu.xml`, `module.conf`), los scripts de instalación (`setup/`), el
+empaquetado Debian (`debian/`) y las pruebas (`tests/`). Produce el paquete Debian
+`tlania-endpointconfig2`. Las pruebas se ejecutan con `python3 -m unittest discover -s tests -p
+'test_core_*.py'` (y `test_vendor_*.py`), `php tests/<prueba>_test.php` o
+`bash tests/<prueba>_test.sh`, y la CI completa corre `.github/ci/deb13.sh` en un contenedor
+`debian:13`. Los problemas se reportan en los
+[Issues](https://github.com/tlaniapbx/tlania-endpointconfig2/issues) del repositorio.
 
 ## Licencia
 
@@ -111,8 +148,3 @@ Este repositorio conserva las licencias y los avisos de copyright del software o
 
 Tlania es desarrollada por **Evert Daniel Romero Garrido**
 ([tlaniapbx@gmail.com](mailto:tlaniapbx@gmail.com)).
-
-Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
-**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
-actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
-migración desde Issabel 5 y la documentación.

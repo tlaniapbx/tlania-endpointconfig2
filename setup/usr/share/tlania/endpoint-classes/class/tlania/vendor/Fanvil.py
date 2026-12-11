@@ -26,6 +26,7 @@
 # +----------------------------------------------------------------------+
 # $Id: dialerd,v 1.2 2008/09/08 18:29:36 alex Exp $
 import logging
+import os
 import re
 import socket
 import http.client
@@ -110,7 +111,12 @@ class Endpoint(tlania.vendor.Atcom.Endpoint):
 
         # Es necesario calcular la versión en minúsculas de la dirección MAC sin dos puntos
         sConfigFile = (self._mac.replace(':', '').lower()) + '.cfg'
-        self._writeAtcom530Template(configVersion, sConfigFile, 'Fanvil_local.tpl')
+        # El fondo de pantalla solo se anuncia si el administrador copió la imagen al directorio TFTP
+        # (el paquete no la incluye: UL-058 E-4)
+        background = 'backgrounds/fanvil/%s/BACKGROUND.bmp' % (self._model,)
+        if not (self._model and os.path.isfile(self._tftpdir + '/' + background)): background = None
+        self._writeAtcom530Template(configVersion, sConfigFile, 'Fanvil_local.tpl',
+            {'background': background})
 
         # Forzar la descarga de la nueva configuración seguida de un reinicio
         if self._transferConfig2Phone(sConfigFile):
