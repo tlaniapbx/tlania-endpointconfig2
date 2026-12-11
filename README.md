@@ -79,7 +79,7 @@ Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asteri
 **PHP 8.4** y **MariaDB**.
 
 Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una
-versión alfa y **1.0.0** será la primera versión estable. Los detalles están en el README de
+versión beta y **1.0.0** será la primera versión estable. Los detalles están en el README de
 [tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
 
 ## Basado en Issabel 5
