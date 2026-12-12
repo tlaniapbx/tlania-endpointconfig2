@@ -10,7 +10,7 @@
 <p align="center">
   <strong>Encuentra los teléfonos IP de la red y los deja listos para usar.</strong><br>
   Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
-  <strong>Versión 0.1.0-beta.1 (beta)</strong>
+  <strong>Versión 0.1.0-beta.2 (beta)</strong>
 </p>
 
 > **Versión beta.** Tlania funciona de punta a punta y las funciones de la versión 0.1.0 ya están
