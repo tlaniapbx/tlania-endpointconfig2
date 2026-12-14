@@ -6,5 +6,6 @@ este repositorio (**Security → Report a vulnerability**) y siga la política c
 
 ## Versiones con soporte
 
-La serie alfa actual: Tlania 0.1.0-alpha.x sobre Debian 13 (canal de pruebas). Las fallas de
-los paquetes de Debian 13 que Tlania no modifica se reportan a Debian.
+La serie beta actual: Tlania 0.1.0-beta.2 sobre Debian 13 «trixie» (canal de pruebas
+`tlania-13-testing`). Las fallas de los paquetes de Debian 13 que Tlania no modifica se reportan
+a Debian.
