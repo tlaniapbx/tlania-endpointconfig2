@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * PBX-002: la tabla del Configurador de Endpoint (aplicación Ember) tarda en
+ * La tabla del Configurador de Endpoint (aplicación Ember) tarda en
  * dibujarse. La página muestra un indicador de carga (#loadAnimation) desde que
  * llega el HTML; el script lo oculta al recibir la lista de endpoints o si la carga falla.
  *
